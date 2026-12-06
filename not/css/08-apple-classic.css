@@ -1,0 +1,235 @@
+/* 08-apple-classic.css */
+
+/* ---- Klasik: renk değişkenleri ---- */
+
+
+:root[data-style-pack="apple-classic"] {
+    --tb-h: 30px;
+    --bg-app: #1e1e1e; --bg-app-2: #1e1e1e;
+    --bg-widget: #2c2c2e; --bg-titlebar-solid: #3a3a3c;
+    --border-subtle: rgba(255,255,255,0.07); --border-widget: rgba(255,255,255,0.12);
+    --text-primary: #f5f5f7; --text-secondary: #a1a1a6;
+    --accent: #0A84FF; --accent-2: #0A84FF;
+    --danger: #FF453A; --success: #32D74B;
+    --shadow: 0 0 0 0.5px rgba(0,0,0,0.7), 0 14px 34px rgba(0,0,0,0.5);
+    --shadow-lift: 0 0 0 0.5px rgba(0,0,0,0.7), 0 24px 56px rgba(0,0,0,0.6);
+    --neon-blue: #0A84FF; --electric-blue: #64D2FF; --neon-yellow: #FFD60A; --electric-lime: #32D74B; --neon-green: #32D74B;
+    --glow-color: #0A84FF; --grid-dot: transparent; --scanline-color: transparent;
+    --popover-bg: #2c2c2e;
+  }
+
+
+[data-style-pack="apple-classic"] .grid-floor { display: none; }
+
+
+/* ---- Klasik: düz, mat, ince yüzeyler (blur yok) ---- */
+
+
+[data-style-pack="apple-classic"] .glow-layer { display: none; }
+
+
+[data-style-pack="apple-classic"] .widget { border-radius: 12px; }
+
+
+[data-style-pack="apple-classic"] .widget-titlebar { background: linear-gradient(180deg, color-mix(in srgb, var(--bg-titlebar-solid) 92%, #fff), var(--bg-titlebar-solid)); }
+
+
+[data-style-pack="apple-classic"] #all-notes-panel { border-radius: 12px; }
+
+
+[data-style-pack="apple-classic"] .popover { border-radius: 12px; -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+
+[data-style-pack="apple-classic"] #control-panel { border-radius: 11px; }
+
+
+[data-style-pack="apple-classic"] .cp-btn { border-radius: 8px; }
+
+
+:root[data-style-pack="apple-classic"] .disconnected-overlay { background: #1c1c1e; }
+
+
+/* Klasik Apple: sağda sarı, yeşil, kırmızı trafik ışıkları; hatırlatıcı zili ve hover'da sol araçlar erişilebilir kalır */
+
+
+:root[data-style-pack="apple-classic"] body:not(.mobile-ui-active) .widget-titlebar .tb-right {
+    gap: 7px;
+  }
+
+
+:root[data-style-pack="apple-classic"] body:not(.mobile-ui-active) .widget-titlebar .tb-right .tb-icon-btn:not(.note-reminder-btn) {
+    width: 12px;
+    height: 12px;
+    min-width: 12px;
+    min-height: 12px;
+    border-radius: 50%;
+    padding: 0;
+    margin: 0;
+    font-size: 0 !important;
+    line-height: 0;
+    border: none;
+    box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.28);
+    opacity: 1;
+    cursor: pointer;
+    transition: transform .12s ease, filter .12s ease;
+  }
+
+
+:root[data-style-pack="apple-classic"] body:not(.mobile-ui-active) .widget-titlebar .tb-right .tb-icon-btn:not(.note-reminder-btn) .ico {
+    display: none !important;
+  }
+
+
+:root[data-style-pack="apple-classic"] body:not(.mobile-ui-active) .widget-titlebar .tb-right .collapse-btn {
+    background: #FEBC2E !important;
+  }
+
+
+:root[data-style-pack="apple-classic"] body:not(.mobile-ui-active) .widget-titlebar .tb-right .settings-btn {
+    background: #28C840 !important;
+  }
+
+
+:root[data-style-pack="apple-classic"] body:not(.mobile-ui-active) .widget-titlebar .tb-right .close-btn {
+    background: #FF5F57 !important;
+  }
+
+
+:root[data-style-pack="apple-classic"] body:not(.mobile-ui-active) .widget-titlebar .tb-right .tb-icon-btn:not(.note-reminder-btn):hover {
+    filter: brightness(1.15);
+    transform: scale(1.12);
+  }
+
+
+:root[data-style-pack="apple-classic"] body:not(.mobile-ui-active) .widget-titlebar .tb-right .tb-icon-btn:not(.note-reminder-btn):active {
+    filter: brightness(0.78) !important;
+    transform: scale(0.72) !important;
+    transition: transform 0.03s ease !important;
+  }
+
+
+:root[data-style-pack="apple-classic"] .widget-titlebar .tb-left {
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+:root[data-style-pack="apple-classic"] .widget:hover .widget-titlebar .tb-left,
+:root[data-style-pack="apple-classic"] .widget[data-type="spotify"] .widget-titlebar .tb-left {
+    opacity: 0.9;
+  }
+:root[data-style-pack="apple-classic"] .widget-titlebar .tb-emoji,
+:root[data-style-pack="apple-classic"] .widget-titlebar .tb-path-prefix {
+    display: none !important;
+  }
+
+
+
+/* =====================================================================
+   APPLE CLASSIC v2 — macOS masaüstü tasarım dili
+   Düz, mat yüzeyler · push butonlar · kare checkbox · mavi vurgulu menüler
+   ===================================================================== */
+
+:root:root:root[data-style-pack="apple-classic"] {
+  --cl-ctl: #5a5a5e;
+  --cl-ctl-border: rgba(0,0,0,0.35);
+  --cl-ctl-hl: rgba(255,255,255,0.16);
+  --cl-field: #1e1e1e;
+  --cl-field-border: rgba(255,255,255,0.14);
+  --cl-sel: color-mix(in srgb, #fff 14%, transparent);
+  --cl-hair: rgba(255,255,255,0.09);
+  --cl-group: rgba(255,255,255,0.045);
+  --cl-on-accent: var(--accent-ink, #fff);
+  --cl-font: var(--app-font, Inter, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif);
+}
+
+:root:root:root[data-style-pack="apple-classic"] {
+
+  /* ---------- pencere (widget) ---------- */
+  & .widget { border-radius: 10px; box-shadow: 0 0 0 0.5px rgba(0,0,0,0.55), 0 10px 28px rgba(0,0,0,0.35), 0 2px 6px rgba(0,0,0,0.25); border-color: var(--cl-hair); }
+  & body:not(.mobile-ui-active) .widget.collapsed { height: 30px !important; min-height: 30px !important; }
+  & body:not(.mobile-ui-active) .widget.collapsed .widget-titlebar { height: 30px !important; border-radius: 10px; }
+  & .widget-titlebar { height: 30px; border-bottom: 0.5px solid var(--cl-hair); border-radius: 10px 10px 0 0; box-shadow: inset 0 0.5px 0 var(--cl-ctl-hl); }
+  & .widget-titlebar .tb-name, & .widget-titlebar input.tb-name { font-family: var(--cl-font); font-size: 13px; font-weight: 600; text-align: center; letter-spacing: 0; text-transform: none; }
+
+  /* ---------- push buton (macOS) ---------- */
+  & :is(button.cfp-nav, button.cfp-today-btn, button.habit-mark-btn, button.money-archive-btn, button.money-add-btn, button.tp-add-btn, button.money-archive-close, button.cfp-extra-close, button.style-pack-save-btn, button.preset-builder-save-btn, button.colors-reset-to-default-btn, button.app-bg-reset, button.hafiza-connect-btn, button.hafiza-read-btn, button.hafiza-download-btn, button.snap-take-btn, button.snap-restore-btn, button.snap-del-btn, button.export-btn, button.sl-set-btn, button.od-on-btn, button.od-set-btn, button.pw-unlock-btn, button.nh-select-btn, button.sub-option-chip, button.glow-layer-toggle, label.file-btn, .set-row-action button, .snap-row-actions button, .nh-btn) {
+    font-family: var(--cl-font); font-size: 13px; font-weight: 400; letter-spacing: 0; text-transform: none;
+    color: var(--text-primary); min-height: 22px; padding: 1px 10px; border-radius: 5px;
+    background: var(--cl-ctl); border: 0;
+    box-shadow: 0 0 0 0.5px var(--cl-ctl-border), 0 0.5px 1px rgba(0,0,0,0.2); clip-path: none; text-shadow: none; cursor: pointer;
+    transition: none;
+  }
+  & :is(button.cfp-nav, button.cfp-today-btn, button.habit-mark-btn, button.money-archive-btn, button.money-add-btn, button.tp-add-btn, button.snap-take-btn, button.snap-restore-btn, button.snap-del-btn, button.export-btn, button.sl-set-btn, button.od-on-btn, button.od-set-btn, button.pw-unlock-btn, button.nh-select-btn, button.sub-option-chip, button.style-pack-save-btn, label.file-btn, .nh-btn):active { filter: brightness(0.86); transform: none; }
+  /* varsayılan (mavi) butonlar */
+  & :is(button.money-add-btn, button.tp-add-btn, button.cfp-today-btn, button.habit-mark-btn:not(.done), button.style-pack-save-btn, button.preset-builder-save-btn, button.snap-take-btn, button.od-set-btn, button.sl-set-btn, button.pw-unlock-btn, button.sub-option-chip.active, button.sub-option-chip.linear-preset-btn.active, .nh-btn.primary) {
+    color: var(--cl-on-accent); background: var(--accent); box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--accent) 65%, #000), 0 0.5px 1px rgba(0,0,0,0.25);
+  }
+  & button.habit-mark-btn.done { color: var(--success); background: color-mix(in srgb, var(--success) 18%, var(--cl-ctl)); }
+  & button.glow-layer-toggle.is-on { color: var(--cl-on-accent); background: var(--accent); }
+  & :is(button.snap-del-btn.danger, .nh-btn.danger) { color: var(--danger); }
+
+  /* ---------- metin alanı ---------- */
+  & :is(input[type="text"], input[type="password"], input[type="number"], input[type="search"], input[type="datetime-local"], input[type="time"], input:not([type]), textarea, select):not(.tb-name):not(.cd-label-input):not(.image-card-caption):not(.anp-folder-name-input):not(.disc-quicknote):not(.slb-input):not(.cfp-extra-textarea):not(.block-image-caption):not(.note-find-input):not(.ddi-text-input):not(.mob-quick-input):not(.mob-home-search):not(.mob-rem-time-inp):not(.nh-cp-input) {
+    font-family: var(--cl-font); font-size: 12px; color: var(--text-primary); background: var(--cl-field);
+    border: 0.5px solid var(--cl-field-border) !important; border-radius: 5px !important; padding: 3px 7px; min-height: 22px;
+    box-shadow: inset 0 1px 1.5px rgba(0,0,0,0.28); outline: none;
+  }
+  & :is(input[type="text"], input[type="password"], input[type="number"], input[type="search"], input[type="datetime-local"], input[type="time"], input:not([type]), textarea, select):not(.tb-name):not(.cd-label-input):not(.image-card-caption):not(.anp-folder-name-input):not(.disc-quicknote):not(.slb-input):not(.cfp-extra-textarea):not(.block-image-caption):not(.note-find-input):not(.ddi-text-input):not(.mob-quick-input):not(.mob-home-search):not(.mob-rem-time-inp):not(.nh-cp-input):focus {
+    border-color: var(--accent) !important; box-shadow: 0 0 0 3.5px color-mix(in srgb, var(--accent) 38%, transparent), inset 0 1px 1.5px rgba(0,0,0,0.2);
+  }
+  & input.tb-name { background: transparent; box-shadow: none; border-color: transparent !important; }
+
+  /* ---------- checkbox (macOS: kare, mavi, beyaz tik) ---------- */
+  & input[type="checkbox"] {
+    -webkit-appearance: none; appearance: none; width: 14px; height: 14px; border-radius: 4px; margin: 0;
+    background: var(--cl-field); border: 0.5px solid var(--cl-field-border); box-shadow: inset 0 1px 1px rgba(0,0,0,0.25);
+    display: inline-block; vertical-align: -3px; transition: none; cursor: pointer;
+  }
+  & input[type="checkbox"]:active { filter: brightness(0.85); transform: none; }
+  & input[type="checkbox"]:checked {
+    background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3.2 7.4l2.4 2.4 5.2-5.6' fill='none' stroke='white' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat;
+    border-color: color-mix(in srgb, var(--accent) 70%, #000); box-shadow: none; animation: none;
+  }
+  & .block-line input[type="checkbox"].block-checkbox.block-checkbox { margin: 4px 7px 0 2px !important; transition: none; }
+
+  /* ---------- menü / popover ---------- */
+  & .popover { border-radius: 8px; background: var(--popover-bg); border: 0.5px solid var(--cl-field-border); box-shadow: 0 0 0 0.5px rgba(0,0,0,0.5), 0 10px 30px rgba(0,0,0,0.45); }
+  & .popover.add-widget-popover.add-widget-popover { grid-template-columns: 1fr; gap: 1px; padding: 5px; min-width: 190px; max-width: 220px; border-radius: 8px; }
+  & .popover.add-widget-popover .add-menu-header { font-family: var(--cl-font); font-size: 11px; font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--text-secondary); padding: 3px 8px 2px; border: 0; grid-column: auto; }
+  & .popover.add-widget-popover .add-menu-item { background: transparent; border: 0; border-radius: 4px; padding: 3px 8px; font-family: var(--cl-font); font-size: 13px; font-weight: 400; color: var(--text-primary); box-shadow: none; min-height: 22px; grid-column: auto; }
+  & .popover.add-widget-popover .add-menu-item:hover { background: var(--accent); color: var(--cl-on-accent); }
+  & .popover.add-widget-popover .add-menu-item:hover .ico { color: var(--cl-on-accent); }
+
+  /* ---------- kenar çubuğu (Tüm Notlar) = kaynak listesi ---------- */
+  & #all-notes-panel { border-radius: 10px; background: color-mix(in srgb, var(--bg-widget) 94%, transparent); border: 0.5px solid var(--cl-hair); box-shadow: 0 0 0 0.5px rgba(0,0,0,0.5), 0 10px 28px rgba(0,0,0,0.3); }
+  & .anp-item { border-radius: 5px; font-family: var(--cl-font); font-size: 13px; padding: 4px 8px; background: transparent; border: 0; box-shadow: none; }
+  & .anp-item:hover { background: var(--cl-sel); }
+  & .anp-item.active, & .anp-item.selected { background: var(--accent); color: var(--cl-on-accent); }
+
+  /* ---------- sayfa değiştirici = segmentli kontrol ---------- */
+  & #page-switcher { padding: 2px; gap: 1px; border-radius: 7px; background: var(--cl-group); border: 0.5px solid var(--cl-hair); box-shadow: inset 0 0.5px 1px rgba(0,0,0,0.25); }
+  & .ps-tab { border-radius: 5px !important; font-family: var(--cl-font); font-size: 12px; font-weight: 500; padding: 3px 14px; background: transparent; border: 0; color: var(--text-secondary); box-shadow: none; }
+  & .ps-tab.active { background: var(--cl-ctl) !important; color: var(--text-primary) !important; box-shadow: 0 0.5px 1.5px rgba(0,0,0,0.35), inset 0 0.5px 0 var(--cl-ctl-hl); }
+
+  /* ---------- araç çubuğu ---------- */
+  & #control-panel { padding: 3px; gap: 2px; border-radius: 8px; background: color-mix(in srgb, var(--bg-titlebar-solid) 90%, transparent); border: 0.5px solid var(--cl-hair); box-shadow: 0 0 0 0.5px rgba(0,0,0,0.45), 0 4px 14px rgba(0,0,0,0.3); }
+  & .cp-btn { border-radius: 5px !important; background: transparent; border: 0; box-shadow: none; }
+  & .cp-btn:hover { background: var(--cl-sel); }
+  & .cp-btn.active, & .cp-btn:active { background: color-mix(in srgb, var(--text-primary) 18%, transparent); }
+
+  /* ---------- ayarlar penceresi (Tercihler) ---------- */
+  & .global-settings-panel { border-radius: 10px; }
+  & .settings-head { border-bottom: 0.5px solid var(--cl-hair); }
+  & .set-cat { border-radius: 6px; font-family: var(--cl-font); font-size: 12.5px; font-weight: 400; background: transparent; border: 0; box-shadow: none; padding: 5px 8px; gap: 6px; white-space: nowrap; }
+  & .set-cat:hover { background: var(--cl-sel); }
+  & .set-cat.active { background: var(--accent); color: var(--cl-on-accent); }
+  & .set-group { background: var(--cl-group); border: 0.5px solid var(--cl-hair); border-radius: 8px; box-shadow: none; }
+  & .set-section-title { font-family: var(--cl-font); font-size: 11px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--text-secondary); }
+  & .set-row { border-bottom: 0.5px solid var(--cl-hair); }
+  & .set-row:last-child { border-bottom: 0; }
+
+  /* ---------- kaydırma çubuğu ---------- */
+  & ::-webkit-scrollbar { width: 11px; height: 11px; }
+  & ::-webkit-scrollbar-track { background: transparent; }
+  & ::-webkit-scrollbar-thumb { background: rgba(128,128,128,0.45); border-radius: 6px; border: 3px solid transparent; background-clip: content-box; }
+  & ::-webkit-scrollbar-thumb:hover { background: rgba(128,128,128,0.7); background-clip: content-box; }
+}

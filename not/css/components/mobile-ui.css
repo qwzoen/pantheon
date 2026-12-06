@@ -1,0 +1,1325 @@
+/* css/components/mobile-ui.css — Pantheon Mobil Arayüz (Yalnızca body.mobile-ui-active iken aktif)
+   Masaüstü (PC) görünümüne ve widget konumlarına sıfır etki. */
+
+/* Masaüstünde mobil kabuk tamamen gizlidir */
+#mob-topbar,
+#mob-today-page,
+#mob-home-bar,
+#mob-bottom-nav,
+.mob-drag-handle {
+  display: none;
+}
+
+/* ============================================================================
+   1. MASAÜSTÜ KROMUNU GİZLE & MOBİL KABUĞU AÇ
+   ============================================================================ */
+body.mobile-ui-active #page-switcher,
+body.mobile-ui-active #control-panel,
+body.mobile-ui-active #all-notes-panel,
+body.mobile-ui-active .resize-handle,
+body.mobile-ui-active .conn-port,
+body.mobile-ui-active #connections-svg,
+body.mobile-ui-active #canvas-empty-hint,
+body.mobile-ui-active .collapse-btn,
+body.mobile-ui-active #hafiza-reconnect-pill {
+  display: none !important;
+}
+
+body.mobile-ui-active #backup-reminder {
+  bottom: calc(82px + env(safe-area-inset-bottom, 0px)) !important;
+  right: 12px !important;
+  left: 12px !important;
+  max-width: calc(100vw - 24px) !important;
+}
+
+/* AFK / Kilit ekranında mobil kabuk ve içerikler kesinlikle gizlenir (gizlilik) */
+body.mobile-ui-active:is(.invisible-mode, .disconnecting) :is(#mob-topbar, #mob-today-page, #mob-home-bar, #mob-bottom-nav, .widget.focus-mode) {
+  display: none !important;
+}
+
+body.mobile-ui-active {
+  overflow: hidden !important;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Üst Mobil Başlık Çubuğu */
+body.mobile-ui-active #mob-topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: calc(52px + env(safe-area-inset-top, 0px));
+  padding: env(safe-area-inset-top, 0px) 12px 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 95000;
+  background: color-mix(in srgb, var(--bg-app, #0c0e16) 86%, transparent);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border-bottom: 1px solid color-mix(in srgb, var(--border-subtle) 85%, transparent);
+  box-sizing: border-box;
+}
+
+.mob-top-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.mob-brand-ico {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  object-fit: cover;
+  flex: 0 0 auto;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+.mob-top-title {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--text-primary);
+}
+
+.mob-top-acts {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mob-ico-btn {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 11px;
+  border: 1px solid color-mix(in srgb, var(--border-widget) 80%, transparent);
+  background: color-mix(in srgb, var(--text-primary) 5%, transparent);
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.14s ease, background 0.14s ease;
+}
+
+.mob-ico-btn:active {
+  transform: scale(0.92);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.mob-ico-btn .ico {
+  width: 18px;
+  height: 18px;
+}
+
+/* ============================================================================
+   2. ALT 3 SEKMELİ GEZİNME ÇUBUĞU (BUGÜN · ANA EKRAN · TAKVİM)
+   ============================================================================ */
+body.mobile-ui-active #mob-bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 95000;
+  display: block;
+  padding: 8px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+  background: color-mix(in srgb, var(--bg-app, #0c0e16) 88%, transparent);
+  backdrop-filter: blur(20px) saturate(165%);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
+  border-top: 1px solid color-mix(in srgb, var(--border-subtle) 85%, transparent);
+  box-sizing: border-box;
+}
+
+.mob-nav-track {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  max-width: 440px;
+  margin: 0 auto;
+}
+
+.mob-nav-tab {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  border-radius: 13px;
+  padding: 6px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font: inherit;
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, transform 0.14s ease;
+}
+
+.mob-nav-tab .ico {
+  width: 19px;
+  height: 19px;
+}
+
+.mob-nav-tab.active {
+  color: var(--accent-2, var(--accent));
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+.mob-nav-tab:active {
+  transform: scale(0.95);
+}
+
+/* ============================================================================
+   3. SEKME GÖRÜNÜRLÜK KONTROLÜ
+   ============================================================================ */
+body.mobile-ui-active[data-mob-tab="today"] #page-home,
+body.mobile-ui-active[data-mob-tab="today"] #page-calendar {
+  display: none !important;
+}
+
+body.mobile-ui-active[data-mob-tab="today"] #mob-today-page {
+  display: flex;
+}
+
+body.mobile-ui-active[data-mob-tab="home"] #mob-today-page,
+body.mobile-ui-active[data-mob-tab="home"] #page-calendar {
+  display: none !important;
+}
+
+body.mobile-ui-active[data-mob-tab="calendar"] #mob-today-page,
+body.mobile-ui-active[data-mob-tab="calendar"] #page-home {
+  display: none !important;
+}
+
+/* Yatay kaydırma (Swipe) ile akıcı panel geçiş animasyonları */
+body.mobile-ui-active .mob-panel-swiping {
+  will-change: transform;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+@keyframes mobPanelEnterRight {
+  from { opacity: 0.72; transform: translate3d(38px, 0, 0); }
+  to   { opacity: 1;    transform: translate3d(0, 0, 0); }
+}
+
+@keyframes mobPanelEnterLeft {
+  from { opacity: 0.72; transform: translate3d(-38px, 0, 0); }
+  to   { opacity: 1;    transform: translate3d(0, 0, 0); }
+}
+
+body.mobile-ui-active .mob-panel-enter-from-right {
+  animation: mobPanelEnterRight 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+body.mobile-ui-active .mob-panel-enter-from-left {
+  animation: mobPanelEnterLeft 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* ============================================================================
+   4. SEKME 1 — BUGÜN (SABİT MOBİL EKRAN)
+      Yukarıdan aşağıya: Minimal Spotify -> Zaman Bloğu -> Alışkanlıklar & Bugünün Notları -> Hızlı Giriş + 🔔
+   ============================================================================ */
+#mob-today-page {
+  position: fixed;
+  top: calc(52px + env(safe-area-inset-top, 0px));
+  left: 0;
+  right: 0;
+  bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+  z-index: 20;
+  flex-direction: column;
+  padding: 10px 12px 8px;
+  gap: 9px;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.mob-today-top-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  flex: 0 0 auto;
+}
+
+.mob-today-top-stack:empty {
+  display: none;
+}
+
+/* En Üstte: Minimal Spotify Şeridi */
+.mob-spotify-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--bg-widget) 85%, transparent);
+  border: 1px solid color-mix(in srgb, var(--border-widget) 85%, transparent);
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  box-shadow: 0 8px 22px -8px rgba(0, 0, 0, 0.35);
+}
+
+.mob-spotify-bar[hidden] {
+  display: none !important;
+}
+
+.mob-sp-art {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex: 0 0 auto;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.mob-sp-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.mob-sp-track {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mob-sp-artist {
+  font-size: 10.5px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Zaman Bloğu Şeridi (Timepie Şu an + Sıradaki) */
+.mob-timepie-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 11px;
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--bg-widget) 80%, transparent);
+  border: 1px solid color-mix(in srgb, var(--border-widget) 75%, transparent);
+}
+
+.mob-timepie-bar[hidden] {
+  display: none !important;
+}
+
+.mob-tp-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+  color: var(--text-primary);
+  min-width: 0;
+}
+
+.mob-tp-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+}
+
+.mob-tp-cur {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.mob-tp-next {
+  font-size: 10.5px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  max-width: 46%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 0 1 auto;
+}
+
+.mob-tp-prog {
+  height: 3px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text-primary) 10%, transparent);
+  overflow: hidden;
+}
+
+.mob-tp-prog-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+/* Orta Kaydırılabilir Alan: Alışkanlıklar + O Günün Notları Kutucuğu */
+.mob-today-feed {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.mob-today-feed::-webkit-scrollbar {
+  display: none;
+}
+
+.mob-today-habits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.mob-today-habits[hidden] {
+  display: none !important;
+}
+
+.mob-habit-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--border-widget) 85%, transparent);
+  background: color-mix(in srgb, var(--bg-widget) 80%, transparent);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.mob-habit-chk {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--text-secondary) 60%, transparent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.mob-habit-pill.is-done {
+  border-color: color-mix(in srgb, var(--hb-col, var(--success)) 55%, transparent);
+  background: color-mix(in srgb, var(--hb-col, var(--success)) 15%, transparent);
+}
+
+.mob-habit-pill.is-done .mob-habit-chk {
+  background: var(--hb-col, var(--success));
+  border-color: transparent;
+  color: #08120c;
+}
+
+/* Bugünün Notları / Görevleri Kutucuğu */
+.mob-today-notes-card {
+  flex: 1 1 auto;
+  min-height: 140px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 13px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--bg-widget) 88%, transparent);
+  border: 1px solid color-mix(in srgb, var(--border-widget) 85%, transparent);
+  box-shadow: var(--shadow);
+  box-sizing: border-box;
+}
+
+.mob-today-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border-subtle) 85%, transparent);
+}
+
+.mob-today-date {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.mob-today-count {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent-2, var(--accent));
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+}
+
+.mob-today-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mob-today-empty {
+  text-align: center;
+  padding: 28px 12px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.mob-today-empty span {
+  font-size: 11.5px;
+  opacity: 0.72;
+}
+
+.mob-note-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--text-primary) 4.5%, transparent);
+  border: 1px solid color-mix(in srgb, var(--border-subtle) 70%, transparent);
+}
+
+.mob-note-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  flex: 1 1 auto;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.mob-note-chk {
+  margin-top: 2px;
+  width: 18px !important;
+  height: 18px !important;
+  flex: 0 0 auto;
+}
+
+.mob-note-txt {
+  font-size: 13.5px;
+  line-height: 1.38;
+  color: var(--text-primary);
+  word-break: break-word;
+}
+
+.mob-note-item.is-done .mob-note-txt {
+  text-decoration: line-through;
+  opacity: 0.52;
+}
+
+.mob-note-rem-pill {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--accent-2, var(--accent));
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  padding: 2px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+.mob-note-del {
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  flex: 0 0 auto;
+  opacity: 0.55;
+}
+
+.mob-note-del:active {
+  color: var(--danger);
+  opacity: 1;
+}
+
+/* Alt Hızlı Giriş Kutusu + Bildirim/Hatırlatıcı (🔔) Tepsisi */
+.mob-quick-composer {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 4px;
+}
+
+.mob-rem-tray {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 7px 9px;
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--bg-widget) 94%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border-widget));
+}
+
+.mob-rem-tray[hidden] {
+  display: none !important;
+}
+
+.mob-rem-chip {
+  border: 1px solid var(--border-widget);
+  background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+  color: var(--text-primary);
+  border-radius: 999px;
+  padding: 4px 9px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mob-rem-time-inp {
+  min-height: 26px !important;
+  padding: 3px 8px !important;
+  font-size: 11.5px !important;
+  border-radius: 8px !important;
+  border: 1px solid var(--border-widget) !important;
+  background: color-mix(in srgb, var(--text-primary) 6%, transparent) !important;
+  color: var(--text-primary) !important;
+}
+
+.mob-rem-clear {
+  margin-left: auto;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--danger) 16%, transparent);
+  color: var(--danger);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.mob-composer-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 7px 6px 13px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--bg-widget) 92%, transparent);
+  border: 1px solid color-mix(in srgb, var(--border-widget) 95%, transparent);
+  box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.35);
+}
+
+.mob-quick-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 5px 0 !important;
+  font: inherit;
+  font-size: 16px !important;
+  line-height: 1.3;
+  color: var(--text-primary) !important;
+  outline: none;
+}
+
+.mob-rem-btn {
+  height: 36px;
+  min-width: 36px;
+  padding: 0 8px;
+  border-radius: 11px;
+  border: 1px solid color-mix(in srgb, var(--border-widget) 75%, transparent);
+  background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+
+.mob-rem-btn .ico {
+  width: 16px;
+  height: 16px;
+}
+
+.mob-rem-btn.has-time {
+  color: var(--accent-ink, #fff);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.mob-rem-badge[hidden] {
+  display: none !important;
+}
+
+.mob-send-btn {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: 11px;
+  background: var(--accent);
+  color: var(--accent-ink, #fff);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+
+.mob-send-btn .ico {
+  width: 17px;
+  height: 17px;
+}
+
+/* ============================================================================
+   5. SEKME 2 — ANA EKRAN (PC KONUMLARINDAN BAĞIMSIZ AÇ/KAPA WİDGET LİSTESİ)
+   ============================================================================ */
+body.mobile-ui-active[data-mob-tab="home"] #page-home {
+  position: fixed !important;
+  top: calc(52px + env(safe-area-inset-top, 0px));
+  left: 0;
+  right: 0;
+  bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+  display: flex !important;
+  flex-direction: column;
+  overflow: hidden;
+  z-index: 20;
+}
+
+body.mobile-ui-active[data-mob-tab="home"] #mob-home-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px 12px 6px;
+  flex: 0 0 auto;
+}
+
+.mob-home-search-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.mob-home-search {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 7px 12px !important;
+  border-radius: 12px !important;
+  border: 1px solid var(--border-widget) !important;
+  background: color-mix(in srgb, var(--bg-widget) 85%, transparent) !important;
+  color: var(--text-primary) !important;
+  font-size: 16px !important;
+  line-height: 1.25;
+}
+
+.mob-collapse-all {
+  height: 35px;
+  padding: 0 11px;
+  border-radius: 11px;
+  border: 1px solid var(--border-widget);
+  background: color-mix(in srgb, var(--text-primary) 7%, transparent);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+
+.mob-home-folders {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+
+.mob-home-folders::-webkit-scrollbar {
+  display: none;
+}
+
+.mob-folder-chip {
+  flex: 0 0 auto;
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border-widget);
+  background: color-mix(in srgb, var(--bg-widget) 75%, transparent);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mob-folder-chip.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink, #fff);
+}
+
+/* Sonsuz kanvas mobilde dikey akışa dönüşür (PC koordinatlarına HİÇ dokunmadan!) */
+body.mobile-ui-active #canvas {
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  height: auto !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  -webkit-overflow-scrolling: touch;
+}
+
+body.mobile-ui-active #canvas-inner {
+  position: static !important;
+  transform: none !important;
+  width: 100% !important;
+  height: auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 9px !important;
+  padding: 6px 12px 24px !important;
+  box-sizing: border-box !important;
+}
+
+body.mobile-ui-active #canvas-inner .widget.mob-filtered-out {
+  display: none !important;
+}
+
+body.mobile-ui-active .mob-home-empty {
+  text-align: center;
+  padding: 36px 16px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  border-radius: 16px;
+  border: 1px dashed color-mix(in srgb, var(--border-widget) 85%, transparent);
+  background: color-mix(in srgb, var(--bg-widget) 50%, transparent);
+}
+
+/* Mobil Ana Ekran: PC'den bağımsız sürükle-sırala tutamacı & bırakma göstergesi */
+body.mobile-ui-active #canvas-inner .widget:not(.focus-mode) .mob-drag-handle {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 28px;
+  margin-left: -4px;
+  margin-right: 6px;
+  padding: 0;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-secondary);
+  opacity: 0.65;
+  cursor: grab;
+  touch-action: none;
+  flex: 0 0 auto;
+}
+
+body.mobile-ui-active #canvas-inner .widget:not(.focus-mode) .mob-drag-handle:active {
+  opacity: 1;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  cursor: grabbing;
+}
+
+body.mobile-ui-active .widget.focus-mode .mob-drag-handle {
+  display: none !important;
+}
+
+body.mobile-ui-active #canvas-inner .widget.mob-reordering {
+  z-index: 40 !important;
+  opacity: 0.94;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45), 0 0 0 1.5px var(--accent) !important;
+  pointer-events: none;
+}
+
+body.mobile-ui-active .mob-drop-indicator {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 75%, transparent);
+  margin: -2px 6px;
+  pointer-events: none;
+  flex: 0 0 auto;
+}
+
+/* Mobil Widget Kartı — Varsayılan: Daraltılmış Kutucuk (Kapalı Başlık Satırı) */
+body.mobile-ui-active #canvas-inner .widget:not(.focus-mode) {
+  position: relative !important;
+  left: auto !important;
+  top: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  transform: none !important;
+  margin: 0 !important;
+  flex: 0 0 auto !important;
+  z-index: 1 !important;
+}
+
+body.mobile-ui-active #canvas-inner .widget:not(.mob-expanded):not(.focus-mode) {
+  height: 48px !important;
+  min-height: 48px !important;
+  max-height: 48px !important;
+  overflow: hidden !important;
+}
+
+/* Kapalı kutucukta başlık çubuğu her widget tipinde (Takvim & Spotify dahil) görünür */
+body.mobile-ui-active #canvas-inner .widget:not(.mob-expanded):not(.focus-mode) .widget-titlebar {
+  position: relative !important;
+  top: auto !important;
+  right: auto !important;
+  left: auto !important;
+  width: 100% !important;
+  height: 48px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  padding: 0 14px !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  border-bottom: none !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+  border: none !important;
+  cursor: pointer !important;
+  box-sizing: border-box !important;
+}
+
+body.mobile-ui-active #canvas-inner .widget:not(.mob-expanded):not(.focus-mode) .widget-titlebar .tb-title {
+  display: inline-flex !important;
+  align-items: center !important;
+  position: static !important;
+  transform: none !important;
+  flex: 1 1 auto !important;
+  justify-content: flex-start !important;
+  max-width: none !important;
+  min-width: 0 !important;
+}
+
+body.mobile-ui-active #canvas-inner .widget:not(.mob-expanded):not(.focus-mode) .widget-titlebar .tb-left {
+  display: none !important;
+}
+
+body.mobile-ui-active #canvas-inner .widget:not(.mob-expanded):not(.focus-mode) .widget-titlebar .tb-right {
+  display: inline-flex !important;
+  align-items: center !important;
+  opacity: 0.85 !important;
+}
+
+/* Kapalı durumda tüm widget içeriklerini gizle (PC'deki w.collapsed'a dokunmadan!) */
+body.mobile-ui-active #canvas-inner .widget:not(.mob-expanded):not(.focus-mode) > :not(.widget-bg-layer):not(.widget-titlebar) {
+  display: none !important;
+}
+
+/* Başlığa dokunulunca açılan durum (.mob-expanded) */
+body.mobile-ui-active #canvas-inner .widget.mob-expanded:not(.focus-mode) {
+  height: auto !important;
+  min-height: 180px !important;
+  max-height: 70vh !important;
+}
+
+body.mobile-ui-active #canvas-inner .widget.mob-expanded:not(.focus-mode) .widget-titlebar {
+  position: relative !important;
+  top: auto !important;
+  right: auto !important;
+  left: auto !important;
+  width: 100% !important;
+  height: 44px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  padding: 0 14px !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  cursor: pointer !important;
+  border-radius: 0 !important;
+  border: none !important;
+  border-bottom: 1px solid var(--border-subtle) !important;
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-sizing: border-box !important;
+}
+
+body.mobile-ui-active #canvas-inner .widget.mob-expanded:not(.focus-mode) .widget-titlebar .tb-title {
+  display: inline-flex !important;
+  position: static !important;
+  transform: none !important;
+  flex: 1 1 auto !important;
+  justify-content: flex-start !important;
+}
+
+body.mobile-ui-active #canvas-inner .widget.mob-expanded:not(.focus-mode) .widget-titlebar .tb-left {
+  display: none !important;
+}
+
+body.mobile-ui-active #canvas-inner .widget.mob-expanded:not(.focus-mode) .widget-titlebar .tb-right,
+body.mobile-ui-active .widget.focus-mode .widget-titlebar .tb-right {
+  display: inline-flex !important;
+  align-items: center !important;
+  opacity: 0.9 !important;
+}
+
+body.mobile-ui-active #canvas-inner .widget.mob-expanded[data-type="spotify"] .spotify-widget-content,
+body.mobile-ui-active .widget.focus-mode[data-type="spotify"] .spotify-widget-content {
+  flex: 1 1 0;
+  min-height: 0;
+  height: auto;
+}
+
+body.mobile-ui-active #canvas-inner .widget.mob-expanded[data-type="spotify"][data-sp-theme="poster"]:not(.focus-mode) .sp-cover-wrap {
+  max-height: 150px;
+}
+
+body.mobile-ui-active #canvas-inner .widget.mob-expanded[data-type="image"] .image-card-content,
+body.mobile-ui-active .widget.focus-mode[data-type="image"] .image-card-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto;
+}
+
+/* container-type: size kullanan widget'lara mobilde açıkken kesin, ferah yükseklikler */
+body.mobile-ui-active #canvas-inner .widget.mob-expanded[data-type="calendar"]:not(.focus-mode) { height: 320px !important; }
+body.mobile-ui-active #canvas-inner .widget.mob-expanded[data-type="clock"]:not(.focus-mode) { height: 148px !important; min-height: 148px !important; }
+body.mobile-ui-active #canvas-inner .widget.mob-expanded[data-type="countdown"]:not(.focus-mode) { height: 165px !important; min-height: 165px !important; }
+body.mobile-ui-active #canvas-inner .widget.mob-expanded[data-type="weather"]:not(.focus-mode) { height: 225px !important; }
+body.mobile-ui-active #canvas-inner .widget.mob-expanded[data-type="habit"]:not(.focus-mode) { height: 295px !important; }
+body.mobile-ui-active #canvas-inner .widget.mob-expanded[data-type="money"]:not(.focus-mode) { height: 340px !important; }
+body.mobile-ui-active #canvas-inner .widget.mob-expanded[data-type="timepie"]:not(.focus-mode) { height: 340px !important; }
+body.mobile-ui-active #canvas-inner .widget.mob-expanded[data-type="today"]:not(.focus-mode) { height: 270px !important; }
+body.mobile-ui-active #canvas-inner .widget.mob-expanded[data-type="bookmarks"]:not(.focus-mode) { height: 155px !important; min-height: 155px !important; }
+body.mobile-ui-active #canvas-inner .widget.mob-expanded[data-type="series"]:not(.focus-mode) { height: 245px !important; }
+body.mobile-ui-active #canvas-inner .widget.mob-expanded[data-type="spotify"]:not(.focus-mode) { height: 180px !important; min-height: 110px !important; }
+body.mobile-ui-active #canvas-inner .widget.mob-expanded[data-type="spotify"][data-sp-theme="pill"]:not(.focus-mode) { height: 136px !important; min-height: 136px !important; }
+body.mobile-ui-active #canvas-inner .widget.mob-expanded[data-type="spotify"][data-sp-theme="poster"]:not(.focus-mode) { height: 360px !important; }
+
+/* Çift tıkla açılan Odak Modu: kenarlardan hafif boşlukla büyümüş yüzen kart + dış karartma
+   z-index: 150000 -> üst/alt mobil barın (95k) üstünde, popover/slash/kilit/alarmın (200k-250k) altında */
+body.mobile-ui-active.has-focus-widget #page-home {
+  z-index: 150000 !important;
+  overflow: visible !important;
+}
+
+body.mobile-ui-active.has-focus-widget #canvas {
+  overflow: visible !important;
+}
+
+body.mobile-ui-active.has-focus-widget #mob-topbar,
+body.mobile-ui-active.has-focus-widget #mob-bottom-nav,
+body.mobile-ui-active.has-focus-widget #mob-home-bar,
+body.mobile-ui-active.has-focus-widget #canvas-inner .widget:not(.focus-mode) {
+  opacity: 0.22 !important;
+  filter: blur(3px);
+  pointer-events: none !important;
+}
+
+body.mobile-ui-active .widget.focus-mode {
+  position: fixed !important;
+  left: 12px !important;
+  right: 12px !important;
+  top: max(18px, env(safe-area-inset-top, 18px)) !important;
+  bottom: max(18px, env(safe-area-inset-bottom, 18px)) !important;
+  width: calc(100vw - 24px) !important;
+  height: auto !important;
+  max-width: none !important;
+  max-height: none !important;
+  border-radius: 20px !important;
+  z-index: 150000 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72), 0 0 0 9999px rgba(0, 0, 0, 0.62) !important;
+}
+
+body.mobile-ui-active .widget.focus-mode > .widget-bg-layer {
+  background: var(--bg-titlebar-solid, var(--bg-app, #12141e)) !important;
+  opacity: 1 !important;
+  border-radius: inherit !important;
+}
+
+body.mobile-ui-active .widget.focus-mode .widget-titlebar {
+  position: relative !important;
+  top: auto !important;
+  left: auto !important;
+  right: auto !important;
+  width: 100% !important;
+  height: 48px !important;
+  min-height: 48px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  padding: 0 12px !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  box-sizing: border-box !important;
+  border-radius: 0 !important;
+  border: none !important;
+  border-bottom: 1px solid var(--border-subtle) !important;
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  flex: 0 0 auto !important;
+}
+
+body.mobile-ui-active .widget.focus-mode .widget-titlebar .tb-left {
+  display: none !important;
+}
+
+body.mobile-ui-active .widget.focus-mode .widget-titlebar .tb-title {
+  display: inline-flex !important;
+  align-items: center !important;
+  position: static !important;
+  transform: none !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  justify-content: flex-start !important;
+}
+
+.mob-focus-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 11px 0 7px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--border-widget));
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  flex: 0 0 auto;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mob-focus-back-btn:active {
+  transform: scale(0.95);
+}
+
+/* ============================================================================
+   6. SEKME 3 — MOBİL TAKVİM SAYFASI
+   ============================================================================ */
+body.mobile-ui-active[data-mob-tab="calendar"] #page-calendar {
+  position: fixed !important;
+  top: calc(52px + env(safe-area-inset-top, 0px)) !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: calc(74px + env(safe-area-inset-bottom, 0px)) !important;
+  padding: 0 !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+}
+
+body.mobile-ui-active #page-calendar .cfp-page {
+  flex-direction: column !important;
+  height: auto !important;
+  min-height: 100%;
+  padding: 8px 10px 18px !important;
+  gap: 10px !important;
+  box-sizing: border-box !important;
+}
+
+body.mobile-ui-active #page-calendar .cfp-extra-panel:not(.open) {
+  display: none !important;
+}
+
+body.mobile-ui-active #page-calendar .cfp-extra-panel.open {
+  position: fixed !important;
+  inset: calc(52px + env(safe-area-inset-top, 0px)) 0 calc(74px + env(safe-area-inset-bottom, 0px)) 0 !important;
+  width: 100% !important;
+  z-index: 94000 !important;
+}
+
+body.mobile-ui-active #page-calendar .cfp-main {
+  order: 1;
+  min-height: 360px;
+}
+
+body.mobile-ui-active #page-calendar .cfp-sidebar {
+  order: 2;
+  display: flex !important;
+  width: 100% !important;
+  max-width: none !important;
+  flex: 0 0 auto !important;
+  border-right: none !important;
+  border-radius: 14px;
+  padding: 10px !important;
+}
+
+body.mobile-ui-active #page-calendar .cfp-mini-card {
+  display: none !important;
+}
+
+body.mobile-ui-active #page-calendar .cfp-toolbar {
+  height: auto !important;
+  min-height: 0 !important;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 4px 10px !important;
+  background: transparent !important;
+}
+
+body.mobile-ui-active #page-calendar .cfp-toolbar-right {
+  width: 100%;
+  justify-content: space-between;
+}
+
+body.mobile-ui-active #page-calendar .cfp-search-wrap {
+  flex: 1 1 auto;
+}
+
+body.mobile-ui-active #page-calendar .cfp-search-input {
+  width: 100% !important;
+}
+
+body.mobile-ui-active #page-calendar .cfp-weekdays {
+  margin: 4px 0 0 0 !important;
+  border-radius: 12px 12px 0 0;
+}
+
+body.mobile-ui-active #page-calendar .cfp-grid {
+  margin: 0 !important;
+  grid-auto-rows: minmax(56px, auto) !important;
+}
+
+body.mobile-ui-active #page-calendar .cfp-cell {
+  padding: 4px 3px !important;
+  gap: 3px !important;
+}
+
+body.mobile-ui-active #page-calendar .cfp-extra-tag,
+body.mobile-ui-active #page-calendar .cfp-cell-add-hint {
+  display: none !important;
+}
+
+body.mobile-ui-active #page-calendar .cfp-cell-head {
+  justify-content: center !important;
+}
+
+body.mobile-ui-active #page-calendar .cfp-cell .daynum-wrap {
+  justify-content: center !important;
+}
+
+/* ============================================================================
+   7. MOBİL AYARLAR PANELİ, TOAST & POPOVER UYUMU
+   ============================================================================ */
+body.mobile-ui-active .nh-toast-container {
+  top: calc(60px + env(safe-area-inset-top, 0px)) !important;
+  bottom: auto !important;
+  left: 50% !important;
+  right: auto !important;
+  transform: translateX(-50%) !important;
+  width: min(340px, calc(100vw - 24px));
+}
+
+body.mobile-ui-active .global-settings-panel {
+  position: fixed !important;
+  left: 8px !important;
+  right: 8px !important;
+  top: max(8px, env(safe-area-inset-top, 8px)) !important;
+  bottom: max(8px, env(safe-area-inset-bottom, 8px)) !important;
+  width: auto !important;
+  height: auto !important;
+  max-width: none !important;
+  max-height: none !important;
+  z-index: 205000 !important;
+}
+
+body.mobile-ui-active .global-settings-panel .settings-body {
+  flex-direction: column !important;
+}
+
+body.mobile-ui-active .global-settings-panel .settings-sidebar {
+  width: 100% !important;
+  flex: 0 0 auto !important;
+  flex-direction: row !important;
+  overflow-x: auto !important;
+  border-right: none !important;
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 6px 8px !important;
+  gap: 5px !important;
+  scrollbar-width: none;
+}
+
+body.mobile-ui-active .global-settings-panel .settings-sidebar .set-cat {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+body.mobile-ui-active .global-settings-panel .settings-sidebar::-webkit-scrollbar {
+  display: none;
+}
+
+body.mobile-ui-active .global-settings-panel .settings-content {
+  padding: 12px 14px 18px !important;
+}
+
+body.mobile-ui-active .global-settings-panel .gp-targets {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+
+body.mobile-ui-active .global-settings-panel .set-row-action {
+  flex-wrap: wrap;
+}
+
+body.mobile-ui-active .popover:not(.global-settings-panel) {
+  max-width: calc(100vw - 20px) !important;
+  max-height: calc(100dvh - 110px) !important;
+}
+
+/* Liquid Glass tema uyumu */
+:root[data-style-pack="apple-glass"] body.mobile-ui-active #mob-topbar,
+:root[data-style-pack="apple-glass"] body.mobile-ui-active #mob-bottom-nav {
+  background: rgba(14, 18, 30, 0.56);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+:root[data-style-pack="apple-glass"] body.mobile-ui-active .mob-today-notes-card,
+:root[data-style-pack="apple-glass"] body.mobile-ui-active .mob-spotify-bar,
+:root[data-style-pack="apple-glass"] body.mobile-ui-active .mob-timepie-bar,
+:root[data-style-pack="apple-glass"] body.mobile-ui-active .mob-composer-row,
+:root[data-style-pack="apple-glass"] body.mobile-ui-active .mob-rem-tray,
+:root[data-style-pack="apple-glass"] body.mobile-ui-active .mob-habit-pill,
+:root[data-style-pack="apple-glass"] body.mobile-ui-active .mob-home-search,
+:root[data-style-pack="apple-glass"] body.mobile-ui-active .mob-folder-chip {
+  background: rgba(18, 22, 34, 0.52);
+  border-color: rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(16px) saturate(175%);
+  -webkit-backdrop-filter: blur(16px) saturate(175%);
+}
+
+:root[data-style-pack="apple-glass"] body.mobile-ui-active .widget.focus-mode > .widget-bg-layer {
+  background: rgba(14, 18, 28, 0.90) !important;
+  backdrop-filter: blur(28px) saturate(185%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(185%) !important;
+}
+
+:root[data-style-pack="apple-glass"] body.mobile-ui-active .global-settings-panel {
+  background: rgba(14, 18, 28, 0.88) !important;
+  backdrop-filter: blur(24px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(180%) !important;
+}

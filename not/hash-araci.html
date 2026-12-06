@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Not Hub · Hash Aracı</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0b0d12; color: #dfe4ee; font: 14px/1.5 ui-monospace, Consolas, monospace; }
+  main { width: min(560px, 92vw); padding: 24px; border: 1px solid #2a3040; background: #11151d; }
+  h1 { font-size: 16px; margin: 0 0 4px; } p { color: #8b94a8; margin: 0 0 16px; font-size: 12px; }
+  label { display: block; margin: 10px 0 4px; font-size: 12px; color: #8b94a8; }
+  input { width: 100%; box-sizing: border-box; padding: 9px 10px; background: #0b0d12; color: #dfe4ee; border: 1px solid #2a3040; font: inherit; }
+  button { margin-top: 12px; padding: 8px 12px; background: #1c2230; color: #dfe4ee; border: 1px solid #3a4258; font: inherit; cursor: pointer; }
+  button:hover { border-color: #6c7bff; }
+  .row { display: flex; gap: 6px; } .row input { flex: 1; } .row button { margin: 0; }
+  .msg { margin-top: 10px; min-height: 18px; color: #ff6b6b; } .ok { color: #4ade80; }
+  #out { display: none; } hr { border: 0; border-top: 1px solid #2a3040; margin: 18px 0 10px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Not Hub · Hash Aracı</h1>
+  <p>Şifren bu sayfadan hiçbir yere gönderilmez ve kaydedilmez. Sayfayı kapatınca kaybolur.</p>
+  <label for="p1">Şifre</label><input id="p1" type="password" autocomplete="off">
+  <label for="p2">Şifre (tekrar)</label><input id="p2" type="password" autocomplete="off">
+  <button id="go">Hash Üret</button>
+  <div class="msg" id="msg"></div>
+  <div id="out">
+    <label>TUZ</label><div class="row"><input id="salt" readonly><button data-copy="salt">Kopyala</button></div>
+    <label>HASH</label><div class="row"><input id="hash" readonly><button data-copy="hash">Kopyala</button></div>
+    <label>TUZ:HASH (koda yapıştırılacak değer)</label><div class="row"><input id="both" readonly><button data-copy="both">Kopyala</button></div>
+  </div>
+  <hr>
+  <button id="test">Kendini Test Et</button>
+  <div class="msg" id="testmsg"></div>
+</main>
+<script>
+  // Biçim: hash = SHA-256( tuz + ":" + şifre ), UTF-8, küçük harfli hex. Tuz = 16 rastgele bayt (32 hex).
+  const hex = (buf) => Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
+  function sha256Fallback(str) {
+    const K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+    const b = new TextEncoder().encode(str), l = b.length * 8;
+    const p = new Uint8Array(((b.length + 9 + 63) & ~63)); p.set(b); p[b.length] = 0x80;
+    const dv = new DataView(p.buffer); dv.setUint32(p.length - 8, Math.floor(l / 4294967296)); dv.setUint32(p.length - 4, l >>> 0);
+    let h0=0x6a09e667,h1=0xbb67ae85,h2=0x3c6ef372,h3=0xa54ff53a,h4=0x510e527f,h5=0x9b05688c,h6=0x1f83d9ab,h7=0x5be0cd19;
+    const w = new Uint32Array(64), r = (x, n) => (x >>> n) | (x << (32 - n));
+    for (let i = 0; i < p.length; i += 64) {
+      for (let j = 0; j < 16; j++) w[j] = dv.getUint32(i + j * 4);
+      for (let j = 16; j < 64; j++) w[j] = (w[j-16] + (r(w[j-15],7)^r(w[j-15],18)^(w[j-15]>>>3)) + w[j-7] + (r(w[j-2],17)^r(w[j-2],19)^(w[j-2]>>>10))) >>> 0;
+      let a=h0,bb=h1,c=h2,d=h3,e=h4,f=h5,g=h6,h=h7;
+      for (let j = 0; j < 64; j++) {
+        const t1 = (h + (r(e,6)^r(e,11)^r(e,25)) + ((e&f)^(~e&g)) + K[j] + w[j]) >>> 0;
+        const t2 = ((r(a,2)^r(a,13)^r(a,22)) + ((a&bb)^(a&c)^(bb&c))) >>> 0;
+        h=g; g=f; f=e; e=(d+t1)>>>0; d=c; c=bb; bb=a; a=(t1+t2)>>>0;
+      }
+      h0=(h0+a)>>>0; h1=(h1+bb)>>>0; h2=(h2+c)>>>0; h3=(h3+d)>>>0; h4=(h4+e)>>>0; h5=(h5+f)>>>0; h6=(h6+g)>>>0; h7=(h7+h)>>>0;
+    }
+    return [h0,h1,h2,h3,h4,h5,h6,h7].map((v) => v.toString(16).padStart(8, "0")).join("");
+  }
+  async function sha256(text) {
+    if (window.crypto && crypto.subtle) return hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
+    return sha256Fallback(text);
+  }
+  const $ = (id) => document.getElementById(id);
+  $("go").onclick = async () => {
+    const a = $("p1").value, b = $("p2").value, msg = $("msg");
+    msg.className = "msg"; $("out").style.display = "none";
+    if (!a) { msg.textContent = "Şifre boş olamaz."; return; }
+    if (a !== b) { msg.textContent = "Şifreler eşleşmiyor."; return; }
+    const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
+    const hash = await sha256(salt + ":" + a);
+    $("salt").value = salt; $("hash").value = hash; $("both").value = salt + ":" + hash;
+    $("out").style.display = "block"; msg.textContent = "";
+  };
+  document.querySelectorAll("[data-copy]").forEach((btn) => btn.onclick = async () => {
+    const el = $(btn.dataset.copy); el.select();
+    try { await navigator.clipboard.writeText(el.value); btn.textContent = "Kopyalandı"; } catch (e) { document.execCommand("copy"); btn.textContent = "Kopyalandı"; }
+    setTimeout(() => btn.textContent = "Kopyala", 1200);
+  });
+  $("test").onclick = async () => {
+    const cases = [
+      ["00112233445566778899aabbccddeeff", "test123", "85b2344e8a454fb219aa07e47dd92ff1426b1e6c86e6868e037918963e15943e"],
+      ["00112233445566778899aabbccddeeff", "şifre", "8e745f837339c3685fa3db300417fa1115cff0389fd781ee5fef85fae0aed15f"]
+    ];
+    let ok = true, lines = [];
+    for (const [salt, pw, want] of cases) { const got = await sha256(salt + ":" + pw); const pass = got === want; ok = ok && pass; lines.push((pass ? "✓ " : "✗ ") + pw); }
+    $("testmsg").className = "msg " + (ok ? "ok" : ""); $("testmsg").textContent = lines.join("   ");
+  };
+</script>
+</body>
+</html>

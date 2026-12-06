@@ -1,0 +1,522 @@
+/* 09-neon-terminal.css
+   NEON CYBER-DECK (Alternatif Cyberpunk Teması)
+   Çift tonlu neon plazma geçişleri · asimetrik siber kesim köşeler · derin koyu cam (cyber-glass) · enerji şeritleri
+   Kapsam: stil paketi özniteliği yok VEYA boş iken (data-style-pack="").
+   Bu dosya en son yüklenir; terminal görünümü yerine modern bir Night City / Synthwave Cyberpunk atmosferi kurar. */
+
+:root:root:root:is(:not([data-style-pack]), [data-style-pack=""]) {
+  --tb-h: 30px;
+  --nc-accent: var(--accent, #ff2a85);
+  --nc-accent-2: var(--accent-2, var(--accent, #00f0ff));
+  --bg-widget: rgba(12, 9, 22, 0.88);
+  --bg-titlebar-solid: rgba(14, 10, 26, 0.94);
+  --border-widget: color-mix(in srgb, var(--nc-accent) 42%, rgba(255, 255, 255, 0.08));
+  --grid-dot: color-mix(in srgb, var(--nc-accent-2) 14%, transparent);
+  --shadow-lift: 0 22px 44px rgba(0, 0, 0, 0.86);
+  --nc-line-base: color-mix(in srgb, var(--nc-accent) 42%, rgba(255, 255, 255, 0.08));
+  --nc-line-2-base: color-mix(in srgb, var(--nc-accent-2) 52%, rgba(255, 255, 255, 0.1));
+  --nc-line: color-mix(in srgb, var(--nc-line-base) var(--border-pct, 70%), rgba(255, 255, 255, 0.04));
+  --nc-line-2: color-mix(in srgb, var(--nc-line-2-base) var(--border-pct, 70%), rgba(255, 255, 255, 0.05));
+  --nc-line-lo: color-mix(in srgb, var(--nc-line) 55%, transparent);
+  --nc-edge-left: color-mix(in srgb, var(--nc-accent-2) var(--border-pct, 70%), rgba(255, 255, 255, 0.08));
+  --nc-surface: linear-gradient(155deg, rgba(15, 11, 26, 0.88) 0%, rgba(8, 6, 15, 0.94) 100%);
+  --nc-surface-elev: linear-gradient(145deg, rgba(20, 14, 34, 0.94) 0%, rgba(10, 7, 19, 0.97) 100%);
+  --nc-tint: color-mix(in srgb, var(--nc-accent) 12%, rgba(14, 10, 24, 0.75));
+  --nc-tint-hi: linear-gradient(135deg, color-mix(in srgb, var(--nc-accent) 22%, rgba(16, 11, 28, 0.88)) 0%, color-mix(in srgb, var(--nc-accent-2) 16%, rgba(12, 9, 22, 0.88)) 100%);
+  --nc-grad-vivid: linear-gradient(135deg, var(--nc-accent) 0%, var(--nc-accent-2) 100%);
+  --nc-glow-color: color-mix(in srgb, var(--nc-accent) 12%, transparent);
+  --nc-glow-2-color: color-mix(in srgb, var(--nc-accent-2) 10%, transparent);
+  --nc-glow: 0 16px 38px rgba(0, 0, 0, 0.78), 0 0 12px color-mix(in srgb, var(--nc-glow-color) var(--border-pct, 70%), transparent), -1px 0 8px color-mix(in srgb, var(--nc-glow-2-color) var(--border-pct, 70%), transparent);
+  --nc-glow-sm: 0 0 10px color-mix(in srgb, color-mix(in srgb, var(--nc-accent) 26%, transparent) var(--border-pct, 70%), transparent), 0 0 4px color-mix(in srgb, color-mix(in srgb, var(--nc-accent-2) 18%, transparent) var(--border-pct, 70%), transparent);
+  --nc-text-glow: 0 0 8px color-mix(in srgb, var(--nc-accent-2) 32%, transparent);
+  --nc-font: var(--app-font, "JetBrains Mono", "Cascadia Code", "Inter", system-ui, -apple-system, sans-serif);
+  --nc-radius: 10px 0 10px 0;
+  --nc-radius-sm: 6px 0 6px 0;
+}
+
+:root:root:root:is(:not([data-style-pack]), [data-style-pack=""]) {
+
+  /* ---------- Tarama çizgileri kapalı; sadece varsayılan nokta matrisi (.grid-floor) aktif ---------- */
+  & .scanlines {
+    display: none !important;
+  }
+
+  /* ---------- Pencere: Asimetrik Siber-Cam ve Sakinleştirilmiş Plazma Kenar ---------- */
+  & .widget:not([data-type="spotify"]) {
+    border-radius: var(--nc-radius);
+    background: transparent;
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    border: 1px solid var(--nc-line);
+    border-top-color: var(--nc-line-2);
+    border-left: 2px solid var(--nc-edge-left);
+    box-shadow: var(--nc-glow), inset 0 1px 0 color-mix(in srgb, var(--nc-line-2) 45%, transparent);
+    clip-path: none;
+  }
+
+  & .widget:not([data-type="spotify"]) .widget-bg-layer {
+    background: var(--nc-surface);
+  }
+
+  & body:not(.mobile-ui-active) .widget.collapsed {
+    height: 30px !important;
+    min-height: 30px !important;
+  }
+  & body:not(.mobile-ui-active) .widget.collapsed .widget-titlebar {
+    height: 30px !important;
+  }
+
+  & .widget:hover {
+    border-color: color-mix(in srgb, var(--nc-line-2) 85%, rgba(255, 255, 255, 0.14)) !important;
+    border-left-color: var(--nc-edge-left) !important;
+    box-shadow: var(--nc-glow), 0 0 14px color-mix(in srgb, var(--nc-glow-color) var(--border-pct, 70%), transparent), inset 0 1px 0 color-mix(in srgb, var(--nc-line-2) 55%, transparent) !important;
+    transform: translateY(-2px);
+  }
+
+  & .widget::before,
+  & .widget::after {
+    display: none !important;
+  }
+
+  & .widget-titlebar {
+    border-radius: 8px 0 0 0;
+    height: 30px;
+    background: linear-gradient(90deg,
+      color-mix(in srgb, var(--nc-accent-2) 18%, rgba(14, 10, 26, 0.92)) 0%,
+      color-mix(in srgb, var(--nc-accent) 12%, rgba(12, 8, 22, 0.86)) 55%,
+      rgba(10, 7, 18, 0.75) 100%);
+    border-bottom: 1px solid var(--nc-line);
+    box-shadow: none;
+  }
+
+  & .widget-titlebar .tb-name,
+  & .widget-titlebar input.tb-name {
+    font-family: var(--nc-font);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: #f8f9ff;
+    text-shadow: var(--nc-text-glow);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  & .widget-titlebar .tb-right .tb-icon-btn {
+    border-radius: var(--nc-radius-sm);
+    transition: all 0.16s ease;
+  }
+
+  & .widget-titlebar .tb-right .tb-icon-btn:hover {
+    background: var(--nc-grad-vivid);
+    color: var(--accent-ink, #05030a);
+    box-shadow: var(--nc-glow-sm);
+  }
+
+  /* ---------- Butonlar: Siber-Kapsül & Sol Enerji Şeridi ---------- */
+  & :is(button.cfp-nav, button.cfp-today-btn, button.habit-mark-btn, button.money-archive-btn, button.money-add-btn, button.tp-add-btn, button.money-archive-close, button.cfp-extra-close, button.style-pack-save-btn, button.preset-builder-save-btn, button.colors-reset-to-default-btn, button.app-bg-reset, button.hafiza-connect-btn, button.hafiza-read-btn, button.hafiza-download-btn, button.snap-take-btn, button.snap-restore-btn, button.snap-del-btn, button.export-btn, button.sl-set-btn, button.od-on-btn, button.od-set-btn, button.pw-unlock-btn, button.nh-select-btn, button.sub-option-chip, button.glow-layer-toggle, label.file-btn, .set-row-action button, .snap-row-actions button, .nh-btn) {
+    font-family: var(--nc-font);
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #f2f4ff;
+    text-shadow: 0 0 8px color-mix(in srgb, var(--nc-accent) 40%, transparent);
+    min-height: 28px;
+    padding: 4px 11px;
+    border-radius: var(--nc-radius-sm);
+    clip-path: none;
+    background: var(--nc-tint);
+    border: 1px solid var(--nc-line);
+    border-left: 2.5px solid var(--nc-accent-2);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    -webkit-font-smoothing: antialiased;
+    transition: all 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  & :is(button.cfp-nav, button.cfp-today-btn, button.habit-mark-btn, button.money-archive-btn, button.money-add-btn, button.tp-add-btn, button.money-archive-close, button.cfp-extra-close, button.style-pack-save-btn, button.preset-builder-save-btn, button.colors-reset-to-default-btn, button.app-bg-reset, button.hafiza-connect-btn, button.hafiza-read-btn, button.hafiza-download-btn, button.snap-take-btn, button.snap-restore-btn, button.snap-del-btn, button.export-btn, button.sl-set-btn, button.od-on-btn, button.od-set-btn, button.pw-unlock-btn, button.nh-select-btn, button.sub-option-chip, button.glow-layer-toggle, label.file-btn, .set-row-action button, .snap-row-actions button, .nh-btn)::before,
+  & :is(button.cfp-nav, button.cfp-today-btn, button.habit-mark-btn, button.money-archive-btn, button.money-add-btn, button.tp-add-btn, button.money-archive-close, button.cfp-extra-close, button.style-pack-save-btn, button.preset-builder-save-btn, button.colors-reset-to-default-btn, button.app-bg-reset, button.hafiza-connect-btn, button.hafiza-read-btn, button.hafiza-download-btn, button.snap-take-btn, button.snap-restore-btn, button.snap-del-btn, button.export-btn, button.sl-set-btn, button.od-on-btn, button.od-set-btn, button.pw-unlock-btn, button.nh-select-btn, button.sub-option-chip, button.glow-layer-toggle, label.file-btn, .set-row-action button, .snap-row-actions button, .nh-btn)::after {
+    content: none;
+  }
+
+  & :is(button.cfp-nav, button.cfp-today-btn, button.habit-mark-btn, button.money-add-btn, button.tp-add-btn, button.snap-take-btn, button.snap-restore-btn, button.snap-del-btn, button.export-btn, button.sl-set-btn, button.od-on-btn, button.od-set-btn, button.pw-unlock-btn, button.nh-select-btn, button.sub-option-chip, button.style-pack-save-btn, label.file-btn, .set-row-action button, .snap-row-actions button, .nh-btn):hover {
+    background: var(--nc-tint-hi);
+    border-color: var(--nc-accent-2);
+    color: #ffffff;
+    box-shadow: var(--nc-glow-sm);
+    transform: translateY(-1px);
+  }
+
+  & :is(button.cfp-nav, button.cfp-today-btn, button.habit-mark-btn, button.money-add-btn, button.tp-add-btn, button.snap-take-btn, button.snap-restore-btn, button.snap-del-btn, button.export-btn, button.sl-set-btn, button.od-on-btn, button.od-set-btn, button.pw-unlock-btn, button.nh-select-btn, button.sub-option-chip, button.style-pack-save-btn, label.file-btn, .set-row-action button, .nh-btn):active {
+    transform: translateY(0);
+    filter: brightness(1.12);
+  }
+
+  /* Seçili / Ana Eylem: Çift Tonlu Neon Plazma Dolgu */
+  & :is(button.money-add-btn, button.tp-add-btn, button.cfp-today-btn, button.habit-mark-btn:not(.done), button.style-pack-save-btn, button.preset-builder-save-btn, button.snap-take-btn, button.od-set-btn, button.sl-set-btn, button.pw-unlock-btn, button.sub-option-chip.active, button.sub-option-chip.linear-preset-btn.active, .nh-btn.primary) {
+    background: var(--nc-grad-vivid);
+    color: var(--accent-ink, #06040c);
+    font-weight: 700;
+    text-shadow: none;
+    border-color: transparent;
+    border-left: 2.5px solid #ffffff;
+    box-shadow: var(--nc-glow-sm), 0 4px 14px rgba(0, 0, 0, 0.45);
+  }
+
+  & button.habit-mark-btn.done {
+    color: var(--success);
+    border-color: color-mix(in srgb, var(--success) 55%, transparent);
+    border-left-color: var(--success);
+    background: color-mix(in srgb, var(--success) 15%, rgba(10, 8, 18, 0.75));
+  }
+
+  & button.glow-layer-toggle.is-on {
+    background: var(--nc-tint-hi);
+    border-color: var(--nc-accent);
+    color: #ffffff;
+  }
+
+  & :is(button.snap-del-btn.danger, .nh-btn.danger) {
+    color: #ff6b8b;
+    border-color: color-mix(in srgb, var(--danger) 55%, transparent);
+    border-left-color: var(--danger);
+    text-shadow: 0 0 8px color-mix(in srgb, var(--danger) 45%, transparent);
+  }
+
+  /* ---------- Giriş Alanları: Siber-Yuva ---------- */
+  & :is(input[type="text"], input[type="password"], input[type="number"], input[type="search"], input[type="datetime-local"], input[type="time"], input:not([type]), textarea, select):not(.tb-name):not(.cd-label-input):not(.image-card-caption):not(.anp-folder-name-input):not(.disc-quicknote):not(.slb-input):not(.cfp-extra-textarea):not(.block-image-caption):not(.note-find-input):not(.ddi-text-input):not(.mob-quick-input):not(.mob-home-search):not(.mob-rem-time-inp):not(.nh-cp-input) {
+    font-family: var(--nc-font);
+    font-size: 12.5px;
+    letter-spacing: 0.02em;
+    color: #f4f6ff;
+    background: rgba(8, 6, 16, 0.72);
+    caret-color: var(--nc-accent-2);
+    caret-shape: auto;
+    border: 1px solid var(--nc-line-lo) !important;
+    border-left: 2.5px solid var(--nc-accent-2) !important;
+    border-radius: var(--nc-radius-sm) !important;
+    padding: 5px 9px;
+    min-height: 28px;
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55);
+    outline: none;
+    text-shadow: none;
+    -webkit-font-smoothing: antialiased;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+  }
+
+  & :is(input[type="text"], input[type="password"], input[type="number"], input[type="search"], input[type="datetime-local"], input[type="time"], input:not([type]), textarea, select):not(.tb-name):not(.cd-label-input):not(.image-card-caption):not(.anp-folder-name-input):not(.disc-quicknote):not(.slb-input):not(.cfp-extra-textarea):not(.block-image-caption):not(.note-find-input):not(.ddi-text-input):not(.mob-quick-input):not(.mob-home-search):not(.mob-rem-time-inp):not(.nh-cp-input):focus {
+    background: rgba(14, 10, 28, 0.88);
+    border-color: var(--nc-accent) !important;
+    border-left-color: var(--nc-accent-2) !important;
+    box-shadow: var(--nc-glow-sm), inset 0 1px 4px rgba(0, 0, 0, 0.4);
+  }
+
+  & :is(input[type="text"], input[type="password"], input[type="number"], input[type="search"], input:not([type]), textarea)::placeholder {
+    color: color-mix(in srgb, var(--nc-accent-2) 48%, rgba(255, 255, 255, 0.35));
+    text-shadow: none;
+  }
+
+  & input.tb-name {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+
+  /* ---------- Onay Kutusu: Neon Siber-Kristal ---------- */
+  & input[type="checkbox"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 15px;
+    height: 15px;
+    border-radius: 4px 1px 4px 1px;
+    margin: 0;
+    background: rgba(10, 7, 20, 0.8);
+    border: 1.5px solid var(--nc-line-2);
+    box-shadow: inset 0 0 6px color-mix(in srgb, var(--nc-accent) 22%, transparent);
+    display: inline-block;
+    vertical-align: -3px;
+    transition: all 0.15s ease;
+    cursor: pointer;
+  }
+
+  & input[type="checkbox"]:hover {
+    border-color: var(--nc-accent);
+    box-shadow: var(--nc-glow-sm);
+  }
+
+  & input[type="checkbox"]:checked {
+    border-color: transparent;
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.2 6.2l2.5 2.6 5.1-5.4' stroke='%2305030a' stroke-width='2.1' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 11px 11px no-repeat,
+      var(--nc-grad-vivid);
+    box-shadow: 0 0 12px color-mix(in srgb, var(--nc-accent) 65%, transparent), 0 0 5px var(--nc-accent-2);
+    filter: none;
+  }
+
+  & .block-line input[type="checkbox"].block-checkbox.block-checkbox {
+    margin: 3px 8px 0 2px !important;
+  }
+
+  /* ---------- Açılır Menüler (Popover & Widget Ekleme) ---------- */
+  & .popover {
+    border-radius: var(--nc-radius);
+    background: var(--nc-surface-elev);
+    backdrop-filter: blur(22px) saturate(190%);
+    -webkit-backdrop-filter: blur(22px) saturate(190%);
+    border: 1px solid var(--nc-line);
+    border-top-color: var(--nc-line-2);
+    border-left: 2px solid var(--nc-edge-left);
+    box-shadow: var(--nc-glow);
+    clip-path: none;
+  }
+
+  & .popover.add-widget-popover.add-widget-popover {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding: 10px;
+    min-width: 260px;
+    max-width: 300px;
+    border-radius: var(--nc-radius);
+  }
+
+  & .popover.add-widget-popover .add-menu-header {
+    font-family: var(--nc-font);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--nc-accent-2);
+    text-shadow: var(--nc-text-glow);
+    padding: 2px 6px 6px;
+    border-bottom: 1px solid var(--nc-line-lo);
+    margin-bottom: 4px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  & .popover.add-widget-popover .add-menu-header::before {
+    content: none;
+  }
+
+  & .popover.add-widget-popover .add-menu-item {
+    border-radius: var(--nc-radius-sm);
+    background: var(--nc-tint);
+    border: 1px solid var(--nc-line-lo);
+    border-left: 2px solid var(--nc-accent-2);
+    padding: 6px 9px;
+    font-family: var(--nc-font);
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    box-shadow: none;
+    min-height: 32px;
+    justify-content: flex-start;
+    color: #f0f2ff;
+    -webkit-font-smoothing: antialiased;
+    transition: all 0.15s ease;
+  }
+
+  & .popover.add-widget-popover .add-menu-item:hover {
+    background: var(--nc-grad-vivid);
+    border-color: transparent;
+    color: var(--accent-ink, #05030a);
+    box-shadow: var(--nc-glow-sm);
+    transform: translateY(-1px);
+  }
+
+  & .popover.add-widget-popover .add-menu-item:hover .ico {
+    color: var(--accent-ink, #05030a);
+  }
+
+  /* ---------- Tüm Notlar Kenar Çubuğu ---------- */
+  & #all-notes-panel {
+    border-radius: var(--nc-radius);
+    background: var(--nc-surface-elev);
+    backdrop-filter: blur(22px) saturate(185%);
+    border: 1px solid var(--nc-line);
+    border-left: 2px solid var(--nc-edge-left);
+    box-shadow: var(--nc-glow);
+  }
+
+  & .anp-item {
+    border-radius: var(--nc-radius-sm);
+    font-family: var(--nc-font);
+    font-size: 12px;
+    letter-spacing: 0.03em;
+    padding: 6px 10px;
+    background: transparent;
+    border: 1px solid transparent;
+    box-shadow: none;
+    text-transform: none;
+    -webkit-font-smoothing: antialiased;
+    transition: all 0.15s ease;
+  }
+
+  & .anp-item:hover {
+    background: var(--nc-tint);
+    border-color: var(--nc-line-lo);
+    border-left: 2.5px solid var(--nc-accent-2);
+    color: #ffffff;
+  }
+
+  & .anp-item.active::before,
+  & .anp-item.selected::before {
+    content: none;
+  }
+
+  & .anp-item.active,
+  & .anp-item.selected {
+    background: var(--nc-tint-hi);
+    border: 1px solid var(--nc-line);
+    border-left: 3px solid var(--nc-accent-2);
+    color: #ffffff;
+    text-shadow: var(--nc-text-glow);
+    box-shadow: var(--nc-glow-sm);
+  }
+
+  /* ---------- Üst Sekmeler & Kontrol Paneli ---------- */
+  & #page-switcher {
+    max-height: calc(100vh - 16px);
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  & #page-switcher::-webkit-scrollbar {
+    display: none;
+  }
+  & .ps-tab {
+    border-radius: var(--nc-radius-sm) !important;
+    clip-path: none;
+    font-family: var(--nc-font);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    flex-shrink: 0;
+    -webkit-font-smoothing: antialiased;
+  }
+  & .ps-tab::before {
+    display: none;
+  }
+
+  & .ps-tab.active {
+    background: var(--nc-tint-hi) !important;
+    border-color: var(--nc-accent) !important;
+    border-left: 2.5px solid var(--nc-accent-2) !important;
+    box-shadow: var(--nc-glow-sm);
+  }
+
+  & #control-panel {
+    border-radius: var(--nc-radius);
+    background: var(--nc-surface-elev);
+    backdrop-filter: blur(20px) saturate(180%);
+    border: 1px solid var(--nc-line);
+    border-top-color: var(--nc-line-2);
+    box-shadow: var(--nc-glow);
+  }
+
+  & .cp-btn {
+    border-radius: var(--nc-radius-sm) !important;
+    transition: all 0.15s ease;
+  }
+
+  & .cp-btn:hover {
+    background: var(--nc-grad-vivid);
+    color: var(--accent-ink, #05030a);
+    box-shadow: var(--nc-glow-sm);
+  }
+
+  /* ---------- Genel Ayarlar Paneli ---------- */
+  & .global-settings-panel {
+    border-radius: var(--nc-radius);
+  }
+
+  & .settings-head {
+    border-bottom: 1px solid var(--nc-line-lo);
+    background: linear-gradient(90deg, color-mix(in srgb, var(--nc-accent-2) 14%, transparent), transparent);
+  }
+
+  & .set-cat {
+    border-radius: var(--nc-radius-sm);
+    font-family: var(--nc-font);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    background: transparent;
+    border: 1px solid transparent;
+    box-shadow: none;
+    padding: 6px 8px;
+    gap: 6px;
+    white-space: nowrap;
+    -webkit-font-smoothing: antialiased;
+    transition: all 0.15s ease;
+  }
+
+  & .set-cat:hover {
+    background: var(--nc-tint);
+    border-color: var(--nc-line-lo);
+    color: #ffffff;
+  }
+
+  & .set-cat.active {
+    background: var(--nc-tint-hi);
+    border: 1px solid var(--nc-line);
+    border-left: 3px solid var(--nc-accent-2);
+    color: #ffffff;
+    text-shadow: var(--nc-text-glow);
+    box-shadow: var(--nc-glow-sm);
+  }
+
+  & .set-cat.active::before {
+    content: none;
+  }
+
+  & .set-group {
+    border-radius: var(--nc-radius);
+    background: rgba(12, 9, 22, 0.65);
+    border: 1px solid var(--nc-line-lo);
+    border-left: 2px solid color-mix(in srgb, var(--nc-accent-2) 55%, transparent);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  }
+
+  & .set-section-title {
+    font-family: var(--nc-font);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--nc-accent-2);
+    text-shadow: var(--nc-text-glow);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  & .set-section-title::before {
+    content: none;
+  }
+
+  & .set-row {
+    border-bottom: 1px solid color-mix(in srgb, var(--nc-accent) 16%, transparent);
+  }
+
+  & .set-row:last-child {
+    border-bottom: 0;
+  }
+
+  /* ---------- Kaydırma Çubuğu: İnce Neon Kapsül ---------- */
+  & ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  & ::-webkit-scrollbar-track {
+    background: rgba(8, 5, 15, 0.45);
+  }
+
+  & ::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, var(--nc-accent), var(--nc-accent-2));
+    border-radius: 99px;
+  }
+
+  & ::-webkit-scrollbar-thumb:hover {
+    background: var(--nc-accent-2);
+    box-shadow: 0 0 8px var(--nc-accent-2);
+  }
+}

@@ -1,0 +1,845 @@
+/* css/components/spotify-polish.css — Spotify Widget Cilası, Dahili Kontrollü Referans Temalar,
+   Container-Query Boyut Duyarlılığı ve Bağımsız Vinyl Modu */
+  .widget[data-type="spotify"] {
+    container-type: size;
+    container-name: spcard;
+  }
+
+  .spotify-widget-content .sp-playlist-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    min-height: 20px;
+  }
+
+  .spotify-widget-content .sp-top-tools {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    margin-left: auto;
+    opacity: 0.55;
+    transition: opacity 0.16s ease;
+  }
+
+  .spotify-widget-content:hover .sp-top-tools {
+    opacity: 1;
+  }
+
+  .spotify-widget-content .sp-compact-toggle.active {
+    color: var(--accent-2, var(--accent));
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
+    border-radius: 6px;
+  }
+
+  .spotify-widget-content .sp-refresh-btn.is-spinning .ico {
+    animation: spSpinOnce 0.45s linear infinite;
+  }
+
+  @keyframes spSpinOnce {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  /* Kompakt görünüm (Varsayılan tema içi manuel toggle) */
+  .spotify-widget-content.is-compact .sp-playlist-badge,
+  .spotify-widget-content.is-compact .sp-mini-actions {
+    display: none !important;
+  }
+
+  .spotify-widget-content.is-compact .sp-cover-col {
+    width: 52px !important;
+    height: 52px !important;
+    max-width: 52px !important;
+  }
+
+  .spotify-widget-content.is-compact .sp-play-btn {
+    width: 30px !important;
+    height: 30px !important;
+  }
+
+  /* Daha net hata uyarısı */
+  .spotify-widget-content .sp-error-msg {
+    padding: 5px 8px;
+    border-radius: 7px;
+    font-size: 10.5px;
+    line-height: 1.35;
+    background: color-mix(in srgb, var(--danger, #f43f5e) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--danger, #f43f5e) 32%, transparent);
+    color: var(--danger, #fb7185);
+  }
+
+  /* Linear Buzul (açık tema) okunabilirlik cilası (yalnızca Varsayılan Spotify temasında) */
+  :root[data-linear-tone="arctic"] .spotify-widget-content:not([data-sp-theme]) .sp-backdrop-art {
+    opacity: 0.14 !important;
+  }
+  :root[data-linear-tone="arctic"] .spotify-widget-content:not([data-sp-theme]) .sp-backdrop-scrim {
+    background: linear-gradient(135deg, rgba(248, 251, 255, 0.86), rgba(235, 243, 252, 0.94)) !important;
+  }
+  :root[data-linear-tone="arctic"] .spotify-widget-content:not([data-sp-theme]) .sp-track-name,
+  :root[data-linear-tone="arctic"] .spotify-widget-content:not([data-sp-theme]) .sp-nav-btn,
+  :root[data-linear-tone="arctic"] .spotify-widget-content:not([data-sp-theme]) .sp-icon-btn {
+    color: #0f172a !important;
+  }
+  :root[data-linear-tone="arctic"] .spotify-widget-content:not([data-sp-theme]) .sp-artist-name,
+  :root[data-linear-tone="arctic"] .spotify-widget-content:not([data-sp-theme]) .sp-time-cur,
+  :root[data-linear-tone="arctic"] .spotify-widget-content:not([data-sp-theme]) .sp-time-tot {
+    color: #475569 !important;
+  }
+  :root[data-linear-tone="arctic"] .spotify-widget-content:not([data-sp-theme]) .sp-playlist-badge {
+    background: rgba(15, 23, 42, 0.06) !important;
+    border-color: rgba(15, 23, 42, 0.12) !important;
+    color: #334155 !important;
+  }
+  :root[data-linear-tone="arctic"] .spotify-widget-content:not([data-sp-theme]) .sp-progress-track-wrap,
+  :root[data-linear-tone="arctic"] .spotify-widget-content:not([data-sp-theme]) .sp-vol-track-wrap {
+    background: rgba(15, 23, 42, 0.12) !important;
+  }
+
+  /* Spotify Ayarları — Tema Seçici Kartları & Checkboxlar */
+  .sp-theme-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .sp-theme-card {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    border: 1px solid var(--border-widget);
+    background: color-mix(in srgb, var(--text-primary) 4%, transparent);
+    color: var(--text-primary);
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+    transition: border-color 0.14s ease, background 0.14s ease;
+  }
+
+  .sp-theme-card:hover {
+    border-color: color-mix(in srgb, var(--accent) 55%, var(--border-widget));
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+  }
+
+  .sp-theme-card.active {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
+  }
+
+  .sp-theme-swatch {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    flex: 0 0 auto;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+  }
+
+  .sp-theme-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+  }
+
+  .sp-theme-name {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .sp-theme-desc {
+    font-size: 9.5px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .sp-lock-sync-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 7px;
+    font-size: 10.5px;
+    color: var(--text-secondary);
+    cursor: pointer;
+  }
+
+/* ============================================================================
+   1. MİNİMAL ŞERİT (pill) — Liquid Glass (Apple Glass) / Buzlu Cam Şeffaf (Diğerleri)
+   ============================================================================ */
+.widget[data-type="spotify"][data-sp-theme="pill"] .widget-titlebar {
+  top: 5px !important;
+  right: 6px !important;
+}
+
+.widget[data-type="spotify"][data-sp-theme="pill"] .tb-more-btn {
+  color: rgba(255, 255, 255, 0.55) !important;
+  background: transparent !important;
+}
+
+.widget[data-type="spotify"][data-sp-theme="pill"] .tb-more-btn:hover {
+  color: #ffffff !important;
+  background: rgba(255, 255, 255, 0.12) !important;
+}
+
+:root[data-linear-tone="arctic"] .widget[data-type="spotify"][data-sp-theme="pill"] .tb-more-btn {
+  color: rgba(15, 23, 42, 0.48) !important;
+}
+
+:root[data-linear-tone="arctic"] .widget[data-type="spotify"][data-sp-theme="pill"] .tb-more-btn:hover {
+  color: #0b0e14 !important;
+  background: rgba(15, 23, 42, 0.08) !important;
+}
+
+.spotify-widget-content[data-sp-theme="pill"] {
+  padding: 10px 14px 14px !important;
+  background: transparent !important;
+}
+
+.spotify-widget-content[data-sp-theme="pill"] .sp-backdrop-art {
+  opacity: 0.18 !important;
+  filter: blur(28px) saturate(1.45) !important;
+}
+
+.spotify-widget-content[data-sp-theme="pill"] .sp-backdrop-scrim {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.06), rgba(15, 23, 42, 0.16)) !important;
+}
+
+:root[data-style-pack="apple-glass"] .spotify-widget-content[data-sp-theme="pill"] .sp-backdrop-art {
+  opacity: 0.14 !important;
+  filter: blur(30px) saturate(1.7) !important;
+}
+
+:root[data-style-pack="apple-glass"] .spotify-widget-content[data-sp-theme="pill"] .sp-backdrop-scrim {
+  background: radial-gradient(120% 70% at 18% -15%, rgba(255, 255, 255, 0.24), transparent 60%), linear-gradient(160deg, rgba(255, 255, 255, 0.08), transparent 45%) !important;
+}
+
+:root[data-linear-tone="arctic"] .spotify-widget-content[data-sp-theme="pill"] .sp-backdrop-art {
+  opacity: 0.1 !important;
+}
+
+:root[data-linear-tone="arctic"] .spotify-widget-content[data-sp-theme="pill"] .sp-backdrop-scrim {
+  background: transparent !important;
+}
+
+.spotify-widget-content[data-sp-theme="pill"] .sp-split-layout {
+  align-items: center !important;
+  gap: 12px !important;
+}
+
+.spotify-widget-content[data-sp-theme="pill"] .sp-cover-col {
+  width: 50px !important;
+  height: 50px !important;
+  max-width: 50px !important;
+  flex: 0 0 50px !important;
+}
+
+.spotify-widget-content[data-sp-theme="pill"] .sp-cover-wrap {
+  border-radius: 12px !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.32) !important;
+}
+
+.spotify-widget-content[data-sp-theme="pill"] .sp-right-col {
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  padding-right: 26px !important;
+  min-width: 0;
+}
+
+.spotify-widget-content[data-sp-theme="pill"] .sp-playlist-row,
+.spotify-widget-content[data-sp-theme="pill"] .sp-mini-actions,
+.spotify-widget-content[data-sp-theme="pill"] .sp-time-cur,
+.spotify-widget-content[data-sp-theme="pill"] .sp-time-tot {
+  display: none !important;
+}
+
+.spotify-widget-content[data-sp-theme="pill"] .sp-meta {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  gap: 1px !important;
+}
+
+.spotify-widget-content[data-sp-theme="pill"] .sp-track-name {
+  font-size: 15.5px !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  color: #f8fafc !important;
+  letter-spacing: -0.015em !important;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.28) !important;
+}
+
+.spotify-widget-content[data-sp-theme="pill"] .sp-artist-name {
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  line-height: 1.2 !important;
+  color: rgba(241, 245, 249, 0.68) !important;
+  text-shadow: none !important;
+}
+
+/* Minimal Şerit dahili kontrolcüler — şeffaf buzlu cam / Liquid Glass kapsül */
+.spotify-widget-content[data-sp-theme="pill"] .sp-controls-bar {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 2px !important;
+  flex: 0 0 auto !important;
+  margin: 0 !important;
+  padding: 3px 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+:root[data-style-pack="apple-glass"] .spotify-widget-content[data-sp-theme="pill"] .sp-controls-bar {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.34);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.spotify-widget-content[data-sp-theme="pill"] .sp-nav-btn {
+  color: rgba(255, 255, 255, 0.82) !important;
+  width: 24px !important;
+  height: 24px !important;
+}
+
+.spotify-widget-content[data-sp-theme="pill"] .sp-nav-btn:hover {
+  color: #ffffff !important;
+  background: rgba(255, 255, 255, 0.14) !important;
+}
+
+.spotify-widget-content[data-sp-theme="pill"] .sp-play-btn {
+  width: 30px !important;
+  height: 30px !important;
+  border-radius: 50% !important;
+  background: rgba(255, 255, 255, 0.92) !important;
+  color: #0b0e14 !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28) !important;
+}
+
+.spotify-widget-content[data-sp-theme="pill"] .sp-play-btn .ico {
+  width: 13px !important;
+  height: 13px !important;
+}
+
+.spotify-widget-content[data-sp-theme="pill"] .sp-player-view,
+.spotify-widget-content[data-sp-theme="pill"] .sp-split-layout,
+.spotify-widget-content[data-sp-theme="pill"] .sp-right-col {
+  position: static !important;
+}
+
+/* Minimal Şerit alt kenar ince ilerleme çizgisi */
+.spotify-widget-content[data-sp-theme="pill"] .sp-sliders-row {
+  position: absolute !important;
+  left: 16px !important;
+  right: 16px !important;
+  bottom: 5px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  z-index: 4;
+}
+
+.spotify-widget-content[data-sp-theme="pill"] .sp-prog-inline {
+  width: 100% !important;
+  gap: 0 !important;
+}
+
+.spotify-widget-content[data-sp-theme="pill"] .sp-progress-track-wrap {
+  height: 2.5px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.2) !important;
+}
+
+.spotify-widget-content[data-sp-theme="pill"] .sp-progress-fill {
+  background: rgba(255, 255, 255, 0.92) !important;
+  border-radius: 999px !important;
+}
+
+/* Linear Buzul (açık tema) için koyu mürekkepli açık buzlu cam uyumu */
+:root[data-linear-tone="arctic"] .spotify-widget-content[data-sp-theme="pill"] .sp-track-name {
+  color: #0b0e14 !important;
+  text-shadow: none !important;
+}
+:root[data-linear-tone="arctic"] .spotify-widget-content[data-sp-theme="pill"] .sp-artist-name {
+  color: rgba(15, 23, 42, 0.58) !important;
+}
+:root[data-linear-tone="arctic"] .spotify-widget-content[data-sp-theme="pill"] .sp-controls-bar {
+  background: rgba(15, 23, 42, 0.06);
+  border-color: rgba(255, 255, 255, 0.72);
+}
+:root[data-linear-tone="arctic"] .spotify-widget-content[data-sp-theme="pill"] .sp-nav-btn {
+  color: rgba(15, 23, 42, 0.76) !important;
+}
+:root[data-linear-tone="arctic"] .spotify-widget-content[data-sp-theme="pill"] .sp-play-btn {
+  background: #0f172a !important;
+  color: #ffffff !important;
+}
+:root[data-linear-tone="arctic"] .spotify-widget-content[data-sp-theme="pill"] .sp-progress-track-wrap {
+  background: rgba(15, 23, 42, 0.14) !important;
+}
+:root[data-linear-tone="arctic"] .spotify-widget-content[data-sp-theme="pill"] .sp-progress-fill {
+  background: #0f172a !important;
+}
+
+/* ============================================================================
+   2. BÜYÜK KAPAK (poster) — Dikey kapak vitrini + tasarıma oturan kontroller
+   ============================================================================ */
+.widget[data-type="spotify"][data-sp-theme="poster"] .tb-more-btn {
+  background: rgba(15, 12, 28, 0.56) !important;
+  color: rgba(255, 255, 255, 0.88) !important;
+  border-radius: 999px !important;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.widget[data-type="spotify"][data-sp-theme="poster"] .tb-more-btn:hover {
+  background: rgba(15, 12, 28, 0.82) !important;
+  color: #ffffff !important;
+}
+
+.spotify-widget-content[data-sp-theme="poster"] {
+  padding: 12px 13px 13px !important;
+}
+
+.spotify-widget-content[data-sp-theme="poster"] .sp-backdrop-art {
+  opacity: 0.26 !important;
+  filter: blur(32px) saturate(1.45) !important;
+}
+
+.spotify-widget-content[data-sp-theme="poster"] .sp-backdrop-scrim {
+  background: linear-gradient(180deg, rgba(22, 16, 44, 0.5) 0%, rgba(18, 13, 36, 0.9) 62%, rgba(14, 10, 30, 0.98) 100%) !important;
+}
+
+.spotify-widget-content[data-sp-theme="poster"] .sp-split-layout {
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 10px !important;
+}
+
+/* Her en/boy oranında matematiksel 1:1 kare/daire (asla ovalleşmez!) */
+.spotify-widget-content[data-sp-theme="poster"] .sp-cover-col {
+  width: min(calc(100cqw - 26px), calc(100cqh - 134px)) !important;
+  height: min(calc(100cqw - 26px), calc(100cqh - 134px)) !important;
+  max-width: 100% !important;
+  flex: 0 0 auto !important;
+  margin: 0 auto !important;
+}
+
+.spotify-widget-content[data-sp-theme="poster"] .sp-cover-wrap {
+  border-radius: 8px !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.52) !important;
+}
+
+.spotify-widget-content[data-sp-theme="poster"] .sp-right-col {
+  flex: 0 0 auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: flex-end !important;
+  gap: 8px !important;
+}
+
+.spotify-widget-content[data-sp-theme="poster"] .sp-playlist-row,
+.spotify-widget-content[data-sp-theme="poster"] .sp-mini-actions {
+  display: none !important;
+}
+
+.spotify-widget-content[data-sp-theme="poster"] .sp-meta {
+  gap: 1px !important;
+}
+
+.spotify-widget-content[data-sp-theme="poster"] .sp-track-name {
+  font-size: 18px !important;
+  font-weight: 800 !important;
+  line-height: 1.15 !important;
+  color: #ffffff !important;
+  letter-spacing: -0.02em !important;
+}
+
+.spotify-widget-content[data-sp-theme="poster"] .sp-artist-name {
+  font-size: 13.5px !important;
+  font-weight: 400 !important;
+  line-height: 1.2 !important;
+  color: rgba(255, 255, 255, 0.68) !important;
+}
+
+/* Büyük Kapak dahili kontrol şeridi — başlık ile ilerleme çubuğu arasında dengeli */
+.spotify-widget-content[data-sp-theme="poster"] .sp-controls-bar {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 14px !important;
+  margin: 1px 0 !important;
+}
+
+.spotify-widget-content[data-sp-theme="poster"] .sp-nav-btn {
+  color: rgba(255, 255, 255, 0.78) !important;
+  width: 26px !important;
+  height: 26px !important;
+}
+
+.spotify-widget-content[data-sp-theme="poster"] .sp-nav-btn:hover {
+  color: #ffffff !important;
+  background: rgba(255, 255, 255, 0.1) !important;
+}
+
+.spotify-widget-content[data-sp-theme="poster"] .sp-play-btn {
+  width: 34px !important;
+  height: 34px !important;
+  border-radius: 50% !important;
+  background: #ffffff !important;
+  color: #141029 !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35) !important;
+}
+
+.spotify-widget-content[data-sp-theme="poster"] .sp-play-btn .ico {
+  width: 14px !important;
+  height: 14px !important;
+}
+
+.spotify-widget-content[data-sp-theme="poster"] .sp-sliders-row {
+  margin: 0 !important;
+}
+
+.spotify-widget-content[data-sp-theme="poster"] .sp-prog-inline {
+  width: 100% !important;
+  gap: 6px !important;
+}
+
+.spotify-widget-content[data-sp-theme="poster"] .sp-time-cur,
+.spotify-widget-content[data-sp-theme="poster"] .sp-time-tot {
+  font-size: 9.5px !important;
+  color: rgba(255, 255, 255, 0.5) !important;
+}
+
+.spotify-widget-content[data-sp-theme="poster"] .sp-progress-track-wrap {
+  height: 4.5px !important;
+  border-radius: 3px !important;
+  background: rgba(255, 255, 255, 0.2) !important;
+}
+
+.spotify-widget-content[data-sp-theme="poster"] .sp-progress-fill {
+  background: #ffffff !important;
+  border-radius: 3px !important;
+}
+
+/* ============================================================================
+   3. CONTAINER QUERIES — Küçülttükçe kademeli minimalistleşen duyarlı tasarım
+   ============================================================================ */
+
+/* --- MİNİMAL ŞERİT (pill) boyut basamakları --- */
+/* Orta dar (< 310px): Önceki/Sonraki gizlenir, sadece tek Play/Pause tuşu kalır */
+@container spcard (max-width: 310px) {
+  .spotify-widget-content[data-sp-theme="pill"] .sp-nav-btn {
+    display: none !important;
+  }
+  .spotify-widget-content[data-sp-theme="pill"] .sp-controls-bar {
+    padding: 0 !important;
+    background: transparent !important;
+    border: none !important;
+  }
+  .spotify-widget-content[data-sp-theme="pill"] .sp-track-name {
+    font-size: 14px !important;
+  }
+  .spotify-widget-content[data-sp-theme="pill"] .sp-artist-name {
+    font-size: 11.5px !important;
+  }
+}
+
+/* Çok dar (< 225px): Saf referans minimalizm — sadece kapak + şarkı + sanatçı (tuş hover'da gelir) */
+@container spcard (max-width: 225px) {
+  .spotify-widget-content[data-sp-theme="pill"] {
+    padding: 8px 10px 10px !important;
+  }
+  .spotify-widget-content[data-sp-theme="pill"] .sp-cover-col {
+    width: 44px !important;
+    height: 44px !important;
+    max-width: 44px !important;
+    flex-basis: 44px !important;
+  }
+  .spotify-widget-content[data-sp-theme="pill"] .sp-controls-bar {
+    position: absolute !important;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.16s ease;
+  }
+  .spotify-widget-content[data-sp-theme="pill"]:hover .sp-controls-bar {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+/* Çok ince şerit (< 70px yükseklik): Dynamic Island tarzı tek satır mikro bar */
+@container spcard (max-height: 70px) {
+  .spotify-widget-content[data-sp-theme="pill"] {
+    padding: 6px 10px 8px !important;
+  }
+  .spotify-widget-content[data-sp-theme="pill"] .sp-cover-col {
+    width: 38px !important;
+    height: 38px !important;
+    max-width: 38px !important;
+    flex-basis: 38px !important;
+  }
+  .spotify-widget-content[data-sp-theme="pill"] .sp-artist-name {
+    display: none !important;
+  }
+  .spotify-widget-content[data-sp-theme="pill"] .sp-play-btn {
+    width: 26px !important;
+    height: 26px !important;
+  }
+}
+
+/* --- BÜYÜK KAPAK (poster) boyut basamakları --- */
+/* Orta-küçük (< 310px yükseklik): Zaman rakamları gizlenir, temiz beyaz çubuk kalır */
+@container spcard (max-height: 310px) {
+  .spotify-widget-content[data-sp-theme="poster"] .sp-time-cur,
+  .spotify-widget-content[data-sp-theme="poster"] .sp-time-tot {
+    display: none !important;
+  }
+  .spotify-widget-content[data-sp-theme="poster"] .sp-track-name {
+    font-size: 16.5px !important;
+  }
+  .spotify-widget-content[data-sp-theme="poster"] .sp-artist-name {
+    font-size: 12.5px !important;
+  }
+  .spotify-widget-content[data-sp-theme="poster"] .sp-play-btn {
+    width: 30px !important;
+    height: 30px !important;
+  }
+}
+
+/* Minimal Poster (< 265px yükseklik veya < 175px genişlik): Dahili tuş satırı hover overlay'e çekilir — saf kapak + başlık + beyaz bar */
+@container spcard (max-height: 265px), spcard (max-width: 175px) {
+  .spotify-widget-content[data-sp-theme="poster"] .sp-cover-col {
+    width: min(calc(100cqw - 26px), calc(100cqh - 84px)) !important;
+    height: min(calc(100cqw - 26px), calc(100cqh - 84px)) !important;
+  }
+  .spotify-widget-content[data-sp-theme="poster"] .sp-player-view,
+  .spotify-widget-content[data-sp-theme="poster"] .sp-split-layout,
+  .spotify-widget-content[data-sp-theme="poster"] .sp-right-col {
+    position: static !important;
+  }
+  .spotify-widget-content[data-sp-theme="poster"] .sp-controls-bar {
+    position: absolute !important;
+    left: 50%;
+    top: 38%;
+    transform: translate(-50%, -50%);
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: rgba(15, 11, 30, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    backdrop-filter: blur(12px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.16s ease;
+    z-index: 6;
+    gap: 8px !important;
+  }
+  .spotify-widget-content[data-sp-theme="poster"]:hover .sp-controls-bar {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+/* Mikro Kare Kapak (< 195px yükseklik veya < 175px genişlik): Tam boy kapak + alt gradient üstünde şarkı adı */
+@container spcard (max-height: 195px), spcard (max-width: 175px) {
+  .spotify-widget-content[data-sp-theme="poster"] {
+    padding: 8px !important;
+  }
+  .spotify-widget-content[data-sp-theme="poster"] .sp-cover-col {
+    width: min(calc(100cqw - 16px), calc(100cqh - 16px)) !important;
+    height: min(calc(100cqw - 16px), calc(100cqh - 16px)) !important;
+  }
+  .spotify-widget-content[data-sp-theme="poster"] .sp-artist-name,
+  .spotify-widget-content[data-sp-theme="poster"] .sp-sliders-row {
+    display: none !important;
+  }
+  .spotify-widget-content[data-sp-theme="poster"] .sp-meta {
+    position: absolute !important;
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    padding: 16px 8px 6px;
+    border-radius: 0 0 8px 8px;
+    background: linear-gradient(180deg, transparent, rgba(10, 8, 22, 0.88));
+    pointer-events: none;
+    z-index: 4;
+  }
+  .spotify-widget-content[data-sp-theme="poster"] .sp-track-name {
+    font-size: 13px !important;
+  }
+  .spotify-widget-content[data-sp-theme="poster"] .sp-controls-bar {
+    top: 46% !important;
+  }
+}
+
+/* --- VARSAYILAN TEMA (default) boyut basamakları --- */
+@container spcard (max-width: 300px) {
+  .spotify-widget-content:not([data-sp-theme]) .sp-playlist-badge,
+  .spotify-widget-content:not([data-sp-theme]) .sp-mini-actions {
+    display: none !important;
+  }
+  .spotify-widget-content:not([data-sp-theme]) .sp-cover-col {
+    max-width: 36% !important;
+  }
+}
+
+@container spcard (max-height: 120px), spcard (max-width: 230px) {
+  .spotify-widget-content:not([data-sp-theme]) {
+    padding: 8px 10px !important;
+  }
+  .spotify-widget-content:not([data-sp-theme]) .sp-playlist-row,
+  .spotify-widget-content:not([data-sp-theme]) .sp-time-cur,
+  .spotify-widget-content:not([data-sp-theme]) .sp-time-tot,
+  .spotify-widget-content:not([data-sp-theme]) .sp-nav-btn,
+  .spotify-widget-content:not([data-sp-theme]) .sp-mini-actions {
+    display: none !important;
+  }
+  .spotify-widget-content:not([data-sp-theme]) .sp-cover-col {
+    width: 48px !important;
+    height: 48px !important;
+    max-width: 48px !important;
+    flex: 0 0 48px !important;
+  }
+  .spotify-widget-content:not([data-sp-theme]) .sp-right-col {
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+  }
+  .spotify-widget-content:not([data-sp-theme]) .sp-sliders-row {
+    position: absolute !important;
+    left: 10px;
+    right: 10px;
+    bottom: 4px;
+  }
+  .spotify-widget-content:not([data-sp-theme]) .sp-play-btn {
+    width: 30px !important;
+    height: 30px !important;
+  }
+}
+
+/* ============================================================================
+   4. BAĞIMSIZ PLAK (VINYL) MODU — Tüm temalarda ve tüm boyutlarda çalışan efekt
+   ============================================================================ */
+@keyframes spVinylSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.spotify-widget-content[data-sp-vinyl="1"] .sp-cover-wrap {
+  position: relative !important;
+  border-radius: 50% !important;
+  border: 3px solid rgba(18, 18, 22, 0.88) !important;
+  box-shadow:
+    0 0 0 1.5px rgba(255, 255, 255, 0.18),
+    0 10px 24px rgba(0, 0, 0, 0.42) !important;
+  animation: spVinylSpin 14s linear infinite;
+  animation-play-state: paused;
+}
+
+.spotify-widget-content[data-sp-vinyl="1"] .sp-cover-wrap.is-playing {
+  animation-play-state: running;
+}
+
+.spotify-widget-content[data-sp-vinyl="1"] .sp-cover-wrap::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: repeating-radial-gradient(
+    circle at center,
+    rgba(0, 0, 0, 0) 0px,
+    rgba(0, 0, 0, 0) 4px,
+    rgba(0, 0, 0, 0.13) 5px,
+    rgba(0, 0, 0, 0) 6px
+  );
+  pointer-events: none;
+  z-index: 2;
+}
+
+.spotify-widget-content[data-sp-vinyl="1"] .sp-cover-wrap::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 16%;
+  height: 16%;
+  min-width: 9px;
+  min-height: 9px;
+  max-width: 24px;
+  max-height: 24px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #101014;
+  border: 2px solid rgba(255, 255, 255, 0.48);
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.55);
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* ============================================================================
+   5. BAĞLANTI KURULUMU (Setup View) & KİLİT EKRANI SENKRON KORUMALARI
+   ============================================================================ */
+/* Kısa Minimal Şerit / küçültülmüş kartlarda kurulum ekranı kırpılmasın, kaydırılabilir olsun */
+.widget[data-type="spotify"].sp-needs-setup .spotify-widget-content {
+  overflow-y: auto !important;
+}
+
+:root[data-linear-tone="arctic"] .widget[data-type="spotify"].sp-needs-setup .spotify-widget-content[data-sp-theme="pill"] .sp-setup-title,
+:root[data-linear-tone="arctic"] .widget[data-type="spotify"].sp-needs-setup .spotify-widget-content[data-sp-theme="pill"] .sp-setup-sub {
+  color: #0f172a !important;
+}
+
+/* Kilit ekranı oynatıcısına Minimal Şerit (pill) senkronlandığında yüksek kontrastlı koyu metinler */
+.lsp-shell.spotify-widget-content[data-sp-theme="pill"] {
+  border-radius: 18px !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.78) !important;
+  background: linear-gradient(135deg, rgba(226, 234, 246, 0.9), rgba(188, 203, 224, 0.86)) !important;
+  box-shadow: 0 14px 32px -8px rgba(0, 0, 0, 0.45) !important;
+}
+
+.lsp-shell.spotify-widget-content[data-sp-theme="pill"] .lsp-hud-tag,
+.lsp-shell.spotify-widget-content[data-sp-theme="pill"] .lsp-track,
+.lsp-shell.spotify-widget-content[data-sp-theme="pill"] .sp-nav-btn,
+.lsp-shell.spotify-widget-content[data-sp-theme="pill"] .sp-icon-btn {
+  color: #0b0e14 !important;
+  text-shadow: none !important;
+}
+
+.lsp-shell.spotify-widget-content[data-sp-theme="pill"] .lsp-artist,
+.lsp-shell.spotify-widget-content[data-sp-theme="pill"] .sp-time-cur,
+.lsp-shell.spotify-widget-content[data-sp-theme="pill"] .sp-time-tot,
+.lsp-shell.spotify-widget-content[data-sp-theme="pill"] .sp-playlist-title {
+  color: rgba(15, 23, 42, 0.62) !important;
+}
+
+.lsp-shell.spotify-widget-content[data-sp-theme="pill"] .sp-progress-track-wrap,
+.lsp-shell.spotify-widget-content[data-sp-theme="pill"] .sp-vol-track-wrap {
+  background: rgba(15, 23, 42, 0.16) !important;
+}
+
+.lsp-shell.spotify-widget-content[data-sp-theme="pill"] .sp-progress-fill,
+.lsp-shell.spotify-widget-content[data-sp-theme="pill"] .sp-vol-fill {
+  background: #0f172a !important;
+}
+
+.lsp-shell.spotify-widget-content[data-sp-theme="pill"] .lsp-play-btn {
+  background: #0f172a !important;
+  color: #ffffff !important;
+}
+
+.lsp-shell.spotify-widget-content[data-sp-theme="poster"] {
+  border-radius: 16px !important;
+  background: linear-gradient(180deg, rgba(22, 16, 44, 0.94), rgba(14, 10, 30, 0.98)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+}

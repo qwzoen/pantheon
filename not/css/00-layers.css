@@ -1,0 +1,3 @@
+/* 00-layers.css — CSS Katman Öncelik Sözleşmesi
+   Sıra soldan sağa artan önceliktedir: tokens -> base -> components -> themes -> overrides */
+@layer tokens, base, components, themes, overrides;

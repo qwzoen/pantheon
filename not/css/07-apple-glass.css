@@ -1,0 +1,225 @@
+/* 07-apple-glass.css */
+
+/* ================= Stil paketleri: Apple Liquid Glass =================
+     Bu bloktaki her şey yalnızca <html data-style-pack="apple-glass"> iken geçerlidir. */
+
+
+/* ---- Liquid Glass: renk değişkenleri ---- */
+
+
+:root[data-style-pack="apple-glass"] {
+    --tb-h: 36px;
+    --bg-app: #08080f; --bg-app-2: #14142a;
+    --bg-widget: rgba(255,255,255,0.055);
+    --bg-titlebar-solid: rgba(26,26,36,0.88);
+    --border-subtle: rgba(255,255,255,0.09);
+    --border-widget: rgba(255,255,255,0.17);
+    --text-primary: #f5f5f7; --text-secondary: rgba(235,235,245,0.62);
+    --accent: #0A84FF; --accent-2: #0A84FF;
+    --danger: #FF453A; --success: #30D158;
+    --shadow: 0 22px 50px rgba(0,0,0,0.38), 0 2px 10px rgba(0,0,0,0.22), inset 0 0 30px rgba(255,255,255,0.05), inset 0 -14px 28px rgba(0,0,0,0.10);
+    --shadow-lift: 0 34px 80px rgba(0,0,0,0.5), 0 4px 14px rgba(0,0,0,0.25), inset 0 0 34px rgba(255,255,255,0.07);
+    --neon-blue: #0A84FF; --electric-blue: #64D2FF; --neon-yellow: #FFD60A; --electric-lime: #30D158; --neon-green: #30D158;
+    --glow-color: #0A84FF; --grid-dot: rgba(255,255,255,0.20); --scanline-color: transparent;
+    --popover-bg: rgba(38,38,48,0.82);
+  }
+
+
+/* ---- Liquid Glass: yüzeyler ---- */
+
+
+[data-style-pack="apple-glass"] .glow-layer { display: none; }
+
+
+[data-style-pack="apple-glass"] .grid-floor {
+    background-size: 24px 24px;
+    -webkit-mask-image: radial-gradient(ellipse at center, black 25%, transparent 92%); mask-image: radial-gradient(ellipse at center, black 25%, transparent 92%);
+  }
+
+
+[data-style-pack="apple-glass"] .widget { border-radius: 26px; border-color: rgba(255,255,255,0.06); }
+
+
+[data-style-pack="apple-glass"] .widget-bg-layer {
+    background: linear-gradient(155deg, rgba(255,255,255,0.14), rgba(255,255,255,0.02) 55%), var(--bg-widget);
+    -webkit-backdrop-filter: blur(26px) saturate(210%) brightness(1.18); backdrop-filter: blur(26px) saturate(210%) brightness(1.18);
+  }
+
+
+/* özel ışık çizgisi (specular rim) + üstten cam parlaması */
+
+
+[data-style-pack="apple-glass"] .widget::before {
+    content: ""; position: absolute; inset: 0; top: 0; left: 0; width: auto; height: auto;
+    border: 0; border-radius: inherit; padding: 1.4px; opacity: 1; z-index: 7; pointer-events: none;
+    background: linear-gradient(135deg, rgba(255,255,255,0.85) 0%, rgba(255,255,255,0.16) 24%, rgba(255,255,255,0) 52%, rgba(255,255,255,0.12) 78%, rgba(255,255,255,0.5) 100%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor; mask-composite: exclude;
+  }
+
+
+[data-style-pack="apple-glass"] .widget::after {
+    content: ""; position: absolute; inset: 0; top: 0; left: 0; bottom: auto; width: auto; height: auto;
+    border: 0; border-radius: inherit; opacity: 1; z-index: 6; pointer-events: none;
+    background: radial-gradient(120% 55% at 22% -8%, rgba(255,255,255,0.26), transparent 58%), linear-gradient(165deg, rgba(255,255,255,0.07), transparent 38%);
+  }
+
+
+[data-style-pack="apple-glass"] .widget.dragging::before, [data-style-pack="apple-glass"] .widget.dragging::after { opacity: 1; }
+
+
+[data-style-pack="apple-glass"] .widget-titlebar { background: transparent; border-bottom-color: rgba(255,255,255,0.10); }
+
+
+[data-style-pack="apple-glass"] #all-notes-panel {
+    border-radius: 24px; -webkit-backdrop-filter: blur(32px) saturate(185%); backdrop-filter: blur(32px) saturate(185%);
+  }
+
+
+[data-style-pack="apple-glass"] #control-panel,
+  [data-style-pack="apple-glass"] .ps-tab,
+  [data-style-pack="apple-glass"] #all-notes-panel,
+  [data-style-pack="apple-glass"] .popover {
+    -webkit-backdrop-filter: blur(28px) saturate(200%) brightness(1.15); backdrop-filter: blur(28px) saturate(200%) brightness(1.15);
+    box-shadow: var(--shadow), inset 1px 1px 0 rgba(255,255,255,0.4), inset -1px -1px 0 rgba(255,255,255,0.12);
+  }
+
+
+:root[data-style-pack="apple-glass"] .cp-btn:active, :root[data-style-pack="apple-glass"] .ps-tab:active { transform: scale(0.84) !important; }
+
+
+/* ---- Liquid Glass: kenarlarda ışık kırılması (lensing), imleci izleyen parlama ---- */
+
+
+/* (lensing bloğu 01-taban başına taşındı: orijinal sıralama) */
+
+
+:root[data-style-pack="apple-glass"] .widget:hover::after {
+    background:
+      radial-gradient(220px circle at var(--mx, 20%) var(--my, -10%), rgba(255,255,255,0.30), transparent 60%),
+      linear-gradient(165deg, rgba(255,255,255,0.07), transparent 38%);
+  }
+
+
+:root[data-style-pack="apple-glass"] .al-time {
+    background: linear-gradient(180deg, var(--text-primary) 15%, color-mix(in srgb, var(--text-primary) 45%, transparent) 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 6px 24px rgba(0,0,0,0.18));
+  }
+
+
+:root[data-style-pack="apple-glass"] .widget-titlebar .tb-left,
+  :root[data-style-pack="apple-glass"] .widget-titlebar .tb-right { opacity: 0.85; transition: opacity .18s; }
+
+
+:root[data-style-pack="apple-glass"] .widget:hover .widget-titlebar .tb-left,
+  :root[data-style-pack="apple-glass"] .widget:hover .widget-titlebar .tb-right,
+  :root[data-style-pack="apple-glass"] .widget.dragging .widget-titlebar .tb-right { opacity: 1; }
+
+
+
+/* =====================================================================
+   APPLE GLASS v2 — Liquid Glass: sakin, saydam, ince ışık kenarları
+   Kapsül şekiller · çerçevesiz hafif dolgular · gölge/parlama yok (sadece ince ışık)
+   ===================================================================== */
+
+:root:root:root[data-style-pack="apple-glass"] {
+  --gl-fill: rgba(255,255,255,0.10);
+  --gl-fill-hi: rgba(255,255,255,0.17);
+  --gl-fill-lo: rgba(255,255,255,0.055);
+  --gl-rim: inset 0 0.5px 0.5px rgba(255,255,255,0.35);
+  --gl-font: var(--app-font, Inter, -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "SF Pro Display", system-ui, sans-serif);
+}
+
+:root:root:root[data-style-pack="apple-glass"] {
+
+  /* ---------- pencere: yalnızca köşe, kenar ışığı tabandan ---------- */
+  & .widget { border-radius: 26px; }
+  & .widget-titlebar { background: transparent; border-bottom-color: rgba(255,255,255,0.10); }
+  & .widget-titlebar .tb-name, & .widget-titlebar input.tb-name { font-family: var(--gl-font); font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+  & .widget-titlebar .tb-right .tb-icon-btn:not(.note-reminder-btn) { border-radius: 50%; }
+  & .widget-titlebar .tb-right .tb-icon-btn:hover { background: var(--gl-fill); }
+
+  /* ---------- buton: çerçevesiz kapsül, hafif dolgu ---------- */
+  & :is(button.cfp-nav, button.cfp-today-btn, button.habit-mark-btn, button.money-archive-btn, button.money-add-btn, button.tp-add-btn, button.money-archive-close, button.cfp-extra-close, button.style-pack-save-btn, button.preset-builder-save-btn, button.colors-reset-to-default-btn, button.app-bg-reset, button.hafiza-connect-btn, button.hafiza-read-btn, button.hafiza-download-btn, button.snap-take-btn, button.snap-restore-btn, button.snap-del-btn, button.export-btn, button.sl-set-btn, button.od-on-btn, button.od-set-btn, button.pw-unlock-btn, button.nh-select-btn, button.sub-option-chip, button.glow-layer-toggle, label.file-btn, .set-row-action button, .snap-row-actions button, .nh-btn) {
+    font-family: var(--gl-font); font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--text-primary);
+    min-height: 28px; padding: 4px 14px; border-radius: 999px; clip-path: none; text-shadow: none;
+    background: var(--gl-fill); border: 0; box-shadow: var(--gl-rim);
+    transition: transform .2s cubic-bezier(.3,1.5,.5,1), background .15s;
+  }
+  & :is(button.cfp-nav, button.cfp-today-btn, button.habit-mark-btn, button.money-add-btn, button.tp-add-btn, button.snap-take-btn, button.snap-restore-btn, button.snap-del-btn, button.export-btn, button.sl-set-btn, button.od-on-btn, button.od-set-btn, button.pw-unlock-btn, button.nh-select-btn, button.sub-option-chip, button.style-pack-save-btn, label.file-btn, .nh-btn):hover { background: var(--gl-fill-hi); }
+  & :is(button.cfp-nav, button.cfp-today-btn, button.habit-mark-btn, button.money-add-btn, button.tp-add-btn, button.snap-take-btn, button.snap-restore-btn, button.snap-del-btn, button.export-btn, button.sl-set-btn, button.od-on-btn, button.od-set-btn, button.pw-unlock-btn, button.nh-select-btn, button.sub-option-chip, button.style-pack-save-btn, label.file-btn, .nh-btn):active { transform: scale(0.95); }
+  /* ana eylem: düz vurgu rengi */
+  & :is(button.money-add-btn, button.tp-add-btn, button.cfp-today-btn, button.habit-mark-btn:not(.done), button.style-pack-save-btn, button.preset-builder-save-btn, button.snap-take-btn, button.od-set-btn, button.sl-set-btn, button.pw-unlock-btn, button.sub-option-chip.active, button.sub-option-chip.linear-preset-btn.active, .nh-btn.primary) {
+    color: var(--accent-ink, #fff); background: var(--accent); box-shadow: inset 0 0.5px 0.5px rgba(255,255,255,0.5);
+  }
+  & button.habit-mark-btn.done { color: var(--success); background: color-mix(in srgb, var(--success) 20%, transparent); }
+  & button.glow-layer-toggle.is-on { color: var(--accent-ink, #fff); background: var(--accent); }
+  & :is(button.snap-del-btn.danger, .nh-btn.danger) { color: var(--danger); }
+
+  /* ---------- metin alanı: tek satır kapsül, çok satır yumuşak kart ---------- */
+  & :is(input[type="text"], input[type="password"], input[type="number"], input[type="search"], input[type="datetime-local"], input[type="time"], input:not([type]), select):not(.tb-name):not(.cd-label-input):not(.image-card-caption):not(.anp-folder-name-input):not(.disc-quicknote):not(.slb-input):not(.block-image-caption):not(.note-find-input):not(.ddi-text-input):not(.mob-quick-input):not(.mob-home-search):not(.mob-rem-time-inp):not(.nh-cp-input) {
+    font-family: var(--gl-font); font-size: 13px; color: var(--text-primary); background: rgba(255,255,255,0.07);
+    border: 0 !important; border-radius: 999px !important; padding: 5px 14px; min-height: 28px;
+    box-shadow: inset 0 0.5px 2px rgba(0,0,0,0.3); outline: none;
+  }
+  & :is(.tp-hours-input, .tp-start-input, .tp-end-input, .money-amount-input, .money-budget-input, .ca-time-input, .money-edit-amt, .tp-edit-hours) {
+    padding: 4px 7px !important;
+  }
+  & textarea:not(.cfp-extra-textarea) {
+    font-family: var(--gl-font); font-size: 12.5px; color: var(--text-primary); background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.12) !important; border-radius: 16px !important; padding: 10px 12px;
+    box-shadow: inset 0 0.5px 2px rgba(0,0,0,0.28); outline: none;
+  }
+  & :is(input[type="text"], input[type="password"], input[type="number"], input[type="search"], input[type="datetime-local"], input[type="time"], input:not([type]), textarea, select):not(.tb-name):not(.cd-label-input):not(.image-card-caption):not(.anp-folder-name-input):not(.disc-quicknote):not(.slb-input):not(.cfp-extra-textarea):not(.block-image-caption):not(.note-find-input):not(.ddi-text-input):not(.mob-quick-input):not(.mob-home-search):not(.mob-rem-time-inp):not(.nh-cp-input):focus {
+    background: rgba(255,255,255,0.11); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 70%, transparent);
+  }
+  & input.tb-name { background: transparent; box-shadow: none; text-align: center; }
+
+  /* ---------- onay işareti: ince yuvarlak ---------- */
+  & input[type="checkbox"] {
+    -webkit-appearance: none; appearance: none; width: 18px; height: 18px; border-radius: 50%; margin: 0;
+    background: transparent; border: 1.5px solid rgba(255,255,255,0.4); box-shadow: none; display: inline-block; vertical-align: -4px;
+    transition: transform .22s cubic-bezier(.3,1.7,.5,1), background .15s;
+  }
+  & input[type="checkbox"]:active { transform: scale(0.85); }
+  & input[type="checkbox"]:checked {
+    background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M4.6 9.4l2.9 2.9 5.9-6.4' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat;
+    border-color: transparent; animation: none;
+  }
+  & .block-line input[type="checkbox"].block-checkbox.block-checkbox { margin: 2px 8px 0 2px !important; }
+
+  /* ---------- menü: iki sütun kapsül, çerçevesiz ---------- */
+  & .popover { border-radius: 26px; }
+  & .popover.add-widget-popover.add-widget-popover { gap: 6px; padding: 12px; border-radius: 26px; }
+  & .popover.add-widget-popover .add-menu-header { font-family: var(--gl-font); font-size: 11.5px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-secondary); padding: 2px 8px 6px; }
+  & .popover.add-widget-popover .add-menu-item { border-radius: 999px; background: var(--gl-fill-lo); border: 0; padding: 7px 14px; font-family: var(--gl-font); font-size: 13px; font-weight: 500; color: var(--text-primary); box-shadow: none; cursor: pointer; }
+  & .popover.add-widget-popover .add-menu-item:hover { background: var(--gl-fill-hi); color: var(--text-primary); }
+
+  /* ---------- kenar çubuğu ---------- */
+  & #all-notes-panel { border-radius: 28px; }
+  & .anp-item { border-radius: 999px; font-family: var(--gl-font); font-size: 13.5px; font-weight: 500; padding: 7px 14px; background: transparent; border: 0; box-shadow: none; }
+  & .anp-item:hover { background: var(--gl-fill-lo); }
+  & .anp-item.active, & .anp-item.selected { background: var(--gl-fill); box-shadow: var(--gl-rim); }
+
+  /* ---------- sekmeler ve araç çubuğu: taban cam kalır, sadece şekil ---------- */
+  & #page-switcher { padding: 4px; gap: 2px; border-radius: 999px; }
+  & .ps-tab { border-radius: 999px !important; font-family: var(--gl-font); font-size: 13px; font-weight: 600; padding: 6px 18px; }
+  & #control-panel { padding: 5px; gap: 4px; border-radius: 999px; }
+  & .cp-btn { border-radius: 50% !important; }
+
+  /* ---------- ayarlar ---------- */
+  & .global-settings-panel { border-radius: 30px; }
+  & .set-cat { border-radius: 999px; font-family: var(--gl-font); font-size: 12px; font-weight: 500; background: transparent; border: 0; box-shadow: none; padding: 8px 8px; gap: 5px; white-space: nowrap; }
+  & .set-cat:hover { background: var(--gl-fill-lo); }
+  & .set-cat.active { background: var(--gl-fill); box-shadow: var(--gl-rim); color: var(--text-primary); }
+  & .set-group { background: var(--gl-fill-lo); border: 0; border-radius: 22px; box-shadow: var(--gl-rim); }
+  & .set-section-title { font-family: var(--gl-font); font-size: 12px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-secondary); }
+  & .set-row { border-bottom: 0.5px solid rgba(255,255,255,0.07); }
+  & .set-row:last-child { border-bottom: 0; }
+
+  /* ---------- kaydırma çubuğu ---------- */
+  & ::-webkit-scrollbar { width: 10px; height: 10px; }
+  & ::-webkit-scrollbar-track { background: transparent; }
+  & ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.26); border-radius: 999px; border: 3px solid transparent; background-clip: content-box; }
+}

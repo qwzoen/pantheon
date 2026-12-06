@@ -1,0 +1,74 @@
+/* 04-ortak-karisik.css */
+
+:root[data-style-pack="linear-minimal"] .disconnected-overlay,
+  :root[data-style-pack^="apple"] .disconnected-overlay { animation: none; }
+
+
+/* ---- Üst Düzey Modern Yüzen Dock / Navigasyon & Kontrol Barları ---- */
+
+
+:root[data-style-pack="linear-minimal"] #page-switcher,
+  :root[data-style-pack^="apple"] #page-switcher {
+    top: 14px; left: 16px;
+    flex-direction: row; gap: 4px;
+    max-width: calc(100vw - 230px);
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 4px;
+    background: color-mix(in srgb, var(--bg-titlebar-solid) 82%, transparent);
+    border: 1px solid var(--border-widget);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+  }
+:root[data-style-pack="linear-minimal"] #page-switcher::-webkit-scrollbar,
+  :root[data-style-pack^="apple"] #page-switcher::-webkit-scrollbar { display: none; }
+
+
+:root[data-style-pack="linear-minimal"] .ps-tab,
+  :root[data-style-pack^="apple"] .ps-tab {
+    width: auto; height: 32px;
+    padding: 0 14px;
+    clip-path: none;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    opacity: 0.72;
+    transition: opacity .15s, background .15s, color .15s, box-shadow .15s;
+  }
+
+
+:root[data-style-pack="linear-minimal"] .ps-tab::before,
+  :root[data-style-pack^="apple"] .ps-tab::before { display: none; }
+
+
+:root[data-style-pack="linear-minimal"] .ps-tab-label,
+  :root[data-style-pack^="apple"] .ps-tab-label {
+    writing-mode: horizontal-tb;
+    transform: none;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    gap: 3px;
+  }
+
+
+:root[data-style-pack="linear-minimal"] .ps-tab:hover,
+  :root[data-style-pack^="apple"] .ps-tab:hover {
+    opacity: 1;
+    background: color-mix(in srgb, var(--text-primary) 7%, transparent);
+  }
+
+
+:root[data-style-pack="linear-minimal"] .ps-tab.active,
+  :root[data-style-pack^="apple"] .ps-tab.active {
+    opacity: 1;
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 38%, transparent);
+  }
+
+
+:root[data-style-pack="linear-minimal"] .ps-tab.active .ps-tab-label,
+  :root[data-style-pack^="apple"] .ps-tab.active .ps-tab-label { color: inherit; }
+

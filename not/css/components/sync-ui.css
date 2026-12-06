@@ -1,0 +1,152 @@
+/* css/components/sync-ui.css — Bulut Senkronizasyon (PC <-> Mobil) Ayar Kartı */
+
+.sync-live-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--text-primary) 5%, transparent);
+  border: 1px solid color-mix(in srgb, var(--border-subtle) 90%, transparent);
+  font-size: 12px;
+  color: var(--text-primary);
+  box-sizing: border-box;
+}
+
+.sync-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+  background: var(--text-secondary);
+  opacity: 0.65;
+}
+
+.sync-live-status[data-sync-state="synced"] .sync-live-dot {
+  background: var(--success, #4ADE80);
+  opacity: 1;
+  box-shadow: 0 0 8px color-mix(in srgb, var(--success, #4ADE80) 60%, transparent);
+}
+
+.sync-live-status[data-sync-state="syncing"] .sync-live-dot {
+  background: var(--accent);
+  opacity: 1;
+  animation: syncPulseDot 1s ease-in-out infinite;
+}
+
+.sync-live-status[data-sync-state="offline"] .sync-live-dot {
+  background: #F59E0B;
+  opacity: 1;
+}
+
+.sync-live-status[data-sync-state="error"] .sync-live-dot {
+  background: var(--danger, #F87171);
+  opacity: 1;
+}
+
+@keyframes syncPulseDot {
+  0%, 100% { transform: scale(1); opacity: 0.55; }
+  50% { transform: scale(1.3); opacity: 1; }
+}
+
+.sync-live-txt {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sync-field-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: 100%;
+}
+
+.sync-field-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.sync-field-item label {
+  font-size: 11px;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.sync-field-item input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.sync-hint-note {
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+  opacity: 0.85;
+}
+
+/* 5 GB Bulut Doluluk Çubuğu */
+.sync-quota-box {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--text-primary) 4%, transparent);
+  border: 1px solid color-mix(in srgb, var(--border-subtle) 85%, transparent);
+  box-sizing: border-box;
+}
+
+.sync-quota-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+}
+
+.sync-quota-lbl {
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.sync-quota-val {
+  color: var(--text-primary);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.sync-quota-bar {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text-primary) 12%, transparent);
+  overflow: hidden;
+}
+
+.sync-quota-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease;
+}
+
+.sync-quota-fill[data-level="warn"] {
+  background: #F59E0B;
+}
+
+.sync-quota-fill[data-level="danger"] {
+  background: var(--danger, #F87171);
+}
+
+.sync-quota-sub {
+  font-size: 10.5px;
+  color: var(--text-secondary);
+  opacity: 0.85;
+}

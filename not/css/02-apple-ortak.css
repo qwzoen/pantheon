@@ -1,0 +1,539 @@
+/* 02-apple-ortak.css */
+
+:root[data-style-pack^="apple"] .widget.widget-dissolve {
+    animation: apple-widget-out 0.14s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+  }
+
+
+:root[data-style-pack^="apple"] .disc-quicknote { border-radius: 12px; font-family: inherit; }
+
+
+/* ---- Ortak: cyberpunk süslerini kaldır ---- */
+
+
+[data-style-pack^="apple"] .scanlines,
+  [data-style-pack^="apple"] .tb-path-prefix,
+  [data-style-pack^="apple"] .ps-tab-label .pfx,
+  [data-style-pack^="apple"] .pfx,
+  [data-style-pack="apple-classic"] .widget::before,
+  [data-style-pack="apple-classic"] .widget::after,
+  [data-style-pack^="apple"] .ps-tab::before { display: none !important; }
+
+
+[data-style-pack^="apple"] .widget {
+  border-radius: 20px;
+  border-color: color-mix(in srgb, var(--border-widget) var(--border-pct, 70%), transparent);
+}
+
+
+[data-style-pack="apple-glass"] .widget:hover {
+    border-color: color-mix(in srgb, var(--accent-2) 78%, #ffffff) !important;
+    box-shadow:
+      var(--shadow-lift),
+      0 0 0 1.5px color-mix(in srgb, var(--accent-2) 60%, transparent),
+      0 10px 28px -4px color-mix(in srgb, var(--accent-2) 30%, rgba(0,0,0,0.3)),
+      inset 0 0 0 0.5px color-mix(in srgb, var(--accent-2) 45%, transparent);
+    transform: translateY(-2px);
+  }
+
+
+[data-style-pack^="apple"] .widget.dragging { box-shadow: var(--shadow-lift); transform: translateY(-2px); }
+
+
+[data-style-pack^="apple"] .widget-titlebar { border-bottom-color: var(--border-subtle); }
+
+
+[data-style-pack^="apple"] .tb-name:focus { color: var(--text-primary); }
+
+
+/* kontrol paneli + sayfa sekmeleri: boyutlar Linear/Cyberpunk ile birebir aynı, köşeler Apple yuvarlak */
+
+
+[data-style-pack^="apple"] #control-panel {
+    top: 14px; right: 16px; padding: 4px; gap: 4px;
+    clip-path: none; border: 1px solid var(--border-widget); border-radius: 14px;
+    background: var(--bg-widget); box-shadow: var(--shadow);
+  }
+
+
+[data-style-pack^="apple"] #control-panel .cp-btn:first-child { padding-left: 0; }
+
+
+[data-style-pack^="apple"] .cp-btn { width: 34px; height: 32px; border-radius: 10px; opacity: 0.78; }
+
+
+[data-style-pack^="apple"] .cp-btn:hover { background: rgba(127,127,127,0.18); opacity: 1; }
+
+
+[data-style-pack^="apple"] .cp-btn.active { background: color-mix(in srgb, var(--accent) 22%, transparent); box-shadow: none; color: var(--accent); opacity: 1; }
+
+
+/* paneller / popover */
+
+
+[data-style-pack^="apple"] #all-notes-panel { border-radius: 20px; }
+
+
+[data-style-pack^="apple"] .popover {
+    border-radius: 18px; background: var(--popover-bg);
+    -webkit-backdrop-filter: blur(40px) saturate(180%); backdrop-filter: blur(40px) saturate(180%);
+  }
+
+
+[data-style-pack^="apple"] .popover.widget-settings-panel { background: var(--popover-bg); }
+
+
+[data-style-pack^="apple"] .popover button { border-radius: 10px; }
+
+
+[data-style-pack^="apple"] .anp-item { border-radius: 10px; }
+
+
+[data-style-pack^="apple"] .anp-item.active { background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--accent); }
+
+
+[data-style-pack^="apple"] .cfp-cell.today .daynum { box-shadow: none; color: #fff; }
+
+
+/* açılış ekranı: terminal yazısı yerine sade logo yazısı + ilerleme çubuğu */
+
+
+[data-style-pack^="apple"] #boot-screen { background: var(--bg-app); flex-direction: column; gap: 22px; }
+
+
+[data-style-pack^="apple"] #boot-screen .boot-lines { display: none; }
+
+
+[data-style-pack^="apple"] #boot-screen::before {
+    content: "Pantheon"; font-family: var(--app-font, inherit); font-size: 34px; font-weight: 600;
+    letter-spacing: -0.02em; color: var(--text-primary);
+  }
+
+
+[data-style-pack^="apple"] #boot-screen::after {
+    content: ""; width: 150px; height: 4px; border-radius: 3px;
+    background: linear-gradient(var(--text-primary), var(--text-primary)) left / 0% 100% no-repeat, rgba(128,128,128,0.28);
+    animation: apple-boot-bar 1.15s cubic-bezier(.3,.6,.2,1) forwards;
+  }
+
+
+:root[data-style-pack^="apple"] .cfp-today-notes-textarea { background: color-mix(in srgb, var(--text-primary) 5%, transparent); border-radius: 12px; }
+
+
+:root[data-style-pack^="apple"] .pfx { display: none; }
+
+
+:root[data-style-pack^="apple"] .cfp-extra-tag::before,
+  :root[data-style-pack^="apple"] .tp-empty::before,
+  :root[data-style-pack^="apple"] .anp-empty::before,
+  :root[data-style-pack^="apple"] .disc-hud-line::before { content: none; }
+
+
+:root[data-style-pack^="apple"] .money-sign-btn { border-radius: 50%; width: 22px; height: 22px; }
+
+
+:root[data-style-pack^="apple"] .cfp-extra-tag:not(.has-extra) { opacity: 0; transition: opacity .15s; }
+
+
+:root[data-style-pack^="apple"] .cfp-cell:hover .cfp-extra-tag { opacity: 0.8; }
+
+
+:root[data-style-pack^="apple"] .disc-glitch-layer,
+  :root[data-style-pack^="apple"] .disc-corner,
+  :root[data-style-pack^="apple"] .disc-counter,
+  :root[data-style-pack^="apple"] .disc-status,
+  :root[data-style-pack^="apple"] .disc-host,
+  :root[data-style-pack^="apple"] .disc-hud-block,
+  :root[data-style-pack^="apple"] .disconnected-text,
+  :root[data-style-pack^="apple"] .disc-boot-log { display: none !important; }
+
+
+:root[data-style-pack^="apple"] .disconnected-overlay::before,
+  :root[data-style-pack^="apple"] .disconnected-overlay::after { display: none; }
+
+
+:root[data-style-pack^="apple"] .disconnected-overlay {
+    animation: none;
+    background: radial-gradient(90% 65% at 50% 8%, rgba(88,96,150,0.42), transparent 72%), linear-gradient(#0b0b12, #101018);
+  }
+
+
+:root[data-style-pack^="apple"] .apple-lock {
+    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
+    padding-top: 13vh; color: var(--text-primary); text-align: center;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+  }
+
+
+:root[data-style-pack^="apple"] .al-date { font-size: clamp(16px, 2vw, 24px); font-weight: 600; opacity: 0.8; letter-spacing: -0.01em; text-transform: capitalize; }
+
+
+:root[data-style-pack^="apple"] .al-time {
+    font-size: clamp(90px, 15vw, 190px); font-weight: 200; line-height: 1.02; letter-spacing: -0.04em;
+    font-variant-numeric: tabular-nums; margin-top: 2px;
+  }
+
+
+:root[data-style-pack^="apple"] body.invisible-mode:not(.reconnecting) .disconnected-overlay { animation: apple-lock-in 0.5s ease both; }
+
+
+:root[data-style-pack^="apple"] body.invisible-mode:not(.reconnecting) .apple-lock { animation: apple-lock-content-in 0.7s cubic-bezier(.2,.8,.2,1) 0.1s both; }
+
+
+:root[data-style-pack^="apple"] body.disconnecting .widget,
+  :root[data-style-pack^="apple"] body.disconnecting #all-notes-panel,
+  :root[data-style-pack^="apple"] body.disconnecting #control-panel,
+  :root[data-style-pack^="apple"] body.disconnecting #page-switcher { animation: apple-shutdown 0.42s ease forwards; }
+
+
+:root[data-style-pack^="apple"] body.reconnecting .widget,
+  :root[data-style-pack^="apple"] body.reconnecting #all-notes-panel,
+  :root[data-style-pack^="apple"] body.reconnecting #control-panel,
+  :root[data-style-pack^="apple"] body.reconnecting #page-switcher { animation: apple-startup 0.44s ease forwards; }
+
+
+/* =====================================================================
+     Apple: form elemanları, ayarlar paneli, takvim, widget başlığı
+     ===================================================================== */
+
+
+:root[data-style-pack^="apple"] { --apple-red: #FF453A; --field-bg: rgba(255,255,255,0.08); }
+
+
+/* --- form elemanları --- */
+
+
+:root[data-style-pack^="apple"] input[type="checkbox"] {
+    -webkit-appearance: none; appearance: none; width: 14px; height: 14px; flex: 0 0 auto; margin: 0;
+    border: 1.5px solid var(--text-secondary); border-radius: 50%; background: transparent; cursor: pointer;
+    display: inline-grid; place-content: center; vertical-align: middle;
+    transition: background .15s, border-color .15s, transform .15s cubic-bezier(.3,1.6,.5,1);
+  }
+
+
+:root[data-style-pack^="apple"] input[type="checkbox"]:active { transform: scale(0.88); }
+
+
+:root[data-style-pack^="apple"] input[type="checkbox"]:checked {
+    background: var(--accent) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M4 8.4l2.6 2.6L12 5.4' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/></svg>") center / 100% no-repeat;
+    border-color: var(--accent);
+  }
+
+
+:root[data-style-pack^="apple"] .cfp-cat-item input[type="checkbox"] { width: 14px; height: 14px; }
+
+
+:root[data-style-pack^="apple"] select {
+    border: none; border-radius: 9px; background-color: var(--field-bg); padding: 5px 24px 5px 8px; font-size: 11px;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='14'><path d='M2 5.5L5 2.5L8 5.5M2 8.5L5 11.5L8 8.5' fill='none' stroke='%238e8e93' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+    background-repeat: no-repeat; background-position: right 8px center;
+  }
+
+
+:root[data-style-pack^="apple"] select:focus, :root[data-style-pack^="apple"] input[type="text"]:focus, :root[data-style-pack^="apple"] input[type="number"]:focus, :root[data-style-pack^="apple"] textarea:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent); border-color: transparent; }
+
+
+:root[data-style-pack^="apple"] input:is([type="text"], [type="number"], [type="search"], :not([type])):not(.tb-name):not(.cd-label-input):not(.image-card-caption):not(.anp-folder-name-input):not(.disc-quicknote):not(.slb-input):not(.block-image-caption):not(.note-find-input):not(.ddi-text-input):not(.mob-quick-input):not(.mob-home-search):not(.mob-rem-time-inp):not(.nh-cp-input),
+  :root[data-style-pack^="apple"] .money-label-input, :root[data-style-pack^="apple"] .money-amount-input, :root[data-style-pack^="apple"] .settings-search {
+    border: none !important; border-radius: 9px !important; background: var(--field-bg) !important; padding: 5px 8px; font-size: 11px;
+  }
+
+
+:root[data-style-pack^="apple"] input[type="range"] { -webkit-appearance: none; appearance: none; height: 22px; background: transparent; }
+
+
+:root[data-style-pack^="apple"] input[type="range"]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--text-primary) 18%, transparent); }
+
+
+:root[data-style-pack^="apple"] input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 20px; height: 20px; margin-top: -8px; border-radius: 50%; background: #fff;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.35), 0 0 0 0.5px rgba(0,0,0,0.08);
+  }
+
+
+:root[data-style-pack^="apple"] button, :root[data-style-pack^="apple"] .money-add-btn, :root[data-style-pack^="apple"] .cfp-today-btn, :root[data-style-pack^="apple"] .cfp-nav { font-family: inherit; }
+
+
+:root[data-style-pack^="apple"] .money-add-btn, :root[data-style-pack^="apple"] .cfp-today-btn, :root[data-style-pack^="apple"] .cfp-nav {
+    border: none; border-radius: 10px; background: var(--field-bg); color: var(--text-primary);
+  }
+
+
+:root[data-style-pack^="apple"] .money-add-btn:hover, :root[data-style-pack^="apple"] .cfp-today-btn:hover, :root[data-style-pack^="apple"] .cfp-nav:hover { background: color-mix(in srgb, var(--text-primary) 14%, transparent); color: var(--text-primary); }
+
+
+:root[data-style-pack^="apple"] .money-add-btn:active, :root[data-style-pack^="apple"] .cfp-today-btn:active, :root[data-style-pack^="apple"] .cfp-nav:active { transform: scale(0.96); }
+
+
+/* --- ayarlar paneli (iOS gruplu liste, boyutlar Linear/Cyberpunk ile birebir aynı) --- */
+
+
+:root[data-style-pack^="apple"] .popover.global-settings-panel { border-radius: 20px; width: 520px; max-width: calc(100vw - 28px); }
+
+
+:root[data-style-pack^="apple"] .global-settings-panel .settings-head { padding: 10px 10px 10px 14px; border-bottom: none; }
+
+
+:root[data-style-pack^="apple"] .global-settings-panel .settings-title { font-size: 12px; font-weight: 600; letter-spacing: 0; }
+
+
+:root[data-style-pack^="apple"] .global-settings-panel .settings-close {
+    width: 24px; height: 24px; border-radius: 50%; background: var(--field-bg); opacity: 0.9; display: flex; align-items: center; justify-content: center;
+  }
+
+
+:root[data-style-pack^="apple"] .global-settings-panel .settings-sidebar { width: 140px; border-right: 1px solid var(--border-subtle); padding: 10px 6px 10px 8px; gap: 3px; }
+
+
+:root[data-style-pack^="apple"] .global-settings-panel .set-cat {
+    clip-path: none; border: none; border-radius: 8px; background: transparent; opacity: 1;
+    font-size: 10.5px; font-weight: 500; padding: 7px 8px 7px 9px; color: var(--text-primary);
+  }
+
+
+:root[data-style-pack^="apple"] .global-settings-panel .set-cat::before { display: none; }
+
+
+:root[data-style-pack^="apple"] .global-settings-panel .set-cat:hover { background: var(--field-bg); }
+
+
+:root[data-style-pack^="apple"] .global-settings-panel .set-cat.active { background: var(--accent); color: #fff; border: none; }
+
+
+:root[data-style-pack^="apple"] .global-settings-panel .settings-content { padding: 4px 16px 18px 6px; gap: 12px; }
+
+
+:root[data-style-pack^="apple"] .global-settings-panel .set-group {
+    background: color-mix(in srgb, var(--text-primary) 5%, transparent); border-radius: 16px; padding: 12px 14px; gap: 12px;
+    border: 0.5px solid var(--border-subtle);
+  }
+
+
+:root[data-style-pack^="apple"] .global-settings-panel .set-section-title { font-size: 11.5px; font-weight: 600; opacity: 0.8; text-transform: uppercase; letter-spacing: 0.05em; }
+
+
+:root[data-style-pack^="apple"] .global-settings-panel .set-row + .set-row { border-top: 0.5px solid var(--border-subtle); padding-top: 10px; }
+
+
+:root[data-style-pack^="apple"] .global-settings-panel .set-row { font-size: 11.5px; }
+
+
+:root[data-style-pack^="apple"] .global-settings-panel .set-row > button {
+    border: none; border-radius: 8px; background: var(--field-bg); padding: 6px 13px; font-size: 11px; font-weight: 500;
+  }
+
+
+:root[data-style-pack^="apple"] .global-settings-panel .set-row > button:hover { background: color-mix(in srgb, var(--text-primary) 14%, transparent); border: none; }
+
+
+:root[data-style-pack^="apple"] .global-settings-panel .set-row > button.danger { color: var(--apple-red); background: color-mix(in srgb, var(--apple-red) 14%, transparent); border: none; }
+
+
+:root[data-style-pack^="apple"] .global-settings-panel .style-pack-chip { border-radius: 12px; border: 1.5px solid transparent; background: var(--field-bg); }
+
+
+:root[data-style-pack^="apple"] .global-settings-panel .style-pack-chip.active { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+
+
+:root[data-style-pack^="apple"] .global-settings-panel .palette-box { background: var(--field-bg); border-radius: 12px; border: 0.5px solid var(--border-subtle); }
+
+
+:root[data-style-pack^="apple"] .global-settings-panel .gp-target { border-radius: 8px; border: 0.5px solid var(--border-subtle); background: color-mix(in srgb, var(--text-primary) 6%, transparent); }
+
+
+:root[data-style-pack^="apple"] .global-settings-panel .gp-target.active { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); }
+
+
+:root[data-style-pack^="apple"] .global-settings-panel .preset-builder-name { border-radius: 8px; border: 0.5px solid var(--border-subtle); background: color-mix(in srgb, var(--text-primary) 6%, transparent); }
+
+
+:root[data-style-pack^="apple"] .global-settings-panel .preset-builder-save-btn { border-radius: 8px; }
+
+
+:root[data-style-pack^="apple"] .popover.widget-settings-panel { border-radius: 18px; }
+
+
+/* --- takvim (Apple Takvim, boyutlar Linear/Cyberpunk ile birebir aynı) --- */
+
+
+:root[data-style-pack^="apple"] .cfp-toolbar { height: 50px; border-bottom: none; padding: 0 20px; }
+
+
+:root[data-style-pack^="apple"] .cfp-title { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; margin-left: 4px; }
+
+
+:root[data-style-pack^="apple"] .cfp-title .pfx, :root[data-style-pack^="apple"] .cfp-mini-head .pfx { display: none; }
+
+
+:root[data-style-pack^="apple"] .cfp-weekdays { border-bottom: 0.5px solid var(--border-subtle); }
+
+
+:root[data-style-pack^="apple"] .cfp-weekdays span { font-size: 11px; font-weight: 600; text-transform: none; letter-spacing: 0; opacity: 0.55; }
+
+
+:root[data-style-pack^="apple"] .cfp-weekdays span:nth-child(6),
+:root[data-style-pack^="apple"] .cfp-weekdays span:nth-child(7) { color: var(--nh-weekend-color, #fb7185); opacity: 0.95; }
+
+
+:root[data-style-pack^="apple"] .cfp-cell { border-right-width: 0.5px; border-bottom-width: 0.5px; padding: 4px 6px; }
+
+
+:root[data-style-pack^="apple"] .cfp-cell .daynum { font-size: 12px; font-weight: 500; width: 24px; height: 24px; color: var(--text-primary); }
+
+
+:root[data-style-pack^="apple"] .cfp-cell.weekend:not(.today):not(.blank):not(.cfp-adjacent) .daynum { color: var(--nh-weekend-color, #fb7185); font-weight: 700; opacity: 1; }
+
+
+:root[data-style-pack^="apple"] .cfp-cell.muted .daynum { opacity: 0.3; }
+
+
+:root[data-style-pack^="apple"] .cfp-cell.today .daynum { background: var(--accent); color: var(--accent-ink, #fff); font-weight: 700; width: 26px; height: 26px; border-radius: 50%; box-shadow: none; }
+
+
+:root[data-style-pack^="apple"] .cfp-cell.today:not(.blank) .daynum { opacity: 1; }
+
+
+:root[data-style-pack^="apple"] .cfp-mini-head { font-size: 12px; font-weight: 600; text-align: left; letter-spacing: -0.01em; opacity: 1; }
+
+
+:root[data-style-pack^="apple"] .cfp-mini-cell { font-size: 10px; color: var(--text-primary); opacity: 0.8; }
+
+
+:root[data-style-pack^="apple"] .cfp-mini-cell.weekend:not(.today) { color: var(--nh-weekend-color, #fb7185); font-weight: 600; opacity: 1; }
+
+
+:root[data-style-pack^="apple"] .cfp-mini-cell.today { background: var(--accent); color: var(--accent-ink, #fff); font-weight: 700; border-radius: 50%; width: 24px; height: 24px; margin: auto; opacity: 1; }
+
+
+:root[data-style-pack^="apple"] .cfp-cat-title { font-size: 11px; font-weight: 600; color: var(--text-primary); opacity: 0.6; letter-spacing: 0; }
+
+
+:root[data-style-pack^="apple"] .cfp-cat-title .pfx { display: none; }
+
+
+:root[data-style-pack^="apple"] .cfp-cat-item { font-size: 11px; }
+
+
+:root[data-style-pack^="apple"] .cfp-note {
+    border-left-width: 3px; border-radius: 5px; padding: 2px 6px; font-size: 11px; opacity: 1; color: var(--text-primary);
+    background: color-mix(in srgb, var(--text-primary) 8%, transparent);
+  }
+
+
+:root[data-style-pack^="apple"] .cfp-sidebar { border-right-width: 0.5px; }
+
+
+/* --- widget başlığı: Tutarlı sağ kontrol butonları, her temada görünür --- */
+
+
+:root[data-style-pack^="apple"] .tb-name {
+    font-size: 12px; font-weight: 600; letter-spacing: -0.005em; color: var(--text-primary); opacity: 0.85;
+    background: transparent !important; border-radius: 0 !important; padding: 0 !important;
+    width: auto; min-width: 40px; max-width: 130px; field-sizing: content;
+  }
+
+
+:root[data-style-pack^="apple"] .tb-icon-btn { border-radius: 50%; width: 22px; height: 22px; opacity: 0.85; }
+
+
+:root[data-style-pack^="apple"] .tb-icon-btn:hover { opacity: 1; background: color-mix(in srgb, var(--text-primary) 14%, transparent); }
+
+
+:root[data-style-pack^="apple"] .tb-icon-btn.close-btn:hover { background: color-mix(in srgb, var(--apple-red) 20%, transparent); color: var(--apple-red); }
+
+
+:root[data-style-pack^="apple"] .global-settings-panel .set-cat { white-space: nowrap; }
+
+
+:root[data-style-pack^="apple"] .popover.global-settings-panel { background: color-mix(in srgb, var(--bg-app) 84%, transparent); }
+
+
+:root[data-style-pack^="apple"] .widget-titlebar .tb-right .ico { width: 13px; height: 13px; opacity: 0.9; }
+
+
+:root[data-style-pack^="apple"] .widget .tb-left, :root[data-style-pack^="apple"] .widget .tb-right { opacity: 0.85; }
+
+
+:root[data-style-pack^="apple"] .widget:hover .tb-left, :root[data-style-pack^="apple"] .widget:hover .tb-right { opacity: 1; }
+
+
+:root[data-style-pack^="apple"] .widget-boot {
+    animation: apple-widget-in 0.28s cubic-bezier(0.34, 1.35, 0.64, 1) both;
+  }
+
+
+:root[data-style-pack^="apple"] .widget-boot .widget-image-overlays::before { display: none; }
+
+
+/* ----- 3. Katlanma / Açılma Animasyon Eğrileri ----- */
+
+
+:root[data-style-pack^="apple"] .widget.animating-collapse {
+    transition: height 0.22s cubic-bezier(0.25, 1, 0.5, 1), min-height 0.22s cubic-bezier(0.25, 1, 0.5, 1), max-height 0.22s cubic-bezier(0.25, 1, 0.5, 1) !important;
+  }
+
+
+:root[data-style-pack^="apple"] .widget.dropped {
+    animation: apple-drop-settle 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+
+:root[data-style-pack^="apple"] .popover {
+    animation: apple-popover-in 0.18s cubic-bezier(0.16, 1, 0.3, 1) both;
+    transform-origin: top center;
+  }
+
+
+/* Apple Liquid Glass: elastik basılma + zıplayan onay kutusu (Apple Classic sakin macOS dilini korur) */
+
+
+:root[data-style-pack="apple-glass"] .tb-icon-btn,
+  :root[data-style-pack="apple-glass"] .cp-btn,
+  :root[data-style-pack="apple-glass"] .set-row-action button,
+  :root[data-style-pack="apple-glass"] .sub-option-chip,
+  :root[data-style-pack="apple-glass"] .style-pack-chip,
+  :root[data-style-pack="apple-glass"] .ps-tab,
+  :root[data-style-pack="apple-glass"] .gp-target {
+    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.15s ease !important;
+  }
+
+
+:root[data-style-pack="apple-glass"] .tb-icon-btn:active,
+  :root[data-style-pack="apple-glass"] .cp-btn:active,
+  :root[data-style-pack="apple-glass"] .set-row-action button:active,
+  :root[data-style-pack="apple-glass"] .sub-option-chip:active,
+  :root[data-style-pack="apple-glass"] .style-pack-chip:active,
+  :root[data-style-pack="apple-glass"] .ps-tab:active,
+  :root[data-style-pack="apple-glass"] .gp-target:active {
+    transform: scale(0.84) !important;
+    filter: brightness(0.85) !important;
+    transition: transform 0.03s ease !important;
+  }
+
+
+:root[data-style-pack="apple-glass"] input[type="checkbox"]:active,
+  :root[data-style-pack="apple-glass"] .block-checkbox:active {
+    transform: scale(0.78) !important;
+    transition: transform 0.03s ease !important;
+  }
+
+
+:root[data-style-pack="apple-glass"] input[type="checkbox"]:checked,
+  :root[data-style-pack="apple-glass"] .block-checkbox:checked {
+    animation: apple-check-pop 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) both !important;
+  }
+
+
+[data-style-pack^="apple"] .export-pw-box input {
+    border-radius: 8px;
+    background: var(--field-bg, rgba(255, 255, 255, 0.08));
+  }
+
+
+[data-style-pack^="apple"] .nh-toast-item {
+    border-radius: 12px;
+    background: var(--popover-bg, rgba(30, 30, 35, 0.82));
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+  }
+

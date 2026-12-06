@@ -1,0 +1,111 @@
+================================================================
+NOT HUB - MASTER YAPILACAKLAR & PROJE PLANI
+Son Güncelleme: 30 Kasım 2026
+================================================================
+
+[BULUT HOSTING, SENKRON, MOBİL UI & UYGULAMA YOL HARİTASI]
+- 1. Aşama — Ücretsiz Bulut Hosting, Senkron, Bildirim & Mobil Arayüz (ÖNCE BU YAPILACAK):
+  * Cloudflare Pages + Workers + D1 (SQLite, 5 GB, kart gerektirmez, uyumaz) ile ücretsiz hostlama
+  * Hesaplı Oturum Açma & Misafir Modu:
+    - Linki başkasına verince site sıfırlanmış/temiz açılır (yerel misafir modu, kişisel veri görünmez)
+    - Giriş yapınca kullanıcının kendi bulut verisi yüklenir; isteğe bağlı uçtan uca şifreleme (E2EE)
+  * PC ↔ Telefon Bulut Senkronizasyonu (IndexedDB offline destekli + otomatik görsel WebP sıkıştırma)
+  * Sekme Kapalıyken Direkt Chrome Bildirimi:
+    - Service Worker (sw.js) + PWA manifest.json + Cloudflare 1 dk Cron Trigger ile saat alarmları ve not hatırlatıcılarının telefona/PC'ye arka planda Chrome bildirimi olarak düşmesi
+  * Telefona Özel Ayrı Mobil UI (<= 768px):
+    - Masaüstü serbest tuvaline dokunmadan telefonda alt sekmeli (Bugün / Notlar / Takvim / Widget'lar), tek elle kullanılan temiz kart akışı ve tam ekran mobil editör
+
+- 2. Aşama — Gerçek Masaüstü (.exe) & Mobil (.apk) Uygulamaya Dönüşüm (SONRA YAPILACAK):
+  * Aynı arayüzün PC için Tauri (.exe, sistem tepsisi, gerçek dosya erişimi) ve telefon için Capacitor (.apk) ile paketlenmesi
+  * İsteğe bağlı kendi bilgisayarından / ev sunucusundan self-hosting (Tailscale veya Cloudflare Tunnel üzerinden dışarıdan erişim)
+
+----------------------------------------------------------------
+[ÇEKİRDEK HAFIZA & ENTEGRASYONLAR]
+- Spotify Widget & Ses Ekosistemi:
+  * [TAMAMLANDI] Spotify Web API Canlı Widget (2. Yöntem: PKCE OAuth / Token ile gerçek Spotify hesabına bağlanma, albüm kapağı, şarkı ve sanatçı adı, sarılabilir zaman çubuğu, Önceki / Oynat-Duraklat / Sonraki kontrolü)
+  * [FİKİR - İLERİDE EKLENECEK] Özel Yerel Çalar & Kapaklı MP3/FLAC Oynatıcı (1. Yöntem: Sürükle-bırak MP3/FLAC/WAV + özel kapak görseliyle yerel çalma listesi ve opsiyonel Spotify link/embed çalar)
+  * Beğenilen şarkıları tek tıkla diff kontrolüyle tespit etme
+  * 320kbps / FLAC (kayıpsız) ses indirme
+  * Orijinal albüm kapağı ve .lrc (karaoke tarzı zaman senkronlu sözler)
+  * Opsiyonel 1080p klip indirme (video player desteği)
+  * Tamamen internetsiz yerel müzik çalar & NFC kart tetikleme
+- Steam: Arka planda indirme durumu, oyun oynarken masaüstü mini HUD göstergesi
+- QR Aktarımı: Cihazlar arası sıfır internetle dosya ve not transferi
+- Whisper: Her odaya mikrofon uydusu, desibel farkı tabanlı otomatik hedef oda seçimi
+- Not Hatırlatıcı & Erteleme (Snooze):
+  * [TAMAMLANDI] Not widget'larına alarm gibi sesli & ışık efektli hatırlatıcı kurma (+5 dk erteleme ve "Nota Git" kısayolu)
+  * Görevleri tek tıkla akşama, yarına veya haftaya gizleyerek erteleme
+- Yerel AI Konseyi: 3 ajanlı yapı (Komutan, Arşivci, Keşifçi)
+
+----------------------------------------------------------------
+[GÜVENLİK & YEREL VEKTÖR BELLEK]
+- Yerel Vektör Bellek (Semantic Memory):
+  * "Eşyayı nereye koydum / kime ne borcum var" gibi havaya konuşulan notları koordinat olarak saklama
+  * Birebir kelime araması değil, anlamsal yakınlık (cosine similarity) ile cımbızla çekme
+- Ses Biyometrisi (Voiceprint) & Çift Faktörlü Doğrulama:
+  * Gelen ses dalgasını 20ms'de ses iziyle doğrulama (Ege mi, yabancı mı?)
+  * BLE bileklik konumuyla çapraz kontrol (odada fiziksel varlık teyidi)
+- Akıllı Gizlilik Kalkanı (Otomatik PII Koruması):
+  * "Kişisel bilgi verme" emrinde ismini, bütçeni, konumunu tek tek tanımlamadan yapay zekanın neyin 'özel' olduğunu semantik olarak anlaması
+  * Misafir veya yetkisiz seslerde kişisel verileri otomatik sansürleme / aptala yatma
+
+----------------------------------------------------------------
+[ARAYÜZ, EDİTÖR & WİDGET GELİŞTİRMELERİ]
+1. [TAMAMLANDI] Dedektif Panosu (Obsidian Canvas / Mantar Pano):
+   - Resimleri, notları ve kartları kanvasa pinleme
+   - Öğeler arasına kırmızı/renkli dedektif ipleri (bağlantı okları/çizgileri) çekme
+   - Kartlar taşındığında bağlantı iplerinin esnek şekilde takip etmesi
+
+2. [TAMAMLANDI] Saat Widget'ı — Alarm & Hatırlatıcı:
+   - Saat widget'ı içinden belirli bir saate hızlı alarm/hatırlatıcı kurma
+   - Süre geldiğinde tema renginde ekran parlaması ve sesli bildirim
+
+3. [TAMAMLANDI] Gerçek Zamanlı İlerleme Göstergeleri:
+   - 24 Saat Zaman Dağılımı (timepie) dilimlerinin üzerinde günün şu anki saatini gösteren canlı ibre/işaretçi
+   - Geri Sayım (countdown) widget'ında başlangıç-bitiş arası gerçek zamanlı yüzdelik ilerleme çubuğu (progress bar)
+
+4. [TAMAMLANDI] Blok Editörü — Canlı Markdown Kısayolları & "/" (Slash) Menüsü:
+   - Satır başında "/" yazınca açılan hızlı blok türü seçici menü
+   - Yazarken "- " -> madde işareti, "[] " -> görev kutusu, "1. " -> numaralı liste, "> " -> açılır-kapanır (toggle) otomatik dönüşümü
+
+5. [TAMAMLANDI] Blok Editörü — Yeni Blok Türleri:
+   - Başlık blokları (H1, H2, H3)
+   - Kopyala butonlu, monospace fontlu Kod Bloğu (code)
+   - Ayırıcı çizgi (---) ve ikonlu/renkli Vurgu Kutusu (Callout)
+
+6. [TAMAMLANDI] Not İçi Geri Al (Ctrl+Z Geçmişi):
+   - Sadece silinen widget/çizimleri değil, not içindeki metin/blok silmelerini, tür değişimlerini ve sıra değişimlerini de kapsayan blok geçmişi
+
+7. [TAMAMLANDI] Takvim Sayfası Sadeleştirmesi (Sadece Aylık Görünüm):
+   - Tam sayfa takvimde Gün / Hafta / Yıl görünüm butonlarına ve yer tutucusuna gerek yok; sadece Aylık görünüm kalacak şekilde üst barın sadeleştirilmesi
+
+8. [TAMAMLANDI] Yeni Kanvas Sayfaları Ekleme (Çoklu Çalışma Alanı / Workspaces):
+   - Sol sekme şeridine (~/notlar, ~/takvim yanına) kullanıcının kendi oluşturabileceği özel kanvas sayfaları (ör. ~/okul, ~/proje, ~/oyun) ekleme ve yönetme
+
+9. [TAMAMLANDI] Çizim Katmanına Şekil Araçları:
+   - Serbest kalem ve fosforlu kalemin yanına Ok (Arrow), Dikdörtgen ve Düz Çizgi araçları ekleme
+
+10. [TAMAMLANDI] Widget & Kalem Çizgileri Overlay (Katman) Düzeltmesi:
+    - Serbest çizim katmanıyla widget'ların z-index / örtüşme sırasının çözülmesi
+    - Çizimlerin widget altında veya üstünde kalma kontrolü
+
+11. [TAMAMLANDI] Widget Üzerine Resim Ekleme & Yapışma:
+    - Doğrudan widget içine/üstüne resim sürükleyip bırakabilme
+    - Resmin widget'a çıpalanması (widget taşındığında veya küçüldüğünde resmin onunla hareket etmesi)
+
+12. [TAMAMLANDI] Blok Sürükleme, Not Satırları Fix & Odak Modu:
+    - Blok tutamacı sürükleme hatası giderildi
+    - Satır yüksekliği, hizalama ve liste çıkış geçişleri düzeltildi
+    - Başlığa çift tıklayınca tam ekran Odak Modu eklendi
+
+13. Çizim İçin Hazır İkon Paketi Ekleme:
+    - Çizim / damga (stamp) araçlarına genişletilmiş hazır ikon paketi (oklar, işaretler, etiketler, semboller) eklenmesi
+
+----------------------------------------------------------------
+[EV & DONANIM EKOSİSTEMİ]
+- Çoklu E-ink Ekranlar: Kapı çıkış HUD'ı, buzdolabı kiler panosu, masaüstü görev widget'ı
+- Atmosferik Hava Durumu: Konuşmadan, dışarıdaki yağmur/güneşe göre evin ışığını ve panosunu değiştirme
+- 4-Tuşlu Kablosuz Sahne Kumandası: Her odada odaya göre dinamikleşen kısayollar
+- Yerel Retro TV / Çizgi Film: Klasördeki videolardan yayın yapan nostaljik arayüz
+- Kırmızı Panik Butonu: Snapshot alarak uç ekranları uyutup PC'yi güvenle kapatma
+================================================================
