@@ -15,6 +15,10 @@ on:
     tags:
       - "v*"
 
+defaults:
+  run:
+    working-directory: not
+
 jobs:
   build-ota-bundle:
     name: Web OTA Paketi (.zip + version.json)
@@ -42,7 +46,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: pantheon-ota-bundle
-          path: ota-out/
+          path: not/ota-out/
 
   build-windows-exe:
     name: Windows Kurulum (.exe — Tauri 2)
@@ -74,7 +78,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: pantheon-windows-exe
-          path: src-tauri/target/release/bundle/nsis/*.exe
+          path: not/src-tauri/target/release/bundle/nsis/*.exe
 
   build-android-apk:
     name: Android Uygulaması (.apk — Capacitor + OTA)
@@ -83,42 +87,4 @@ jobs:
       - name: Kodu indir
         uses: actions/checkout@v4
 
-      - name: Node.js kur
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-      - name: Java 21 kur
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "21"
-
-      - name: Bağımlılıkları kur ve dist hazırla
-        env:
-          PANTHEON_VERSION: ${{ github.event.inputs.version || '1.0.0' }}
-          OTA_MANIFEST_URL: ${{ github.event.inputs.ota_manifest_url || '' }}
-        run: |
-          npm install
-          node scripts/prepare-dist.mjs
-
-      - name: Android projesini oluştur ve ikonları uygula
-        run: |
-          npx cap add android
-          mkdir -p resources
-          cp assets/logo-900.png resources/icon.png
-          cp assets/logo-900.png resources/splash.png
-          npx capacitor-assets generate --android --iconBackgroundColor '#08090d' --splashBackgroundColor '#08090d' || true
-          npx cap sync android
-
-      - name: Android .apk derle
-        run: |
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleDebug
-
-      - name: Pantheon.apk yükle
-        uses: actions/upload-artifact@v4
-        with:
-          name: pantheon-android-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Node
