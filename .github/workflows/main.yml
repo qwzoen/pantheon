@@ -1,18 +1,16 @@
 name: Pantheon Bulut Derleme
+
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Sürüm (örn: 1.0.0)"
+        description: "Sürüm numarası"
         required: false
         default: "1.0.0"
       ota_manifest_url:
-        description: "İsteğe bağlı Android OTA version.json adresi"
+        description: "Android OTA version.json adresi (opsiyonel)"
         required: false
         default: ""
-  push:
-    tags:
-      - "v*"
 
 defaults:
   run:
@@ -27,7 +25,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Web OTA hazirla
+      - name: Web paketi
         env:
           PANTHEON_VERSION: ${{ github.event.inputs.version || '1.0.0' }}
           OTA_MANIFEST_URL: ${{ github.event.inputs.ota_manifest_url || '' }}
@@ -50,7 +48,7 @@ jobs:
         with:
           node-version: 22
       - uses: dtolnay/rust-toolchain@stable
-      - name: Bagimliliklar ve ikon
+      - name: Kur ve ikon üret
         run: |
           npm install
           npx tauri icon assets/logo-900.png
@@ -75,7 +73,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-      - name: Android apk derle
+      - name: Dist ve Android proje
         env:
           PANTHEON_VERSION: ${{ github.event.inputs.version || '1.0.0' }}
           OTA_MANIFEST_URL: ${{ github.event.inputs.ota_manifest_url || '' }}
@@ -88,6 +86,11 @@ jobs:
           cp assets/logo-900.png resources/splash.png
           npx capacitor-assets generate --android --iconBackgroundColor '#08090d' --splashBackgroundColor '#08090d' || true
           npx cap sync android
+      - name: Android apk derle
+        run: |
+          sed -i -E 's/compileSdkVersion = [0-9]+/compileSdkVersion = 35/g; s/targetSdkVersion = [0-9]+/targetSdkVersion = 35/g' android/variables.gradle
+          sed -i -E 's/com\.android\.tools\.build:gradle:[0-9.]+/com.android.tools.build:gradle:8.7.2/g' android/build.gradle
+          sed -i -E 's/gradle-[0-9.]+-(all|bin)\.zip/gradle-8.9-\1.zip/g' android/gradle/wrapper/gradle-wrapper.properties
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
