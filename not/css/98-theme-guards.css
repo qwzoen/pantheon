@@ -3,6 +3,16 @@
    (çok satırlı metin alanları, odak/kilit durumları, z-index sırası, okunabilirlik)
    yanlışlıkla bozmasını önlemek. */
 
+/* Arayüz kabuğunda yanlışlıkla mavi metin seçimi oluşmasını engelle (yerel masaüstü/mobil uygulama hissi) */
+#control-panel,
+#page-switcher,
+#all-notes-panel .anp-header,
+#mob-bottom-nav,
+#mob-topbar {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
 /* Çok satırlı not alanları hiçbir temada tek satır kapsül (999px) formuna zorlanamaz */
 textarea.cfp-today-notes-textarea,
 textarea.cfp-extra-textarea {

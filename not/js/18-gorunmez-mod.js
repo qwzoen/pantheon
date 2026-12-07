@@ -10,6 +10,7 @@
   let appleClockStopTimer = null;
 
   function getIdleHideMs() {
+    if (state && state.afkEnabled === false) return 0;
     const mins = (state && state.idleHideMinutes != null) ? Number(state.idleHideMinutes) : 2;
     if (!mins || mins <= 0 || isNaN(mins)) return 0;
     return mins * 60 * 1000;

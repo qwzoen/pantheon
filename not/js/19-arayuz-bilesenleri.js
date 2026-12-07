@@ -520,5 +520,13 @@
       e.preventDefault();
       e.stopPropagation();
       openCommandPalette();
+    } else if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "s") {
+      e.preventDefault();
+      if (typeof persistState === "function") {
+        try { persistState(); } catch (_) {}
+      } else if (typeof scheduleSave === "function") {
+        scheduleSave();
+      }
+      if (typeof showToast === "function") showToast("Kaydedildi ✓");
     }
   });

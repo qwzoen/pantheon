@@ -392,8 +392,9 @@ body.mobile-ui-active .mob-panel-enter-from-left {
 .mob-habit-pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 11px;
+  gap: 7px;
+  min-height: 36px;
+  padding: 7px 13px;
   border-radius: 999px;
   border: 1px solid color-mix(in srgb, var(--border-widget) 85%, transparent);
   background: color-mix(in srgb, var(--bg-widget) 80%, transparent);
@@ -819,10 +820,10 @@ body.mobile-ui-active #canvas-inner .widget:not(.focus-mode) .mob-drag-handle {
   display: inline-flex !important;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 28px;
-  margin-left: -4px;
-  margin-right: 6px;
+  width: 32px;
+  height: 34px;
+  margin-left: -6px;
+  margin-right: 4px;
   padding: 0;
   border: none;
   border-radius: 7px;
@@ -872,6 +873,7 @@ body.mobile-ui-active #canvas-inner .widget:not(.focus-mode) {
   width: 100% !important;
   min-width: 0 !important;
   max-width: 100% !important;
+  box-sizing: border-box !important;
   transform: none !important;
   margin: 0 !important;
   flex: 0 0 auto !important;
@@ -896,6 +898,7 @@ body.mobile-ui-active #canvas-inner .widget:not(.mob-expanded):not(.focus-mode) 
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
+  gap: 8px !important;
   padding: 0 14px !important;
   opacity: 1 !important;
   pointer-events: auto !important;
@@ -911,11 +914,14 @@ body.mobile-ui-active #canvas-inner .widget:not(.mob-expanded):not(.focus-mode) 
   display: inline-flex !important;
   align-items: center !important;
   position: static !important;
+  left: auto !important;
+  top: auto !important;
   transform: none !important;
-  flex: 1 1 auto !important;
+  flex: 1 1 0% !important;
   justify-content: flex-start !important;
   max-width: none !important;
   min-width: 0 !important;
+  overflow: hidden !important;
 }
 
 body.mobile-ui-active #canvas-inner .widget:not(.mob-expanded):not(.focus-mode) .widget-titlebar .tb-left {
@@ -923,6 +929,12 @@ body.mobile-ui-active #canvas-inner .widget:not(.mob-expanded):not(.focus-mode) 
 }
 
 body.mobile-ui-active #canvas-inner .widget:not(.mob-expanded):not(.focus-mode) .widget-titlebar .tb-right {
+  position: static !important;
+  right: auto !important;
+  top: auto !important;
+  transform: none !important;
+  flex: 0 0 auto !important;
+  margin-left: auto !important;
   display: inline-flex !important;
   align-items: center !important;
   opacity: 0.85 !important;
@@ -965,9 +977,15 @@ body.mobile-ui-active #canvas-inner .widget.mob-expanded:not(.focus-mode) .widge
 
 body.mobile-ui-active #canvas-inner .widget.mob-expanded:not(.focus-mode) .widget-titlebar .tb-title {
   display: inline-flex !important;
+  align-items: center !important;
   position: static !important;
+  left: auto !important;
+  top: auto !important;
   transform: none !important;
-  flex: 1 1 auto !important;
+  flex: 1 1 0% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  overflow: hidden !important;
   justify-content: flex-start !important;
 }
 
@@ -977,9 +995,44 @@ body.mobile-ui-active #canvas-inner .widget.mob-expanded:not(.focus-mode) .widge
 
 body.mobile-ui-active #canvas-inner .widget.mob-expanded:not(.focus-mode) .widget-titlebar .tb-right,
 body.mobile-ui-active .widget.focus-mode .widget-titlebar .tb-right {
+  position: static !important;
+  right: auto !important;
+  top: auto !important;
+  transform: none !important;
+  flex: 0 0 auto !important;
+  margin-left: auto !important;
   display: inline-flex !important;
   align-items: center !important;
   opacity: 0.9 !important;
+}
+
+body.mobile-ui-active .widget .widget-titlebar .tb-title .tb-name,
+body.mobile-ui-active .widget .widget-titlebar .tb-title input.tb-name {
+  flex: 1 1 0% !important;
+  min-width: 0 !important;
+  width: 0 !important;
+  max-width: 100% !important;
+  field-sizing: fixed !important;
+  text-align: left !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+/* Mobil dokunmatik hedefleri (Android parmak dostu >= 32-34px) */
+body.mobile-ui-active .widget .widget-titlebar .tb-right .tb-icon-btn {
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  min-height: 32px !important;
+}
+body.mobile-ui-active .cfp-nav {
+  min-width: 34px !important;
+  min-height: 34px !important;
+}
+body.mobile-ui-active .cfp-today-btn {
+  min-height: 34px !important;
+  padding: 0 12px !important;
 }
 
 body.mobile-ui-active #canvas-inner .widget.mob-expanded[data-type="spotify"] .spotify-widget-content,

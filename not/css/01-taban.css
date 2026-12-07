@@ -540,6 +540,16 @@ body:not(.mobile-ui-active) .widget.collapsed:not(.animating-collapse) .widget-c
 
 .note-ref:hover { background: rgba(127,127,127,0.32); }
 
+.nh-smart-link {
+    color: var(--accent);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--accent) 55%, transparent);
+    text-underline-offset: 2px;
+    cursor: pointer;
+    transition: opacity 0.14s ease;
+  }
+.nh-smart-link:hover { opacity: 0.82; }
+
 
 .widget-bg-layer {
     position: absolute;
@@ -576,19 +586,28 @@ body:not(.mobile-ui-active) .widget.collapsed:not(.animating-collapse) .widget-c
 .tb-left {
     position: absolute; left: 6px; top: 50%; transform: translateY(-50%);
     display: flex; align-items: center; gap: 2px;
+    z-index: 4;
   }
 
 
 .tb-right {
     position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
     display: flex; align-items: center; gap: 2px;
+    z-index: 4;
   }
 
 
 .tb-left-extra { display: none; align-items: center; gap: 2px; }
 
 
-.tb-left-extra.open { display: flex; }
+.tb-left-extra.open {
+    display: flex;
+    background: var(--bg-titlebar-solid);
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    padding: 1px 2px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.24);
+  }
 
 
 .tb-title {
@@ -599,7 +618,8 @@ body:not(.mobile-ui-active) .widget.collapsed:not(.animating-collapse) .widget-c
     display: flex;
     align-items: center;
     gap: 3px;
-    max-width: calc(100% - 136px);
+    max-width: calc(100% - 210px);
+    overflow: hidden;
   }
 
 

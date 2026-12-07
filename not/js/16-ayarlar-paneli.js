@@ -427,14 +427,17 @@
         '</details>' +
       "</div>";
 
-    const idleMin = state.idleHideMinutes != null ? Number(state.idleHideMinutes) : 2;
+    const rawIdleMin = state.idleHideMinutes != null ? Number(state.idleHideMinutes) : 2;
+    const afkOn = state.afkEnabled !== undefined ? !!state.afkEnabled : rawIdleMin > 0;
+    const idleMin = rawIdleMin > 0 ? rawIdleMin : 2;
     const idleOpts = [
-      { v: 0, l: "Kapalı (Sadece elle)" },
       { v: 1, l: "1 dakika" },
       { v: 2, l: "2 dakika (Varsayılan)" },
+      { v: 3, l: "3 dakika" },
       { v: 5, l: "5 dakika" },
       { v: 10, l: "10 dakika" },
       { v: 15, l: "15 dakika" },
+      { v: 30, l: "30 dakika" },
     ];
     const hasScreenLock = !!(state.screenLock && state.screenLock.hash);
     const lb = state.lockBackground || { image: null, dim: 45, blur: 0, posX: 50, posY: 50 };
@@ -492,11 +495,14 @@
             '<button type="button" class="lock-quick-preview-btn">Kilit Ekranını Önizle</button>' +
           '</div>' +
         "</div>" +
-        '<div class="set-group" data-search="görünmez mod otomatik gizle afk süre zamanlayıcı">' +
-          '<div class="set-section-title">Otomatik Gizleme (AFK)</div>' +
-          '<div class="set-row" data-search="otomatik gizleme afk süre dakika hareketsizlik">' +
+        '<div class="set-group" data-search="görünmez mod otomatik gizle afk aç kapat süre zamanlayıcı">' +
+          '<div class="set-section-title">Otomatik Gizleme (AFK) <span class="set-val-badge afk-status-badge" style="color:' + (afkOn ? "var(--success)" : "var(--text-secondary)") + '">' + (afkOn ? "Açık" : "Kapalı") + '</span></div>' +
+          '<div class="set-row" data-search="afk modu aç kapat otomatik gizleme etkinleştir">' +
+            '<label class="set-check-lbl"><input type="checkbox" class="afk-enabled-chk"' + (afkOn ? " checked" : "") + '> <span>AFK Modunu Etkinleştir</span></label>' +
+          '</div>' +
+          '<div class="set-row afk-duration-row" data-search="otomatik gizleme afk süre dakika hareketsizlik" style="' + (afkOn ? "" : "opacity:0.48;") + '">' +
             '<div class="set-row-label"><span>Hareketsizlik Süresi</span></div>' +
-            '<select class="idle-hide-select">' +
+            '<select class="idle-hide-select"' + (afkOn ? "" : " disabled") + '>' +
               idleOpts.map((o) => '<option value="' + o.v + '"' + (idleMin === o.v ? " selected" : "") + ">" + o.l + "</option>").join("") +
             "</select>" +
           "</div>" +
@@ -606,13 +612,19 @@
       '</div>' +
       '<div class="set-group" data-search="uygulama güncelleme ota sürüm version apk exe">' +
         '<div class="set-section-title">Uygulama & Güncelleme <span class="set-val-badge">v' + escapeHtml((window.NHNative && window.NHNative.version) || "1.0.0") + ' · ' + escapeHtml((window.NHNative && window.NHNative.getPlatform()) || "web") + '</span></div>' +
+        ((window.NHNative && window.NHNative.isTauri && window.NHNative.isTauri())
+          ? '<div class="set-row" data-search="autostart otomatik başlatma windows açılış tepsi">' +
+              '<label class="set-check-lbl"><input type="checkbox" class="tauri-autostart-chk"> <span>Windows açılışında tepside sessiz başlat</span></label>' +
+            '</div>'
+          : '') +
         '<div class="set-row" data-search="ota manifest url version.json">' +
           '<div class="sync-field-stack">' +
             '<div class="sync-field-item"><label>OTA Güncelleme Adresi (Android version.json)</label><input type="text" class="ota-url-inp" placeholder="https://.../version.json" value="' + escapeHtml((window.NHNative && window.NHNative.getOtaManifestUrl()) || "") + '"></div>' +
           '</div>' +
         '</div>' +
-        '<div class="set-row set-row-action" data-search="güncelleme kontrol et indir">' +
+        '<div class="set-row set-row-action" data-search="güncelleme kontrol et indir bildirim test">' +
           '<button type="button" class="ota-check-btn">Güncellemeleri Kontrol Et</button>' +
+          '<button type="button" class="native-notif-test-btn">Test Bildirimi</button>' +
         '</div>' +
       '</div>';
 
@@ -1383,11 +1395,35 @@
         reopenGlobalSettings(anchorEl);
       });
     }
+    const afkChk = pop.querySelector(".afk-enabled-chk");
+    const afkBadge = pop.querySelector(".afk-status-badge");
+    const afkDurRow = pop.querySelector(".afk-duration-row");
     const idleHideSel = pop.querySelector(".idle-hide-select");
+    if (afkChk) {
+      afkChk.addEventListener("change", () => {
+        const on = !!afkChk.checked;
+        state.afkEnabled = on;
+        if (on && (!state.idleHideMinutes || state.idleHideMinutes <= 0)) {
+          state.idleHideMinutes = 2;
+          if (idleHideSel) idleHideSel.value = "2";
+        }
+        if (afkBadge) {
+          afkBadge.textContent = on ? "Açık" : "Kapalı";
+          afkBadge.style.color = on ? "var(--success)" : "var(--text-secondary)";
+        }
+        if (afkDurRow) afkDurRow.style.opacity = on ? "" : "0.48";
+        if (idleHideSel) idleHideSel.disabled = !on;
+        if (typeof resetIdleTimer === "function") resetIdleTimer();
+        scheduleSave();
+        if (typeof showToast === "function") {
+          showToast(on ? ("AFK modu açıldı (" + (state.idleHideMinutes || 2) + " dk)") : "AFK modu kapatıldı.");
+        }
+      });
+    }
     if (idleHideSel) {
       idleHideSel.addEventListener("change", () => {
         const v = parseInt(idleHideSel.value, 10);
-        state.idleHideMinutes = isNaN(v) ? 2 : Math.max(0, v);
+        state.idleHideMinutes = isNaN(v) ? 2 : Math.max(1, v);
         if (typeof resetIdleTimer === "function") resetIdleTimer();
         scheduleSave();
       });
@@ -1647,6 +1683,15 @@
       scheduleSave();
     });
     pop.querySelector(".export-btn").addEventListener("click", async () => { await exportData(); });
+    const autostartChk = pop.querySelector(".tauri-autostart-chk");
+    if (autostartChk && window.NHNative && typeof window.NHNative.getAutostartEnabled === "function") {
+      window.NHNative.getAutostartEnabled().then((en) => { autostartChk.checked = !!en; });
+      autostartChk.addEventListener("change", async () => {
+        const ok = await window.NHNative.setAutostartEnabled(autostartChk.checked);
+        if (ok) showToast(autostartChk.checked ? "Windows açılışında sessiz başlatma açıldı." : "Otomatik başlatma kapatıldı.");
+        else { autostartChk.checked = !autostartChk.checked; showToast("Otomatik başlatma ayarlanamadı."); }
+      });
+    }
     const otaUrlInp = pop.querySelector(".ota-url-inp");
     if (otaUrlInp && window.NHNative) {
       otaUrlInp.addEventListener("change", () => {
@@ -1659,6 +1704,13 @@
       otaCheckBtn.addEventListener("click", async () => {
         otaCheckBtn.disabled = true;
         try { await window.NHNative.checkForUpdates(true); } finally { otaCheckBtn.disabled = false; }
+      });
+    }
+    const notifTestBtn = pop.querySelector(".native-notif-test-btn");
+    if (notifTestBtn && window.NHNative && typeof window.NHNative.notify === "function") {
+      notifTestBtn.addEventListener("click", async () => {
+        const sent = await window.NHNative.notify("Pantheon Bildirim Testi", "Sistem bildirimleri sorunsuz çalışıyor ✓");
+        showToast(sent ? "Test bildirimi gönderildi ✓" : "Bildirim izni kapalı görünüyor.");
       });
     }
     pop.querySelector(".import-input").addEventListener("change", (e) => {

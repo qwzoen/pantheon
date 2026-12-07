@@ -320,13 +320,19 @@
 
     renderImageOverlays(el, w);
 
+    const NARROW_TB_WIDTH = (w.type === "today" || w.type === "sticky") ? 330 : 270;
+    const initW = w.w || 300;
+    el.classList.toggle("narrow", initW < NARROW_WIDTH);
+    el.classList.toggle("narrow-tb", initW < NARROW_TB_WIDTH);
+
     const ro = new ResizeObserver((entries) => {
       for (const entry of entries) {
         el.classList.toggle("narrow", entry.contentRect.width < NARROW_WIDTH);
+        el.classList.toggle("narrow-tb", entry.contentRect.width < NARROW_TB_WIDTH);
         if (w.type === "clock") {
           const timeEl = el.querySelector(".clock-time");
           if (timeEl) {
-            const size = Math.max(16, Math.min(entry.contentRect.width * 0.17, entry.contentRect.height * 0.34));
+            const size = Math.max(13, Math.min(entry.contentRect.width * 0.132, entry.contentRect.height * 0.32));
             timeEl.style.fontSize = size + "px";
           }
         } else if (w.type === "text" && typeof syncBlockStrikeMetrics === "function") {

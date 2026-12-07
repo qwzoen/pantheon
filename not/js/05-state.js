@@ -40,6 +40,7 @@
     liquidGlassBlur: 1,
     customStylePacks: [],
     disconnectedText: "DISCONNECTED",
+    afkEnabled: true,
     idleHideMinutes: 2,
     widgetFolders: [],
     connections: [],

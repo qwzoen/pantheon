@@ -33,66 +33,100 @@ body.mobile-ui-active .widget:is(.mob-expanded, .focus-mode)[data-type="text"] {
   container-name: wcard;
 }
 
-/* Ortak başlık çubuğu dar widget sıkılaştırması */
+/* Ortak başlık çubuğu dar widget sıkılaştırması — genişlik < 270px iken flex düzenine geçerek
+   .tb-right (_ ⚙ ×) butonlarının başlığın (.tb-title) üstüne binmesini %100 engeller (açık & perdeli). */
+body:not(.mobile-ui-active) .widget.narrow-tb:not([data-type="spotify"]):is(:not([data-type="calendar"]), .collapsed) .widget-titlebar {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 6px !important;
+  padding-left: 8px !important;
+  padding-right: 8px !important;
+}
+body:not(.mobile-ui-active) .widget.narrow-tb:not([data-type="spotify"]):is(:not([data-type="calendar"]), .collapsed) .widget-titlebar .tb-left {
+  position: static !important;
+  left: auto !important;
+  top: auto !important;
+  transform: none !important;
+  flex: 0 0 auto !important;
+}
+body:not(.mobile-ui-active) .widget.narrow:not([data-type="spotify"]) .widget-titlebar .tb-left {
+  display: none !important;
+}
+body:not(.mobile-ui-active) .widget.narrow-tb:not([data-type="spotify"]):is(:not([data-type="calendar"]), .collapsed) .widget-titlebar .tb-title {
+  position: static !important;
+  left: auto !important;
+  top: auto !important;
+  transform: none !important;
+  flex: 1 1 0% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  justify-content: flex-start !important;
+  overflow: hidden !important;
+}
+body:not(.mobile-ui-active) .widget.narrow-tb:not([data-type="spotify"]):is(:not([data-type="calendar"]), .collapsed) .widget-titlebar .tb-title .tb-name,
+body:not(.mobile-ui-active) .widget.narrow-tb:not([data-type="spotify"]):is(:not([data-type="calendar"]), .collapsed) .widget-titlebar .tb-title input.tb-name {
+  flex: 1 1 0% !important;
+  min-width: 0 !important;
+  width: 0 !important;
+  max-width: 100% !important;
+  field-sizing: fixed !important;
+  text-align: left !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+body:not(.mobile-ui-active) .widget.narrow-tb:not([data-type="spotify"]):is(:not([data-type="calendar"]), .collapsed) .widget-titlebar .tb-right {
+  position: static !important;
+  right: auto !important;
+  top: auto !important;
+  transform: none !important;
+  flex: 0 0 auto !important;
+  margin-left: auto !important;
+}
+
+/* 4 butonlu (alarm + _ ⚙ ×) widget'larda (Bugün / Yapışkan Not) ortalı başlık sağ butonlara asla değmez */
+body:not(.mobile-ui-active) .widget:is([data-type="today"], [data-type="sticky"]):not(.narrow-tb) .widget-titlebar .tb-title {
+  max-width: calc(100% - 260px) !important;
+}
+body:not(.mobile-ui-active) .widget:has(.note-reminder-btn.has-reminder):not(.narrow-tb) .widget-titlebar .tb-title {
+  max-width: calc(100% - 310px) !important;
+}
+
 @container wcard (max-width: 175px) {
-  .widget-titlebar {
-    padding-left: 8px;
-    padding-right: 6px;
-    gap: 4px;
-    justify-content: space-between;
-  }
-  .widget-titlebar .tb-left,
-  .widget-titlebar .collapse-btn {
-    display: none !important;
-  }
-  .widget-titlebar .tb-title {
-    position: static !important;
-    transform: none !important;
-    flex: 1 1 auto !important;
-    min-width: 0 !important;
-    max-width: none !important;
-    justify-content: flex-start !important;
-    overflow: hidden;
-  }
   .widget-titlebar .tb-name {
     font-size: 11px;
-    text-align: left !important;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .widget-titlebar .tb-right {
-    gap: 1px;
-    flex: 0 0 auto;
   }
 }
 
 /* ============================================================================
    1. TAKVİM WİDGET'I — Apple Kalitesinde Tam Simetrik 4 Adaptif Mod
-      - Çerçevesiz, yalnızca hover'da beliren sade üst kontroller (boşuna 36px yer yemez!)
+      - Çerçevesiz, yalnızca hover'da beliren sade üst kontroller (diğer widget'larla birebir aynı buton stili!)
       - Micro Kare (116×86+): Simetrik Apple tarih karosu (CUMA · dev 4 · Aralık)
       - Yatay Şerit (w >= 210 & h < 160): Sol tarih kutusu | Orta gün/ay | Sağ plan özeti
       - Standart Kare: Dengeli büyük tipografi + plan rozeti
       - Canlı Aylık Mini Takvim (w >= 280 & h >= 245) + Geniş Bölünmüş Gündem (w >= 445)
    ============================================================================ */
 
-/* Takvim açıkken başlık çubuğu sade hover kapsülü olarak sağ üstte yüzer; daraltılınca normal görünür */
+/* Takvim açıkken başlık çubuğu ekstra kapsül/çerçeve olmadan, aktif temanın kendi .tb-right butonlarıyla sağ üstte belirir */
 .widget[data-type="calendar"]:not(.collapsed) .widget-titlebar {
   position: absolute !important;
-  top: 6px !important;
-  right: 8px !important;
+  top: 7px !important;
+  right: 10px !important;
   left: auto !important;
   width: auto !important;
   height: auto !important;
   min-height: 0 !important;
-  padding: 2px 5px !important;
+  padding: 0 !important;
   display: inline-flex !important;
   align-items: center !important;
-  justify-content: center !important;
-  background: color-mix(in srgb, var(--bg-titlebar-solid, #141620) 82%, transparent) !important;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid color-mix(in srgb, var(--border-widget) 80%, transparent) !important;
-  border-radius: 999px !important;
+  justify-content: flex-end !important;
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
   z-index: 14 !important;
   opacity: 0 !important;
   pointer-events: none !important;
@@ -117,7 +151,6 @@ body.mobile-ui-active .widget:is(.mob-expanded, .focus-mode)[data-type="text"] {
   transform: none !important;
   display: inline-flex !important;
   align-items: center !important;
-  gap: 2px !important;
 }
 
 .cal-content.cal-preview {
@@ -819,8 +852,10 @@ body.mobile-ui-active .widget:is(.mob-expanded, .focus-mode)[data-type="text"] {
    2. SAAT WİDGET'I — Akışkan Tipografi + Yatay Şerit + Micro Rozet
    ============================================================================ */
 .widget[data-type="clock"] .clock-time {
-  font-size: clamp(19px, min(16cqw, 34cqh), 58px);
+  font-size: clamp(14px, min(13.2cqw, 32cqh), 56px);
   line-height: 1.05;
+  max-width: 100%;
+  white-space: nowrap;
 }
 
 @container wcard (min-width: 225px) and (max-height: 128px) {
@@ -871,7 +906,7 @@ body.mobile-ui-active .widget:is(.mob-expanded, .focus-mode)[data-type="text"] {
     display: none !important;
   }
   .clock-time {
-    font-size: clamp(18px, 18cqw, 28px) !important;
+    font-size: clamp(13px, 13cqw, 24px) !important;
   }
 }
 

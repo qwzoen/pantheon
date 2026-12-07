@@ -659,6 +659,36 @@
       resizeHandle.addEventListener("pointercancel", onUp);
     });
 
+    // Masaüstü penceresi küçültüldüğünde Tüm Notlar paneli, çizim çubuğu ve açık popover'lar ekran dışına taşmaz
+    function clampFloatingPanelsToViewport() {
+      if (document.body.classList.contains("mobile-ui-active")) return;
+      const vh = window.innerHeight;
+      const vw = window.innerWidth;
+      if (panel && !panel.classList.contains("anp-collapsed")) {
+        const pRect = panel.getBoundingClientRect();
+        const safeTop = Math.min(Math.max(4, pRect.top), Math.max(4, vh - 80));
+        if (Math.abs(safeTop - pRect.top) > 1) panel.style.top = safeTop + "px";
+        const maxH = Math.max(160, vh - safeTop - 8);
+        if (pRect.height > maxH + 1) {
+          panel.style.height = maxH + "px";
+          panel.style.bottom = "auto";
+        }
+      }
+      const drawTb = document.getElementById("floating-draw-toolbar");
+      if (drawTb && drawTb.style.left) {
+        const dR = drawTb.getBoundingClientRect();
+        if (dR.right > vw - 6) drawTb.style.left = Math.max(6, vw - dR.width - 6) + "px";
+        if (dR.bottom > vh - 6) drawTb.style.top = Math.max(6, vh - dR.height - 6) + "px";
+      }
+      document.querySelectorAll(".popover.open, .day-detail-popover").forEach((pop) => {
+        const pr = pop.getBoundingClientRect();
+        if (pr.width < 1 || pr.height < 1) return;
+        if (pr.right > vw - 8) pop.style.left = Math.max(8, vw - pr.width - 8) + "px";
+        if (pr.bottom > vh - 8) pop.style.top = Math.max(8, vh - pr.height - 8) + "px";
+      });
+    }
+    window.addEventListener("resize", clampFloatingPanelsToViewport, { passive: true });
+
     renderAllNotesList();
   }
 
@@ -1353,7 +1383,7 @@
 
     resizeHandle && resizeHandle.addEventListener("pointerdown", (e) => {
       if (document.body.classList.contains("mobile-ui-active")) return;
-      if (w.locked || el.classList.contains("focus-mode")) return;
+      if (w.locked || w.collapsed || el.classList.contains("focus-mode")) return;
       e.preventDefault();
       e.stopPropagation();
       bringToFront(w);
@@ -1386,6 +1416,8 @@
         w.h = Math.round(Math.max(minH, originH + dy));
         el.style.width = w.w + "px";
         el.style.height = w.h + "px";
+        el.classList.toggle("narrow", w.w < 190);
+        el.classList.toggle("narrow-tb", w.w < ((w.type === "today" || w.type === "sticky") ? 330 : 270));
         if (typeof syncImageOverlaysOnResize === "function") {
           syncImageOverlaysOnResize(w, el, prevW, prevH);
         }

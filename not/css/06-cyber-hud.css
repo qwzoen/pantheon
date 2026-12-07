@@ -522,7 +522,8 @@
     align-items: center;
     justify-content: center;
     gap: 4px;
-    max-width: calc(100% - 132px);
+    max-width: calc(100% - 210px);
+    overflow: hidden;
     white-space: nowrap;
     z-index: 2;
   }

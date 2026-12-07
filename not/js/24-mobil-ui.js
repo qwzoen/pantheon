@@ -62,6 +62,9 @@
   function isMobileActive() {
     if (forcedMode === true) return true;
     if (forcedMode === false) return false;
+    // Masaüstü Tauri (.exe) uygulamasında pencere yarı ekrana daraltılınca telefon arayüzüne zorlama
+    const isDesktopApp = !!(window.__TAURI__ || window.__TAURI_INTERNALS__ || (window.PantheonNative && window.PantheonNative.platform === "tauri"));
+    if (isDesktopApp) return false;
     return window.innerWidth <= MOBILE_BP;
   }
 
@@ -648,6 +651,7 @@
       nav.addEventListener("click", (e) => {
         const tabBtn = e.target.closest(".mob-nav-tab");
         if (!tabBtn) return;
+        if (window.NHNative && typeof window.NHNative.haptic === "function") window.NHNative.haptic("light");
         setMobileTab(tabBtn.dataset.mobTab);
       });
     }
@@ -818,6 +822,7 @@
         if (hEl && hEl._habitRerender) hEl._habitRerender();
         if (typeof refreshAllTodayWidgets === "function") refreshAllTodayWidgets();
         if (window.NHSounds && typeof window.NHSounds.play === "function") window.NHSounds.play("check");
+        if (window.NHNative && typeof window.NHNative.haptic === "function") window.NHNative.haptic("success");
         renderMobileTodayHabits();
       });
     }

@@ -3,7 +3,7 @@
    Normal web tarayıcısında sıfır hata ile pasif kalır; native pakette otomatik devreye girer. */
 
 (function () {
-  const APP_VERSION = "1.0.0";
+  const APP_VERSION = "1.0.1";
   const OTA_URL_KEY = "pantheon_ota_manifest_url_v1";
   const DEFAULT_OTA_MANIFEST_URL = ""; // GitHub Actions veya kullanıcı ayarından doldurulur
 
@@ -205,6 +205,9 @@
   }
 
   async function sendNativeNotification(title, body) {
+    const t = String(title || "Pantheon");
+    const b = String(body || "");
+    // 1. Windows (Tauri 2) sistem bildirimi
     try {
       if (isTauriEnv() && window.__TAURI__ && window.__TAURI__.notification) {
         const notif = window.__TAURI__.notification;
@@ -214,25 +217,98 @@
           granted = perm === "granted";
         }
         if (granted) {
-          notif.sendNotification({ title: String(title || "Pantheon"), body: String(body || "") });
+          notif.sendNotification({ title: t, body: b });
           return true;
         }
       }
     } catch (_) {}
+    // 2. Android (Capacitor LocalNotifications) sistem bildirimi
     try {
-      if ("Notification" in window && Notification.permission === "granted") {
-        new Notification(String(title || "Pantheon"), { body: String(body || "") });
+      const ln = isCapacitorEnv() && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
+      if (ln && typeof ln.schedule === "function") {
+        let perm = typeof ln.checkPermissions === "function" ? await ln.checkPermissions() : { display: "granted" };
+        if (perm && perm.display !== "granted" && typeof ln.requestPermissions === "function") {
+          perm = await ln.requestPermissions();
+        }
+        if (!perm || perm.display === "granted") {
+          await ln.schedule({
+            notifications: [{
+              id: Math.floor(Date.now() % 2147480000),
+              title: t,
+              body: b,
+              schedule: { at: new Date(Date.now() + 150) }
+            }]
+          });
+          return true;
+        }
+      }
+    } catch (_) {}
+    // 3. Web Tarayıcı bildirimi
+    try {
+      if ("Notification" in window) {
+        if (Notification.permission === "default") {
+          await Notification.requestPermission();
+        }
+        if (Notification.permission === "granted") {
+          new Notification(t, { body: b, icon: (typeof state !== "undefined" && state && state.appIcon) || "assets/logo-900.png" });
+          return true;
+        }
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  function triggerHaptic(style) {
+    try {
+      const hap = isCapacitorEnv() && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Haptics;
+      if (hap) {
+        if (style === "success" && typeof hap.notification === "function") {
+          hap.notification({ type: "SUCCESS" });
+          return;
+        }
+        if (typeof hap.impact === "function") {
+          hap.impact({ style: style === "medium" ? "MEDIUM" : "LIGHT" });
+          return;
+        }
+      }
+      if (document.body.classList.contains("mobile-ui-active") && typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+        navigator.vibrate(style === "medium" ? 16 : 8);
+      }
+    } catch (_) {}
+  }
+
+  async function getAutostartEnabled() {
+    try {
+      if (isTauriEnv() && window.__TAURI__ && window.__TAURI__.core && typeof window.__TAURI__.core.invoke === "function") {
+        return !!(await window.__TAURI__.core.invoke("plugin:autostart|is_enabled"));
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  async function setAutostartEnabled(on) {
+    try {
+      if (isTauriEnv() && window.__TAURI__ && window.__TAURI__.core && typeof window.__TAURI__.core.invoke === "function") {
+        await window.__TAURI__.core.invoke(on ? "plugin:autostart|enable" : "plugin:autostart|disable");
         return true;
       }
     } catch (_) {}
     return false;
   }
 
-  // Native ortamda dış linkleri sistem tarayıcısında aç
+  // Akıllı linkleri (not editöründe Ctrl+Tıkla veya native ortamda normal tıkla) sistem tarayıcısında aç
   document.addEventListener("click", (e) => {
-    if (!isTauriEnv()) return;
     const a = e.target && e.target.closest ? e.target.closest('a[href^="http://"], a[href^="https://"]') : null;
     if (!a) return;
+    const inEditable = !!a.closest('[contenteditable="true"]');
+    if (inEditable) {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      openExternalUrl(a.href);
+      return;
+    }
+    if (!isTauriEnv()) return;
     e.preventDefault();
     openExternalUrl(a.href);
   });
@@ -249,13 +325,82 @@
     checkForUpdates: checkForUpdates,
     openExternalUrl: openExternalUrl,
     notify: sendNativeNotification,
+    haptic: triggerHaptic,
+    getAutostartEnabled: getAutostartEnabled,
+    setAutostartEnabled: setAutostartEnabled,
   };
+
+  function wireAndroidBackButton() {
+    try {
+      const capApp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+      if (!capApp || typeof capApp.addListener !== "function") return;
+      let lastBackAt = 0;
+      capApp.addListener("backButton", () => {
+        // Kilit ekranı aktifken geri tuşu kilidi aşamaz
+        if (document.body.classList.contains("invisible-mode")) return;
+
+        // 1. Komut paleti (Ctrl+K) açıksa kapat
+        const cmdOpen = document.querySelector("#cmd-palette-modal.open, #cmd-palette.open");
+        if (cmdOpen && typeof closeCommandPalette === "function") {
+          closeCommandPalette();
+          return;
+        }
+
+        // 2. Özel dialog / ayarlar modalı / açık popover varsa kapat
+        const dialogCancel = document.querySelector(".nh-modal-overlay .nh-btn:not(.primary), .nh-modal-overlay .nh-modal-close");
+        if (dialogCancel) { dialogCancel.click(); return; }
+        const setClose = document.querySelector(".global-settings-panel .gsp-close, .global-settings-panel .close-btn");
+        if (setClose) { setClose.click(); return; }
+        const openPop = document.querySelector(".popover.open, .day-detail-popover");
+        if (openPop) {
+          if (typeof closeAnyPopover === "function") closeAnyPopover();
+          else openPop.remove();
+          return;
+        }
+
+        // 3. Mobil Odak Modu açıksa çık
+        const focusBack = document.querySelector(".widget.focus-mode .mob-focus-back-btn");
+        if (focusBack) { focusBack.click(); return; }
+        const focusedW = document.querySelector(".widget.focus-mode");
+        if (focusedW) {
+          focusedW.classList.remove("focus-mode");
+          document.body.classList.remove("has-focus-widget");
+          return;
+        }
+
+        // 4. Mobil Ana Ekran'da açık kart varsa kapat
+        const expW = document.querySelector('#canvas-inner .widget.mob-expanded');
+        if (expW && document.body.dataset.mobTab === "home") {
+          const tb = expW.querySelector(".widget-titlebar");
+          if (tb) tb.click();
+          return;
+        }
+
+        // 5. Ana Ekran veya Takvim sekmesindeyse Bugün sekmesine dön
+        const curTab = document.body.dataset.mobTab;
+        if (curTab && curTab !== "today") {
+          const todayBtn = document.querySelector('.mob-nav-tab[data-mob-tab="today"]');
+          if (todayBtn) { todayBtn.click(); return; }
+        }
+
+        // 6. Çift basınca güvenli çıkış
+        const now = Date.now();
+        if (now - lastBackAt < 2000) {
+          if (typeof capApp.exitApp === "function") capApp.exitApp();
+        } else {
+          lastBackAt = now;
+          if (typeof showToast === "function") showToast("Çıkmak için tekrar geri basın");
+        }
+      });
+    } catch (_) {}
+  }
 
   window.addEventListener("DOMContentLoaded", () => {
     const plat = getPlatform();
     document.documentElement.dataset.nhPlatform = plat;
     if (plat === "android") {
       notifyOtaReady();
+      wireAndroidBackButton();
       setTimeout(() => checkAndroidOta(false), 4500);
     } else if (plat === "windows") {
       setTimeout(() => checkTauriUpdater(false), 5000);

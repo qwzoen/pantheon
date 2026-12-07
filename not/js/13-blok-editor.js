@@ -3087,6 +3087,37 @@
         }
         return;
       }
+      // Notion tarzı Akıllı URL Yapıştırma: seçili metin varsa bağlantıya sarar, yoksa tıklanabilir link ekler
+      const trimmedPaste = text ? text.trim() : "";
+      if (trimmedPaste && /^https?:\/\/[^\s<>"]+$/i.test(trimmedPaste)) {
+        const sel = window.getSelection();
+        if (sel && sel.rangeCount > 0 && contentEl.contains(sel.anchorNode)) {
+          e.preventDefault();
+          pushNoteBlockHistory(w, b.id, false);
+          const range = sel.getRangeAt(0);
+          const selText = !sel.isCollapsed ? sel.toString() : "";
+          const label = selText || trimmedPaste;
+          const a = document.createElement("a");
+          a.className = "nh-smart-link";
+          a.href = trimmedPaste;
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          a.title = trimmedPaste + " (Açmak için Ctrl+Tıkla)";
+          a.textContent = label;
+          range.deleteContents();
+          range.insertNode(a);
+          const spaceNode = document.createTextNode(selText ? "" : "\u00A0");
+          if (spaceNode.nodeValue) a.after(spaceNode);
+          const newRange = document.createRange();
+          newRange.setStartAfter(spaceNode.nodeValue ? spaceNode : a);
+          newRange.collapse(true);
+          sel.removeAllRanges();
+          sel.addRange(newRange);
+          b.html = contentEl.innerHTML;
+          scheduleSave();
+          return;
+        }
+      }
       // Çok satırlı yapıştırmada satırları akıllıca ayrı Notion bloklarına böl
       if (text && /\r?\n/.test(text)) {
         const pastedLines = text.replace(/\r\n/g, "\n").split("\n");

@@ -211,6 +211,14 @@
 
   function sendNativeReminderNotification(title, body) {
     try {
+      const isNative = !!(window.NHNative && (window.NHNative.isTauri() || window.NHNative.isCapacitor()));
+      if (window.NHNative && typeof window.NHNative.haptic === "function") {
+        window.NHNative.haptic("medium");
+      }
+      if (isNative && window.NHNative && typeof window.NHNative.notify === "function") {
+        window.NHNative.notify(title || "Pantheon", body || "");
+        return;
+      }
       if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
       if (typeof document !== "undefined" && !document.hidden) return;
       const icon = (state && state.appIcon) || "assets/logo-900.png";
