@@ -1,0 +1,234 @@
+/* 98-theme-guards.css — Dokunulmaz Yapısal Koruma Kalkanı (En son yüklenir)
+   Amaç: Herhangi bir tema veya stil düzenlemesinin kritik uygulama işlevselliğini
+   (çok satırlı metin alanları, odak/kilit durumları, z-index sırası, okunabilirlik)
+   yanlışlıkla bozmasını önlemek. */
+
+/* Arayüz kabuğunda yanlışlıkla mavi metin seçimi oluşmasını engelle (yerel masaüstü/mobil uygulama hissi) */
+#control-panel,
+#page-switcher,
+#all-notes-panel .anp-header,
+#mob-bottom-nav,
+#mob-topbar {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Çok satırlı not alanları hiçbir temada tek satır kapsül (999px) formuna zorlanamaz */
+textarea.cfp-today-notes-textarea,
+textarea.cfp-extra-textarea {
+  resize: none;
+  box-sizing: border-box;
+}
+
+/* Çizim araç çubuğu ve komut paleti her zaman çizim katmanının üstünde kalır */
+#floating-draw-toolbar {
+  z-index: var(--nh-z-toolbar, 60000);
+}
+
+/* Odak modunda boyutlandırma tutamacı görünmez kalır; tüm temalarda odak perdesi + düz kart korunur */
+#canvas-inner .widget.focus-mode {
+  clip-path: none !important;
+  transform: none !important;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.85), 0 0 0 9999px rgba(0, 0, 0, 0.65) !important;
+}
+#canvas-inner .widget.focus-mode .resize-handle {
+  display: none !important;
+}
+:root[data-style-pack="apple-glass"] #canvas-inner .widget.focus-mode > .widget-bg-layer {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02)), rgba(10, 14, 24, 0.86) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(175%) !important;
+  backdrop-filter: blur(22px) saturate(175%) !important;
+}
+
+/* Tam sayfa takvimde bugünün Apple tarzı dolu vurgu dairesi tüm temalarda garantilidir */
+.cfp-cell.today .daynum,
+.cfp-mini-cell.today {
+  background: var(--accent) !important;
+  color: var(--accent-ink, #fff) !important;
+  border-radius: 50% !important;
+}
+
+/* Hassas ve yuvarlak köşelerde asla kırpılmayan boyutlandırma tutamacı (tüm temalarda üstte) */
+#canvas-inner .widget .resize-handle {
+  position: absolute !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 26px !important;
+  height: 26px !important;
+  z-index: 30 !important;
+  cursor: nwse-resize !important;
+  touch-action: none !important;
+  background: transparent !important;
+  border: none !important;
+  opacity: 0;
+  transition: opacity 0.16s ease;
+}
+#canvas-inner .widget .resize-handle::after {
+  content: "";
+  position: absolute;
+  right: 7px;
+  bottom: 7px;
+  width: 9px;
+  height: 9px;
+  border-right: 2px solid color-mix(in srgb, var(--text-primary) 55%, transparent);
+  border-bottom: 2px solid color-mix(in srgb, var(--text-primary) 55%, transparent);
+  border-bottom-right-radius: 5px;
+  transition: border-color 0.14s ease, transform 0.14s ease;
+}
+#canvas-inner .widget:hover .resize-handle,
+#canvas-inner .widget.is-resizing .resize-handle {
+  opacity: 0.72 !important;
+}
+#canvas-inner .widget .resize-handle:hover,
+#canvas-inner .widget.is-resizing .resize-handle {
+  opacity: 1 !important;
+}
+#canvas-inner .widget .resize-handle:hover::after,
+#canvas-inner .widget.is-resizing .resize-handle::after {
+  border-color: var(--accent) !important;
+  transform: scale(1.14);
+}
+#canvas-inner .widget.is-resizing {
+  transition: none !important;
+  user-select: none !important;
+}
+
+/* Boyuta duyarlı widget'ların serbest küçültme alt sınırları (tüm temaların üstünde) */
+#canvas-inner .widget[data-type="spotify"] {
+  min-width: 148px !important;
+  min-height: 58px !important;
+}
+#canvas-inner .widget[data-type="calendar"] {
+  min-width: 116px !important;
+  min-height: 86px !important;
+}
+#canvas-inner .widget[data-type="clock"] {
+  min-width: 124px !important;
+  min-height: 76px !important;
+}
+#canvas-inner .widget[data-type="countdown"] {
+  min-width: 140px !important;
+  min-height: 78px !important;
+}
+#canvas-inner .widget[data-type="weather"] {
+  min-width: 146px !important;
+  min-height: 84px !important;
+}
+#canvas-inner .widget[data-type="bookmarks"] {
+  min-width: 140px !important;
+  min-height: 72px !important;
+}
+#canvas-inner .widget[data-type="series"] {
+  min-width: 160px !important;
+  min-height: 88px !important;
+}
+
+#canvas-inner .widget[data-type="spotify"][data-sp-theme="pill"] {
+  border-radius: 20px !important;
+  clip-path: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.05)) !important;
+  backdrop-filter: blur(22px) saturate(165%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(165%) !important;
+  box-shadow: 0 14px 32px -8px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
+}
+
+/* Liquid Glass temasında Minimal Şerit: saf 0px kristal kırılma + RGB prizma + temiz 1px kenar */
+:root[data-style-pack="apple-glass"] #canvas-inner .widget[data-type="spotify"][data-sp-theme="pill"] {
+  border-radius: 26px !important;
+  border: 0 !important;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.02) 55%), rgba(14, 18, 30, 0.14) !important;
+  backdrop-filter: blur(var(--lg-blur-pill, 0px)) var(--lg-filter, url(#lg-refract-pill)) saturate(195%) brightness(1.09) !important;
+  -webkit-backdrop-filter: blur(var(--lg-blur-pill, 0px)) var(--lg-filter, url(#lg-refract-pill)) saturate(195%) brightness(1.09) !important;
+  box-shadow: 0 18px 42px -10px rgba(0, 0, 0, 0.46) !important;
+}
+
+/* Linear Buzul (açık tema) için açık şeffaf buzlu cam */
+:root[data-linear-tone="arctic"] #canvas-inner .widget[data-type="spotify"][data-sp-theme="pill"] {
+  border: 1.5px solid rgba(255, 255, 255, 0.85) !important;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.62), rgba(226, 236, 248, 0.46)) !important;
+  backdrop-filter: blur(22px) saturate(155%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(155%) !important;
+  box-shadow: 0 12px 28px -8px rgba(15, 23, 42, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+}
+
+#canvas-inner .widget[data-type="spotify"][data-sp-theme="poster"] {
+  border-radius: 16px !important;
+  clip-path: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  background: #151028 !important;
+  box-shadow: 0 22px 48px -12px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+
+#canvas-inner .widget[data-type="spotify"].sp-needs-setup .spotify-widget-content {
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+}
+
+#lock-spotify-player .lsp-shell[data-sp-theme="pill"] {
+  border-radius: 20px !important;
+  clip-path: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.26) !important;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0.06)) !important;
+  backdrop-filter: blur(24px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(180%) !important;
+  box-shadow: 0 14px 32px -8px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+}
+
+:root[data-style-pack="apple-glass"] #lock-spotify-player .lsp-shell[data-sp-theme="pill"] {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.02) 55%), rgba(14, 18, 30, 0.16) !important;
+  backdrop-filter: blur(var(--lg-blur-pill, 0px)) var(--lg-filter, url(#lg-refract-pill)) saturate(195%) brightness(1.09) !important;
+  -webkit-backdrop-filter: blur(var(--lg-blur-pill, 0px)) var(--lg-filter, url(#lg-refract-pill)) saturate(195%) brightness(1.09) !important;
+  border-color: rgba(255, 255, 255, 0.24) !important;
+}
+
+#lock-spotify-player .lsp-shell[data-sp-theme="pill"] .lsp-hud-tag,
+#lock-spotify-player .lsp-shell[data-sp-theme="pill"] .lsp-track,
+#lock-spotify-player .lsp-shell[data-sp-theme="pill"] .sp-nav-btn,
+#lock-spotify-player .lsp-shell[data-sp-theme="pill"] .sp-icon-btn {
+  color: #f8fafc !important;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
+}
+
+#lock-spotify-player .lsp-shell[data-sp-theme="pill"] .lsp-artist,
+#lock-spotify-player .lsp-shell[data-sp-theme="pill"] .sp-time-cur,
+#lock-spotify-player .lsp-shell[data-sp-theme="pill"] .sp-time-tot,
+#lock-spotify-player .lsp-shell[data-sp-theme="pill"] .sp-playlist-title {
+  color: rgba(241, 245, 249, 0.7) !important;
+}
+
+#lock-spotify-player .lsp-shell[data-sp-theme="pill"] .sp-progress-track-wrap,
+#lock-spotify-player .lsp-shell[data-sp-theme="pill"] .sp-vol-track-wrap {
+  background: rgba(255, 255, 255, 0.18) !important;
+}
+
+#lock-spotify-player .lsp-shell[data-sp-theme="pill"] .sp-progress-fill,
+#lock-spotify-player .lsp-shell[data-sp-theme="pill"] .sp-vol-fill {
+  background: #ffffff !important;
+}
+
+#lock-spotify-player .lsp-shell[data-sp-theme="pill"] .lsp-play-btn {
+  background: #ffffff !important;
+  color: #0b0e14 !important;
+}
+
+/* Linear Buzul ☀ (Açık Tema) Kilit Ekranı Minimal Spotify Şeridi — Yüksek Kontrast */
+:root[data-linear-tone="arctic"] #lock-spotify-player .lsp-shell[data-sp-theme="pill"] {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.82), rgba(226, 236, 248, 0.72)) !important;
+  border-color: rgba(15, 23, 42, 0.16) !important;
+  box-shadow: 0 14px 32px -8px rgba(15, 23, 42, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+}
+:root[data-linear-tone="arctic"] #lock-spotify-player .lsp-shell[data-sp-theme="pill"] :is(.lsp-hud-tag, .lsp-track, .sp-nav-btn, .sp-icon-btn) {
+  color: #0f172a !important;
+  text-shadow: none !important;
+}
+:root[data-linear-tone="arctic"] #lock-spotify-player .lsp-shell[data-sp-theme="pill"] :is(.lsp-artist, .sp-time-cur, .sp-time-tot, .sp-playlist-title) {
+  color: #475569 !important;
+}
+:root[data-linear-tone="arctic"] #lock-spotify-player .lsp-shell[data-sp-theme="pill"] :is(.sp-progress-track-wrap, .sp-vol-track-wrap) {
+  background: rgba(15, 23, 42, 0.14) !important;
+}
+:root[data-linear-tone="arctic"] #lock-spotify-player .lsp-shell[data-sp-theme="pill"] :is(.sp-progress-fill, .sp-vol-fill, .lsp-play-btn) {
+  background: #0f172a !important;
+  color: #ffffff !important;
+}

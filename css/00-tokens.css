@@ -1,0 +1,28 @@
+/* 00-tokens.css — Standart Tasarım Token Sözleşmesi (@layer tokens)
+   Tüm yeni bileşenler ve Faz 2 Ayarlar "Özel Stil Paketi Oluşturucu" bu değişkenleri kullanır. */
+@layer tokens {
+  :root {
+    /* Köşe yuvarlaklıkları */
+    --nh-radius-widget: 14px;
+    --nh-radius-popover: 14px;
+    --nh-radius-card: 10px;
+    --nh-radius-btn: 8px;
+    --nh-radius-input: 8px;
+    --nh-radius-textarea: 12px;
+    --nh-radius-pill: 999px;
+
+    /* Yüzey & kenarlık ölçüleri */
+    --nh-border-width: 1px;
+    --nh-blur-surface: 14px;
+    --nh-spacing-card: 10px;
+    --nh-weekend-color: #fb7185;
+
+    /* Z-index hiyerarşi sabitleri (temalar bunları değiştirmemelidir) */
+    --nh-z-canvas: 1;
+    --nh-z-draw-below: 1;
+    --nh-z-draw-above: 40000;
+    --nh-z-draw-active: 50000;
+    --nh-z-toolbar: 60000;
+    --nh-z-page-switcher: 100000;
+  }
+}

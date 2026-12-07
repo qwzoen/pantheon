@@ -1,0 +1,336 @@
+/* css/components/weather-widget.css — Minimalist Yatay Haftalık Hava Durumu Widget'ı */
+  .weather-content {
+    position: relative;
+    z-index: 1;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px 11px 10px;
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+
+  body:not(.mobile-ui-active) .widget.collapsed .weather-content {
+    display: none !important;
+  }
+
+  /* Üst özet şeridi: ikon + derece + ilçe | UV + yağış */
+  .ww-hero {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 7px;
+    border-bottom: 1px solid color-mix(in srgb, var(--border-subtle) 85%, transparent);
+    flex: 0 0 auto;
+  }
+
+  .ww-hero-left {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+  }
+
+  .ww-hero-ico {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--accent-2, var(--accent));
+    flex: 0 0 auto;
+  }
+
+  .ww-hero-ico .lw-svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .ww-hero-temp {
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    flex: 0 0 auto;
+  }
+
+  .ww-loc-chip {
+    border: none;
+    background: transparent;
+    padding: 2px 5px;
+    margin: 0;
+    border-radius: 5px;
+    text-align: left;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 170px;
+    transition: color 0.15s ease, background 0.15s ease;
+  }
+
+  .ww-loc-chip:hover {
+    color: var(--accent-2, var(--accent));
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+  }
+
+  .ww-hero-metrics {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex: 0 0 auto;
+  }
+
+  .ww-metric-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 0;
+    background: transparent;
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-secondary);
+    white-space: nowrap;
+  }
+
+  .ww-rain-pill {
+    color: #38bdf8;
+    background: transparent;
+  }
+
+  .ww-drop-svg {
+    width: 10px;
+    height: 10px;
+    flex: 0 0 auto;
+  }
+
+  /* UV seviye renkleri — kutusuz, yalnızca renkli nokta + sayı */
+  .ww-uv-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--uv-color, #34d399);
+    box-shadow: 0 0 6px color-mix(in srgb, var(--uv-color, #34d399) 55%, transparent);
+    flex: 0 0 auto;
+  }
+
+  .uv-low { --uv-color: #34d399; }
+  .uv-mod { --uv-color: #fbbf24; }
+  .uv-high { --uv-color: #fb923c; }
+  .uv-vhigh { --uv-color: #f43f5e; }
+
+  /* 7 günlük yatay kolon ızgarası */
+  .ww-week-list {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(52px, 1fr));
+    gap: 5px;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .ww-week-list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ww-day-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 3px;
+    padding: 6px 3px;
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--text-primary) 3.5%, transparent);
+    border: 1px solid transparent;
+    font-variant-numeric: tabular-nums;
+    min-width: 0;
+  }
+
+  .ww-day-col.is-today {
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+  }
+
+  .ww-day-name {
+    font-size: 10.5px;
+    font-weight: 700;
+    line-height: 1.1;
+    color: var(--text-secondary);
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+  }
+
+  .ww-day-col.is-today .ww-day-name {
+    color: var(--accent-2, var(--accent));
+  }
+
+  .ww-day-ico {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-primary);
+    opacity: 0.92;
+  }
+
+  .ww-day-ico .lw-svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .ww-day-temps {
+    display: inline-flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 3px;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+
+  .ww-tmax {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .ww-tmin {
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    opacity: 0.85;
+  }
+
+  .ww-day-rain {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    font-size: 9.5px;
+    line-height: 1;
+    color: var(--text-secondary);
+    opacity: 0.55;
+    white-space: nowrap;
+  }
+
+  .ww-day-rain.has-rain {
+    color: #38bdf8;
+    opacity: 1;
+    font-weight: 600;
+  }
+
+  .ww-day-uv {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1;
+    padding: 0;
+    background: transparent;
+    color: var(--text-secondary);
+    white-space: nowrap;
+  }
+
+  /* Konum seçici & yükleniyor */
+  .ww-loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    flex: 1;
+    color: var(--text-secondary);
+    font-size: 11px;
+  }
+
+  .ww-picker {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .ww-picker-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .ww-picker-row {
+    display: flex;
+    gap: 5px;
+  }
+
+  .ww-city-inp {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 5px 8px;
+    border-radius: 7px;
+    border: 1px solid var(--border-widget);
+    background: color-mix(in srgb, var(--text-primary) 5%, transparent);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 11.5px;
+    outline: none;
+  }
+
+  .ww-city-btn,
+  .ww-picker-cancel {
+    padding: 5px 10px;
+    border-radius: 7px;
+    border: 1px solid var(--border-widget);
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .ww-picker-cancel {
+    background: transparent;
+    color: var(--text-secondary);
+    align-self: flex-start;
+  }
+
+  .ww-picker-results {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .ww-loc-opt {
+    padding: 5px 8px;
+    border-radius: 7px;
+    border: 1px solid var(--border-subtle);
+    background: color-mix(in srgb, var(--text-primary) 4%, transparent);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 11px;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .ww-loc-opt:hover {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+  }
+
+  .ww-picker-empty {
+    font-size: 10.5px;
+    color: var(--text-secondary);
+  }

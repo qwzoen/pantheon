@@ -1,0 +1,26 @@
+{
+  "name": "pantheon",
+  "version": "1.0.1",
+  "private": true,
+  "description": "Pantheon — Yerel-öncelikli Kişisel Çalışma Alanı",
+  "scripts": {
+    "prepare:dist": "node scripts/prepare-dist.mjs",
+    "tauri:icons": "tauri icon assets/logo-900.png",
+    "tauri:build": "tauri build",
+    "cap:sync": "node scripts/prepare-dist.mjs && cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/app": "^6.0.2",
+    "@capacitor/core": "^6.2.0",
+    "@capacitor/haptics": "^6.0.2",
+    "@capacitor/local-notifications": "^6.1.1",
+    "@capacitor/status-bar": "^6.0.2",
+    "@capgo/capacitor-updater": "^6.18.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^6.2.0",
+    "@tauri-apps/cli": "^2.2.0"
+  }
+}

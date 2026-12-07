@@ -1,0 +1,1388 @@
+/* css/components/widget-responsive.css — Tüm Uygun Widget'lar İçin Akışkan Boyut Uyumu (@container wcard)
+   Takvim, Saat, Hava Durumu, Geri Sayım, Alışkanlık, Para, 24 Saat, Bugün, Yer İmleri, Dizi ve Not
+   widget'ları boyutlandırıldıkça bozulmadan amaca uygun minimal/şerit/geniş düzenlere geçer. */
+
+/* 0. Container-Query tanımları (Daraltılmış .collapsed widget'lara dokunulmaz; mobilde açık/odaklananlar hariç!) */
+.widget:not(.collapsed)[data-type="calendar"],
+.widget:not(.collapsed)[data-type="clock"],
+.widget:not(.collapsed)[data-type="weather"],
+.widget:not(.collapsed)[data-type="countdown"],
+.widget:not(.collapsed)[data-type="habit"],
+.widget:not(.collapsed)[data-type="money"],
+.widget:not(.collapsed)[data-type="timepie"],
+.widget:not(.collapsed)[data-type="today"],
+.widget:not(.collapsed)[data-type="bookmarks"],
+.widget:not(.collapsed)[data-type="series"],
+body.mobile-ui-active .widget:is(.mob-expanded, .focus-mode)[data-type="calendar"],
+body.mobile-ui-active .widget:is(.mob-expanded, .focus-mode)[data-type="clock"],
+body.mobile-ui-active .widget:is(.mob-expanded, .focus-mode)[data-type="weather"],
+body.mobile-ui-active .widget:is(.mob-expanded, .focus-mode)[data-type="countdown"],
+body.mobile-ui-active .widget:is(.mob-expanded, .focus-mode)[data-type="habit"],
+body.mobile-ui-active .widget:is(.mob-expanded, .focus-mode)[data-type="money"],
+body.mobile-ui-active .widget:is(.mob-expanded, .focus-mode)[data-type="timepie"],
+body.mobile-ui-active .widget:is(.mob-expanded, .focus-mode)[data-type="today"],
+body.mobile-ui-active .widget:is(.mob-expanded, .focus-mode)[data-type="bookmarks"],
+body.mobile-ui-active .widget:is(.mob-expanded, .focus-mode)[data-type="series"] {
+  container-type: size;
+  container-name: wcard;
+}
+
+.widget:not(.collapsed)[data-type="text"],
+body.mobile-ui-active .widget:is(.mob-expanded, .focus-mode)[data-type="text"] {
+  container-type: inline-size;
+  container-name: wcard;
+}
+
+/* Ortak başlık çubuğu dar widget sıkılaştırması — genişlik < 270px iken flex düzenine geçerek
+   .tb-right (_ ⚙ ×) butonlarının başlığın (.tb-title) üstüne binmesini %100 engeller (açık & perdeli). */
+body:not(.mobile-ui-active) .widget.narrow-tb:not([data-type="spotify"]):is(:not([data-type="calendar"]), .collapsed) .widget-titlebar {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 6px !important;
+  padding-left: 8px !important;
+  padding-right: 8px !important;
+}
+body:not(.mobile-ui-active) .widget.narrow-tb:not([data-type="spotify"]):is(:not([data-type="calendar"]), .collapsed) .widget-titlebar .tb-left {
+  position: static !important;
+  left: auto !important;
+  top: auto !important;
+  transform: none !important;
+  flex: 0 0 auto !important;
+}
+body:not(.mobile-ui-active) .widget.narrow:not([data-type="spotify"]) .widget-titlebar .tb-left {
+  display: none !important;
+}
+body:not(.mobile-ui-active) .widget.narrow-tb:not([data-type="spotify"]):is(:not([data-type="calendar"]), .collapsed) .widget-titlebar .tb-title {
+  position: static !important;
+  left: auto !important;
+  top: auto !important;
+  transform: none !important;
+  flex: 1 1 0% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  justify-content: flex-start !important;
+  overflow: hidden !important;
+}
+body:not(.mobile-ui-active) .widget.narrow-tb:not([data-type="spotify"]):is(:not([data-type="calendar"]), .collapsed) .widget-titlebar .tb-title .tb-name,
+body:not(.mobile-ui-active) .widget.narrow-tb:not([data-type="spotify"]):is(:not([data-type="calendar"]), .collapsed) .widget-titlebar .tb-title input.tb-name {
+  flex: 1 1 0% !important;
+  min-width: 0 !important;
+  width: 0 !important;
+  max-width: 100% !important;
+  field-sizing: fixed !important;
+  text-align: left !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+body:not(.mobile-ui-active) .widget.narrow-tb:not([data-type="spotify"]):is(:not([data-type="calendar"]), .collapsed) .widget-titlebar .tb-right {
+  position: static !important;
+  right: auto !important;
+  top: auto !important;
+  transform: none !important;
+  flex: 0 0 auto !important;
+  margin-left: auto !important;
+}
+
+/* 4 butonlu (alarm + _ ⚙ ×) widget'larda (Bugün / Yapışkan Not) ortalı başlık sağ butonlara asla değmez */
+body:not(.mobile-ui-active) .widget:is([data-type="today"], [data-type="sticky"]):not(.narrow-tb) .widget-titlebar .tb-title {
+  max-width: calc(100% - 260px) !important;
+}
+body:not(.mobile-ui-active) .widget:has(.note-reminder-btn.has-reminder):not(.narrow-tb) .widget-titlebar .tb-title {
+  max-width: calc(100% - 310px) !important;
+}
+
+@container wcard (max-width: 175px) {
+  .widget-titlebar .tb-name {
+    font-size: 11px;
+  }
+}
+
+/* ============================================================================
+   1. TAKVİM WİDGET'I — Apple Kalitesinde Tam Simetrik 4 Adaptif Mod
+      - Çerçevesiz, yalnızca hover'da beliren sade üst kontroller (diğer widget'larla birebir aynı buton stili!)
+      - Micro Kare (116×86+): Simetrik Apple tarih karosu (CUMA · dev 4 · Aralık)
+      - Yatay Şerit (w >= 210 & h < 160): Sol tarih kutusu | Orta gün/ay | Sağ plan özeti
+      - Standart Kare: Dengeli büyük tipografi + plan rozeti
+      - Canlı Aylık Mini Takvim (w >= 280 & h >= 245) + Geniş Bölünmüş Gündem (w >= 445)
+   ============================================================================ */
+
+/* Takvim açıkken başlık çubuğu ekstra kapsül/çerçeve olmadan, aktif temanın kendi .tb-right butonlarıyla sağ üstte belirir */
+.widget[data-type="calendar"]:not(.collapsed) .widget-titlebar {
+  position: absolute !important;
+  top: 7px !important;
+  right: 10px !important;
+  left: auto !important;
+  width: auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  z-index: 14 !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: opacity 0.16s ease;
+}
+
+.widget[data-type="calendar"]:not(.collapsed):hover .widget-titlebar,
+.widget[data-type="calendar"]:not(.collapsed):focus-within .widget-titlebar {
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
+
+.widget[data-type="calendar"]:not(.collapsed) .widget-titlebar .tb-left,
+.widget[data-type="calendar"]:not(.collapsed) .widget-titlebar .tb-title {
+  display: none !important;
+}
+
+.widget[data-type="calendar"]:not(.collapsed) .widget-titlebar .tb-right {
+  position: static !important;
+  top: auto !important;
+  right: auto !important;
+  transform: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+}
+
+.cal-content.cal-preview {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch !important;
+  justify-content: center;
+  padding: 12px;
+  gap: 0;
+  cursor: default;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.cal-preview-face {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-align: center;
+  cursor: pointer;
+  border-radius: 14px;
+  padding: 6px;
+  transition: background 0.15s ease;
+}
+
+.cal-preview-face:hover {
+  background: color-mix(in srgb, var(--text-primary) 3.5%, transparent);
+}
+
+.cal-preview-badge-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+
+.cal-preview-weekday {
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  color: var(--accent) !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.08em !important;
+  line-height: 1.1 !important;
+  opacity: 1 !important;
+}
+
+.cal-preview-weekday-short {
+  display: none;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  line-height: 1;
+}
+
+/* Standart & Micro: Saf, heykelsi Apple tipografik gün sayısı (sıkışık daire yok) */
+.cal-preview-day {
+  width: auto !important;
+  height: auto !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+  color: var(--text-primary) !important;
+  font-size: clamp(36px, min(28cqw, 34cqh), 58px) !important;
+  font-weight: 700 !important;
+  line-height: 0.98 !important;
+  letter-spacing: -0.04em !important;
+  font-variant-numeric: tabular-nums;
+  margin: 2px 0 !important;
+}
+
+.cal-preview-meta-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+}
+
+.cal-preview-weekday-full,
+.cal-preview-month-short,
+.cal-preview-strip-right {
+  display: none;
+}
+
+.cal-preview-month {
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  color: var(--text-secondary) !important;
+  line-height: 1.2 !important;
+}
+
+.cal-preview-count {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--accent-2, var(--accent));
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  margin-top: 3px;
+}
+
+.cal-preview-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  font-size: 10px !important;
+  color: var(--text-secondary) !important;
+  opacity: 0.62 !important;
+  margin-top: 3px !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cal-preview-plan-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex: 0 0 auto;
+}
+
+.cal-preview-plan-txt,
+.cal-strip-plan-txt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Genişletilmiş Tam Simetrik Aylık Takvim + Gündem */
+.cal-expanded-face {
+  display: none;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  gap: 12px;
+  text-align: left;
+  cursor: default;
+}
+
+.cal-w-month-pane {
+  flex: 1 1 56%;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cal-w-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 28px;
+  padding: 0 2px;
+  flex: 0 0 auto;
+}
+
+.cal-w-month-title {
+  font-size: clamp(13px, 4.2cqw, 16px);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cal-w-head-acts {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
+}
+
+.cal-w-nav {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 7px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--border-widget) 80%, transparent);
+  background: color-mix(in srgb, var(--text-primary) 4%, transparent);
+}
+
+.cal-w-nav-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  width: 24px;
+  height: 22px;
+  padding: 0;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.cal-w-nav-btn + .cal-w-nav-btn {
+  border-left: 1px solid color-mix(in srgb, var(--border-widget) 65%, transparent);
+}
+
+.cal-w-today-btn,
+.cal-w-open-full,
+.cal-w-agenda-open {
+  border: 1px solid color-mix(in srgb, var(--border-widget) 80%, transparent);
+  background: color-mix(in srgb, var(--text-primary) 4%, transparent);
+  color: var(--text-secondary);
+  border-radius: 7px;
+  font: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.cal-w-open-full {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  font-size: 12px;
+}
+
+.cal-w-today-btn,
+.cal-w-agenda-open {
+  height: 24px;
+  padding: 0 8px;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.cal-w-nav-btn:hover,
+.cal-w-today-btn:hover,
+.cal-w-open-full:hover,
+.cal-w-agenda-open:hover {
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.cal-w-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  text-align: center;
+  font-size: clamp(9.5px, 2.8cqw, 11px);
+  font-weight: 600;
+  color: var(--text-secondary);
+  opacity: 0.72;
+  flex: 0 0 auto;
+}
+
+.cal-w-weekdays .is-wknd {
+  opacity: 0.55;
+}
+
+.cal-w-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  grid-auto-rows: minmax(28px, 1fr);
+  gap: 4px;
+}
+
+/* Her hücrede gün rakamı tam merkezde sabitlenir; ince cam karo dolgusu orta boyutlarda kenar boşluğunu yok eder */
+.cal-w-cell {
+  position: relative;
+  border: 1px solid color-mix(in srgb, var(--border-subtle) 50%, transparent);
+  background: color-mix(in srgb, var(--text-primary) 3%, transparent);
+  border-radius: 9px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--text-primary);
+  font: inherit;
+  min-width: 0;
+  min-height: 0;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.cal-w-cell.is-weekend:not(.is-today) {
+  color: color-mix(in srgb, var(--text-primary) 58%, transparent);
+  background: color-mix(in srgb, var(--text-primary) 1.5%, transparent);
+}
+
+.cal-w-cell.is-blank {
+  border-color: transparent;
+  background: transparent;
+  pointer-events: none;
+  cursor: default;
+}
+
+.cal-w-cell:not(.is-blank):hover {
+  background: color-mix(in srgb, var(--text-primary) 8%, transparent);
+  border-color: color-mix(in srgb, var(--border-widget) 80%, transparent);
+}
+
+.cal-w-cell.is-selected:not(.is-today) {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+}
+
+.cal-w-cell.is-today {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink, #fff);
+}
+
+.cal-w-cell.is-today:hover {
+  background: color-mix(in srgb, var(--accent) 88%, #fff);
+  border-color: var(--accent);
+}
+
+.cal-w-daynum {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(11.5px, 3.5cqw, 14px);
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-w-cell.is-today .cal-w-daynum {
+  font-weight: 700;
+}
+
+.cal-w-dots {
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  pointer-events: none;
+}
+
+.cal-w-dot {
+  width: 3.5px;
+  height: 3.5px;
+  border-radius: 50%;
+  background: var(--accent-2, var(--accent));
+  display: block;
+}
+
+.cal-w-cell.is-today .cal-w-dot {
+  background: var(--accent-ink, #fff);
+  opacity: 0.9;
+}
+
+/* Geniş görünüm sağ gündem sütunu */
+.cal-w-agenda-pane {
+  display: none;
+  flex: 1 1 44%;
+  max-width: 245px;
+  min-width: 165px;
+  min-height: 0;
+  flex-direction: column;
+  gap: 8px;
+  padding-left: 12px;
+  border-left: 1px solid color-mix(in srgb, var(--border-subtle) 85%, transparent);
+}
+
+.cal-w-agenda-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  height: 26px;
+  flex: 0 0 auto;
+}
+
+.cal-w-agenda-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cal-w-agenda-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  scrollbar-width: none;
+}
+
+.cal-w-agenda-list::-webkit-scrollbar {
+  display: none;
+}
+
+.cal-w-agenda-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 5px 7px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--text-primary) 4.5%, transparent);
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.cal-w-agenda-item.is-done .cal-w-agenda-txt {
+  text-decoration: line-through;
+  opacity: 0.52;
+}
+
+.cal-w-agenda-chk,
+.cal-w-agenda-chk:checked,
+.cal-w-agenda-chk:active {
+  margin-top: 1px;
+  flex: 0 0 auto;
+  animation: none !important;
+  box-shadow: none !important;
+  filter: none !important;
+  transform: none !important;
+}
+
+.cal-w-agenda-txt {
+  flex: 1 1 auto;
+  min-width: 0;
+  word-break: break-word;
+}
+
+.cal-w-agenda-empty {
+  font-size: 11px;
+  color: var(--text-secondary);
+  opacity: 0.58;
+  padding: 12px 2px;
+}
+
+/* Sağ alt boyutlandırma tutamacıyla asla çakışmaması için sağdan güvenli boşluk */
+.cal-w-agenda-add {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding-right: 16px;
+  flex: 0 0 auto;
+}
+
+.cal-w-agenda-inp {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 4px 8px !important;
+  font-size: 11px !important;
+  min-height: 25px !important;
+  border-radius: 8px;
+  border: 1px solid var(--border-widget);
+  background: color-mix(in srgb, var(--text-primary) 5%, transparent);
+  color: var(--text-primary);
+  outline: none;
+}
+
+.cal-w-agenda-btn {
+  width: 25px;
+  height: 25px;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid var(--border-widget);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+
+/* Takvim — Micro Apple Kare Karosu (dar veya kısa kare): %100 dikey/yatay simetri */
+@container wcard (max-width: 194px), wcard (max-height: 152px) and (max-width: 215px) {
+  .cal-content.cal-preview {
+    padding: 8px;
+  }
+  .cal-preview-face {
+    gap: 2px;
+    padding: 4px;
+  }
+  .cal-preview-weekday {
+    font-size: 10px !important;
+    letter-spacing: 0.1em !important;
+  }
+  .cal-preview-day {
+    font-size: clamp(30px, min(32cqw, 44cqh), 48px) !important;
+    margin: 1px 0 !important;
+  }
+  .cal-preview-month,
+  .cal-preview-hint,
+  .cal-preview-count {
+    display: none !important;
+  }
+  .cal-preview-month-short {
+    display: block;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    line-height: 1.1;
+  }
+}
+
+/* Çok kısa micro (< 102px yükseklik): sadece hafta günü + dev sayı */
+@container wcard (max-height: 102px) and (max-width: 215px) {
+  .cal-preview-month-short {
+    display: none !important;
+  }
+  .cal-preview-day {
+    font-size: clamp(28px, 46cqh, 38px) !important;
+  }
+}
+
+/* Takvim — Simetrik Yatay Şerit / Banner Modu (kısa & geniş) */
+@container wcard (min-width: 216px) and (max-height: 165px) {
+  .cal-content.cal-preview {
+    padding: 10px 14px;
+  }
+  .cal-preview-face {
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    text-align: left !important;
+    gap: 13px;
+    padding: 4px 6px;
+  }
+  .cal-preview-badge-col {
+    width: 54px;
+    height: 54px;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent) 34%, transparent);
+    gap: 1px;
+    padding: 4px 0;
+    box-sizing: border-box;
+  }
+  .cal-preview-weekday {
+    display: none !important;
+  }
+  .cal-preview-weekday-short {
+    display: block;
+  }
+  .cal-preview-day {
+    font-size: 24px !important;
+    line-height: 1 !important;
+    margin: 0 !important;
+  }
+  .cal-preview-meta-col {
+    align-items: flex-start !important;
+    flex: 0 0 auto;
+    gap: 2px;
+  }
+  .cal-preview-weekday-full {
+    display: block;
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1.15;
+  }
+  .cal-preview-month {
+    font-size: 11.5px !important;
+  }
+  .cal-preview-count,
+  .cal-preview-hint,
+  .cal-preview-month-short {
+    display: none !important;
+  }
+  .cal-preview-strip-right {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex: 1 1 auto;
+    min-width: 0;
+    padding-left: 12px;
+    border-left: 1px solid color-mix(in srgb, var(--border-subtle) 85%, transparent);
+    height: 36px;
+  }
+  .cal-strip-plan {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+    font-size: 11px;
+    color: var(--text-primary);
+    min-width: 0;
+  }
+  .cal-strip-more {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--accent-2, var(--accent));
+    flex: 0 0 auto;
+  }
+  .cal-strip-open {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    opacity: 0.72;
+    white-space: nowrap;
+  }
+}
+
+/* Dar yatay şeritte (216..290px) sağdaki ek bölmeyi gizle ki ortadaki tarih rahat nefes alsın */
+@container wcard (min-width: 216px) and (max-width: 295px) and (max-height: 165px) {
+  .cal-preview-strip-right {
+    display: none !important;
+  }
+  .cal-preview-hint {
+    display: inline-flex !important;
+    margin-top: 2px !important;
+  }
+}
+
+/* Takvim — Canlı Simetrik Aylık Mini Takvim Modu (büyütülünce) */
+@container wcard (min-width: 275px) and (min-height: 245px) {
+  .cal-content.cal-preview {
+    padding: 34px 10px 11px;
+  }
+  .cal-preview-face {
+    display: none !important;
+  }
+  .cal-expanded-face {
+    display: flex !important;
+  }
+}
+
+/* Orta-Uzun Dikey Takvim (275..389px geniş, 330px+ uzun): Aylık ızgara üstte, seçili gün gündemi altta! */
+@container wcard (min-width: 275px) and (max-width: 389px) and (min-height: 335px) {
+  .cal-expanded-face {
+    flex-direction: column !important;
+    gap: 8px !important;
+  }
+  .cal-w-month-pane {
+    flex: 1 1 60% !important;
+  }
+  .cal-w-agenda-pane {
+    display: flex !important;
+    flex: 0 0 38% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    padding-left: 0 !important;
+    padding-top: 8px !important;
+    border-left: none !important;
+    border-top: 1px solid color-mix(in srgb, var(--border-subtle) 85%, transparent);
+  }
+  .cal-w-open-full {
+    display: none;
+  }
+}
+
+/* Takvim — Geniş Bölünmüş Aylık + Gündem Modu (390px+'dan itibaren devreye girer -> boş ara bölge kalmaz) */
+@container wcard (min-width: 390px) and (min-height: 245px) {
+  .cal-content.cal-preview {
+    padding: 34px 12px 12px;
+  }
+  .cal-w-daynum {
+    font-size: 12px;
+  }
+  .cal-w-month-title {
+    font-size: 13.5px;
+  }
+  .cal-w-agenda-pane {
+    display: flex !important;
+    flex: 1 1 43%;
+    min-width: 150px;
+  }
+  .cal-w-open-full {
+    display: none;
+  }
+}
+
+/* ============================================================================
+   2. SAAT WİDGET'I — Akışkan Tipografi + Yatay Şerit + Micro Rozet
+   ============================================================================ */
+.widget[data-type="clock"] .clock-time {
+  font-size: clamp(14px, min(13.2cqw, 32cqh), 56px);
+  line-height: 1.05;
+  max-width: 100%;
+  white-space: nowrap;
+}
+
+@container wcard (min-width: 225px) and (max-height: 128px) {
+  .clock-content {
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    padding: 6px 12px !important;
+    gap: 8px !important;
+    overflow: hidden !important;
+  }
+  .clock-tz-label {
+    display: none;
+  }
+  .clock-time {
+    font-size: clamp(18px, min(9.4cqw, 38cqh), 30px) !important;
+    letter-spacing: 0.4px !important;
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  .clock-alarm-bar {
+    margin: 0 !important;
+    flex: 0 0 auto;
+  }
+  .clock-alarm-pill {
+    font-size: 10.5px !important;
+    padding: 4px 8px !important;
+    white-space: nowrap !important;
+  }
+}
+
+@container wcard (min-width: 225px) and (max-width: 268px) and (max-height: 128px) {
+  .clock-alarm-pill > span:not(.ca-pill-ico) {
+    display: none !important;
+  }
+  .clock-alarm-pill {
+    padding: 5px 7px !important;
+  }
+}
+
+@container wcard (max-height: 112px) and (max-width: 224px) {
+  .clock-content {
+    padding: 4px 6px !important;
+    gap: 3px !important;
+  }
+  .clock-tz-label,
+  .clock-alarm-bar {
+    display: none !important;
+  }
+  .clock-time {
+    font-size: clamp(13px, 13cqw, 24px) !important;
+  }
+}
+
+@container wcard (max-width: 165px) {
+  .clock-alarm-pill {
+    font-size: 10px !important;
+    padding: 3px 7px !important;
+  }
+}
+
+/* ============================================================================
+   3. HAVA DURUMU WİDGET'I — Bugün Micro / 4 Gün / 5 Gün / 7 Gün Yatay / Dikey Liste
+   ============================================================================ */
+@container wcard (max-width: 235px), wcard (max-height: 132px) {
+  .weather-content {
+    justify-content: center;
+    padding: 6px 10px !important;
+  }
+  .ww-week-list {
+    display: none !important;
+  }
+  .ww-hero {
+    border-bottom: none !important;
+    padding-bottom: 0 !important;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px 10px;
+  }
+  .ww-hero-temp {
+    font-size: clamp(20px, min(14cqw, 36cqh), 34px) !important;
+  }
+  .ww-hero-ico .lw-svg {
+    width: 24px !important;
+    height: 24px !important;
+  }
+}
+
+@container wcard (max-width: 185px) {
+  .ww-loc-chip,
+  .ww-hero-metrics {
+    display: none !important;
+  }
+}
+
+/* Orta-dar yatay: ilk 4 gün sıkışmadan sığar */
+@container wcard (min-width: 236px) and (max-width: 349px) and (min-height: 133px) and (max-height: 259px) {
+  .ww-week-list {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    overflow-x: hidden !important;
+  }
+  .ww-day-col:nth-child(n + 5) {
+    display: none !important;
+  }
+  .ww-loc-chip {
+    max-width: 95px !important;
+  }
+}
+
+/* Orta yatay: ilk 5 gün pırıl pırıl sığar */
+@container wcard (min-width: 350px) and (max-width: 429px) and (min-height: 133px) {
+  .ww-week-list {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    overflow-x: hidden !important;
+  }
+  .ww-day-col:nth-child(n + 6) {
+    display: none !important;
+  }
+}
+
+/* Geniş yatay: tam 7 gün eşit bölünür */
+@container wcard (min-width: 430px) and (min-height: 133px) {
+  .ww-week-list {
+    grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+    overflow-x: hidden !important;
+  }
+}
+
+/* Dar + Uzun dikey kart: 7 gün otomatik temiz dikey satır listesine dönüşür! */
+@container wcard (min-width: 190px) and (max-width: 349px) and (min-height: 260px) {
+  .ww-week-list {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 4px !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+  }
+  .ww-day-col {
+    display: grid !important;
+    grid-template-columns: 32px 20px 1fr auto auto;
+    align-items: center !important;
+    padding: 5px 7px !important;
+    gap: 5px !important;
+    flex: 0 0 auto;
+  }
+  .ww-day-col:nth-child(n + 5) {
+    display: grid !important;
+  }
+  .ww-day-name {
+    text-align: left;
+  }
+  .ww-day-rain {
+    justify-content: flex-start !important;
+  }
+  .ww-day-temps {
+    justify-content: flex-end !important;
+  }
+}
+
+/* ============================================================================
+   4. GERİ SAYIM WİDGET'I — Akışkan Sayaç + Yatay Şerit + Micro
+   ============================================================================ */
+.widget[data-type="countdown"] .cd-remaining {
+  font-size: clamp(16px, min(11cqw, 22cqh), 38px);
+  line-height: 1.1;
+}
+
+@container wcard (min-width: 235px) and (max-height: 132px) {
+  .countdown-content {
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    padding: 4px 12px !important;
+    gap: 10px !important;
+    overflow: hidden !important;
+  }
+  .cd-label-input {
+    width: auto !important;
+    min-width: 48px !important;
+    flex: 0 1 38%;
+    text-align: left !important;
+    font-size: 12px !important;
+    padding: 0 !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .cd-remaining {
+    font-size: clamp(13px, min(5.4cqw, 30cqh), 20px) !important;
+    flex: 1 1 auto;
+    text-align: right;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .cd-progress-wrap,
+  .cd-progress-head,
+  .cd-edit-btn {
+    display: none !important;
+  }
+}
+
+@container wcard (max-width: 185px), wcard (max-height: 118px) {
+  .countdown-content {
+    padding: 6px 8px !important;
+    gap: 4px !important;
+  }
+  .cd-progress-head,
+  .cd-edit-btn {
+    display: none !important;
+  }
+}
+
+/* ============================================================================
+   5. ALIŞKANLIK WİDGET'I — Micro Hızlı İşaretle / Kompakt / Ferah
+   ============================================================================ */
+@container wcard (max-height: 168px), wcard (max-width: 185px) {
+  .habit-content {
+    justify-content: center;
+    padding: 8px 10px !important;
+    gap: 8px !important;
+  }
+  .habit-month-nav,
+  .habit-weekdays,
+  .habit-grid {
+    display: none !important;
+  }
+  .habit-head {
+    justify-content: center !important;
+  }
+  .habit-streak {
+    font-size: 11.5px !important;
+    padding: 2px 10px !important;
+  }
+  .habit-mark-btn {
+    padding: 8px 10px !important;
+    font-weight: 600;
+  }
+}
+
+@container wcard (min-width: 186px) and (max-width: 235px) and (min-height: 169px) {
+  .habit-content {
+    padding: 6px 8px !important;
+    gap: 4px !important;
+  }
+  .habit-month-label {
+    font-size: 10px;
+  }
+  .habit-cell {
+    font-size: 8px !important;
+    min-height: 14px !important;
+  }
+}
+
+@container wcard (min-width: 320px) and (min-height: 280px) {
+  .habit-cell {
+    font-size: 11px !important;
+    border-radius: 7px !important;
+  }
+  .habit-weekdays {
+    font-size: 10.5px !important;
+  }
+}
+
+/* ============================================================================
+   6. PARA & BÜTÇE WİDGET'I — Micro KPI Halka / Kompakt / Geniş 2 Sütun
+   ============================================================================ */
+@container wcard (max-height: 185px), wcard (max-width: 190px) {
+  .money-content {
+    justify-content: center;
+    align-items: center;
+    padding: 6px 8px !important;
+    gap: 4px !important;
+    overflow: hidden !important;
+  }
+  .money-header,
+  .money-budget-row,
+  .money-list,
+  .money-add-row,
+  .money-recur-row,
+  .money-add-btn {
+    display: none !important;
+  }
+  .money-svg {
+    width: min(115px, 78cqw, 72cqh) !important;
+    height: min(115px, 78cqw, 72cqh) !important;
+  }
+}
+
+@container wcard (min-width: 191px) and (min-height: 186px) and (max-height: 265px) {
+  .money-svg {
+    width: 86px !important;
+    height: 86px !important;
+  }
+  .money-recur-row {
+    display: none !important;
+  }
+}
+
+@container wcard (min-width: 390px) and (min-height: 220px) {
+  .money-content {
+    display: grid !important;
+    grid-template-columns: 172px 1fr;
+    grid-template-rows: auto 1fr auto auto auto;
+    column-gap: 14px;
+    row-gap: 6px;
+    align-items: stretch;
+  }
+  .money-header {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .money-budget-row {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: end;
+  }
+  .money-svg {
+    grid-column: 1;
+    grid-row: 2 / span 4;
+    align-self: center;
+    justify-self: center;
+    width: 142px !important;
+    height: 142px !important;
+  }
+  .money-list {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+  .money-add-row {
+    grid-column: 2;
+    grid-row: 3;
+  }
+  .money-recur-row {
+    grid-column: 2;
+    grid-row: 4;
+  }
+  .money-add-btn {
+    grid-column: 2;
+    grid-row: 5;
+  }
+}
+
+/* ============================================================================
+   7. 24 SAAT ZAMAN DAĞILIMI (TIMEPIE) — Micro Çember / Geniş 2 Sütun
+   ============================================================================ */
+@container wcard (max-height: 185px), wcard (max-width: 190px) {
+  .timepie-content {
+    padding: 6px 8px !important;
+    justify-content: center;
+    align-items: center;
+  }
+  .tp-view-bar,
+  .tp-blocks-stage,
+  .tp-list,
+  .tp-add-row,
+  .tp-range-row {
+    display: none !important;
+  }
+  .tp-svg {
+    width: min(116px, 78cqw, 76cqh) !important;
+    height: min(116px, 78cqw, 76cqh) !important;
+  }
+}
+
+@container wcard (min-width: 400px) and (min-height: 225px) {
+  .timepie-content.tp-mode-pie {
+    display: grid !important;
+    grid-template-columns: 162px 1fr;
+    grid-template-rows: auto 1fr auto auto;
+    column-gap: 14px;
+    row-gap: 6px;
+    align-items: stretch;
+  }
+  .timepie-content.tp-mode-pie .tp-view-bar {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+  .timepie-content.tp-mode-pie .tp-warning {
+    grid-column: 1 / -1;
+  }
+  .timepie-content.tp-mode-pie .tp-svg {
+    grid-column: 1;
+    grid-row: 2;
+    width: 152px !important;
+    height: 152px !important;
+    align-self: center;
+    justify-self: center;
+  }
+  .timepie-content.tp-mode-pie .tp-list {
+    grid-column: 2;
+    grid-row: 2;
+    min-height: 0;
+  }
+  .timepie-content.tp-mode-pie .tp-add-row {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+  .timepie-content.tp-mode-pie .tp-range-row {
+    grid-column: 1 / -1;
+    grid-row: 4;
+  }
+}
+
+/* ============================================================================
+   8. BUGÜN ÖZET WİDGET'I — Kompakt / Geniş
+   ============================================================================ */
+@container wcard (max-height: 165px) {
+  .today-content {
+    padding: 6px 10px !important;
+    gap: 4px !important;
+  }
+  .today-period-btn {
+    padding: 2px 7px !important;
+    font-size: 10px !important;
+  }
+  .today-note {
+    min-height: 24px !important;
+  }
+}
+
+@container wcard (max-width: 195px) {
+  .today-content {
+    padding: 6px 8px !important;
+    font-size: 11px !important;
+  }
+  .today-period-bar {
+    gap: 3px !important;
+  }
+  .today-period-btn {
+    padding: 2px 6px !important;
+    font-size: 10px !important;
+  }
+}
+
+/* ============================================================================
+   9. YER İMLERİ WİDGET'I — İkon-Only Dock / Yatay Tarayıcı Çubuğu
+   ============================================================================ */
+@container wcard (max-width: 195px), wcard (max-height: 108px) {
+  .bookmarks-content {
+    padding: 6px 8px !important;
+  }
+  .bm-title {
+    display: none !important;
+  }
+  .bm-chip {
+    padding: 6px !important;
+    border-radius: 9px !important;
+  }
+  .bm-chip-acts {
+    display: none !important;
+  }
+  .bm-add-toggle {
+    padding: 5px 8px !important;
+  }
+}
+
+@container wcard (min-width: 196px) and (max-height: 128px) {
+  .bookmarks-content {
+    padding: 6px 10px !important;
+    justify-content: center;
+  }
+  .bm-bar {
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    scrollbar-width: none;
+  }
+  .bm-bar::-webkit-scrollbar {
+    display: none;
+  }
+  .bm-chip {
+    flex: 0 0 auto;
+  }
+}
+
+/* ============================================================================
+   10. DİZİ TAKİP WİDGET'I — Dar 2 Satırlı / Micro / Geniş 2 Sütunlu Grid
+   ============================================================================ */
+@container wcard (max-width: 255px) {
+  .sr-row {
+    flex-wrap: wrap !important;
+    row-gap: 4px !important;
+    padding: 6px 7px !important;
+  }
+  .sr-name {
+    flex: 1 0 100% !important;
+  }
+  .sr-steppers {
+    flex: 1 1 auto !important;
+    justify-content: flex-start;
+  }
+}
+
+@container wcard (max-height: 145px) {
+  .sr-add-row {
+    display: none !important;
+  }
+  .series-content {
+    padding: 6px 8px !important;
+  }
+}
+
+@container wcard (min-width: 520px) {
+  .sr-list {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    align-content: start;
+    gap: 6px !important;
+  }
+}
+
+/* ============================================================================
+   11. NOT WİDGET'I — Dar / Geniş Akışkan Okunabilirlik
+   ============================================================================ */
+@container wcard (max-width: 215px) {
+  .block-editor-root {
+    padding: 6px 8px !important;
+    font-size: 12px;
+  }
+  .block-gutter {
+    width: 22px !important;
+    margin-left: -2px !important;
+  }
+}
+
+@container wcard (min-width: 480px) {
+  .block-editor-root {
+    padding: 14px 22px !important;
+  }
+}

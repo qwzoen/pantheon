@@ -1,0 +1,444 @@
+/* css/components/timepie-blocks.css — Timepie Alternatif Zaman Bloklama & Sürükle-Bırak
+   Referans izole bileşen dosyası: yalnızca token'ları kullanır, tema bağımsızdır. */
+  .tp-view-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .tp-view-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border-radius: var(--nh-radius-btn, 8px);
+    background: color-mix(in srgb, var(--border-widget) 35%, transparent);
+    border: var(--nh-border-width, 1px) solid var(--border-widget);
+  }
+
+  .tp-view-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.14s ease, color 0.14s ease;
+  }
+
+  .tp-view-btn:hover {
+    color: var(--text-primary);
+  }
+
+  .tp-view-btn.active {
+    background: var(--accent);
+    color: var(--accent-ink, #ffffff);
+  }
+
+  .tp-view-meta {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tp-drag-grip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-secondary);
+    opacity: 0.45;
+    font-size: 11px;
+    line-height: 1;
+    letter-spacing: -1px;
+    cursor: grab;
+    user-select: none;
+    padding: 0 2px;
+    transition: opacity 0.14s ease, color 0.14s ease;
+  }
+
+  .tp-item:hover .tp-drag-grip,
+  .tp-block-card:hover .tp-drag-grip {
+    opacity: 0.95;
+    color: var(--text-primary);
+  }
+
+  .tp-drag-grip:active {
+    cursor: grabbing;
+  }
+
+  .tp-item.tp-dragging,
+  .tp-block-card.tp-dragging {
+    opacity: 0.38;
+    transform: scale(0.98);
+  }
+
+  .tp-item.tp-drop-before,
+  .tp-block-card.tp-drop-before {
+    box-shadow: inset 0 2px 0 0 var(--accent);
+  }
+
+  .tp-item.tp-drop-after,
+  .tp-block-card.tp-drop-after {
+    box-shadow: inset 0 -2px 0 0 var(--accent);
+  }
+
+  .tp-blocks-stage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 8px;
+    padding: 4px 0;
+    min-height: 196px;
+  }
+
+  .tp-blocks-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    position: relative;
+  }
+
+  .tp-daystart-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 7px;
+    border-radius: var(--nh-radius-btn, 8px);
+    background: color-mix(in srgb, var(--border-widget) 30%, transparent);
+    border: var(--nh-border-width, 1px) solid var(--border-widget);
+    cursor: pointer;
+  }
+
+  .tp-daystart-lbl {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    letter-spacing: 0.02em;
+  }
+
+  .tp-daystart-input {
+    background: transparent;
+    border: none;
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 10.5px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    padding: 0;
+    outline: none;
+    cursor: pointer;
+  }
+
+  .tp-block-card {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 8px;
+    border-radius: var(--nh-radius-card, 9px);
+    border: var(--nh-border-width, 1px) solid color-mix(in srgb, var(--blk-color, var(--accent)) 36%, var(--border-widget));
+    border-left: 3.5px solid var(--blk-color, var(--accent));
+    background: color-mix(in srgb, var(--blk-color, var(--accent)) 13%, var(--bg-widget));
+    cursor: pointer;
+    transition: transform 0.14s ease, background 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease, border-color 0.14s ease;
+    box-sizing: border-box;
+  }
+
+  .tp-block-card.is-active-now {
+    border-color: color-mix(in srgb, var(--blk-color, var(--accent)) 82%, #ffffff);
+    background: color-mix(in srgb, var(--blk-color, var(--accent)) 22%, var(--bg-widget));
+    box-shadow: 0 0 18px -4px color-mix(in srgb, var(--blk-color, var(--accent)) 55%, transparent);
+  }
+
+  .tp-block-prog {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 2.5px;
+    background: var(--blk-color, var(--accent));
+    box-shadow: 0 0 8px color-mix(in srgb, var(--blk-color, var(--accent)) 75%, transparent);
+    pointer-events: none;
+    opacity: 0;
+    transition: width 0.6s linear, opacity 0.2s ease;
+  }
+
+  .tp-block-card.is-active-now .tp-block-prog {
+    opacity: 1;
+  }
+
+  .tp-block-sub {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .tp-now-left {
+    font-size: 9.5px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--blk-color, var(--accent)) 26%, transparent);
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .tp-now-left[hidden] {
+    display: none !important;
+  }
+
+  .tp-block-card:hover {
+    background: color-mix(in srgb, var(--blk-color, var(--accent)) 20%, var(--bg-widget));
+  }
+
+  .tp-block-info {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .tp-block-info .tp-label,
+  .tp-block-info .tp-lbl {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .tp-block-range {
+    font-size: 10px;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tp-block-card .tp-hours,
+  .tp-block-card .tp-hrs {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--text-primary);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tp-block-free {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: var(--nh-radius-card, 9px);
+    border: var(--nh-border-width, 1px) dashed var(--border-widget);
+    background: color-mix(in srgb, var(--border-widget) 16%, transparent);
+    color: var(--text-secondary);
+    font-size: 10.5px;
+    box-sizing: border-box;
+  }
+
+  .tp-blocks-now-line {
+    position: absolute;
+    left: -2px;
+    right: -2px;
+    height: 2px;
+    background: #f43f5e;
+    border-radius: 2px;
+    pointer-events: none;
+    z-index: 4;
+    box-shadow: 0 0 8px rgba(244, 63, 94, 0.55);
+  }
+
+  .tp-blocks-now-line::before {
+    content: "";
+    position: absolute;
+    left: -3px;
+    top: -3px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #f43f5e;
+  }
+
+  .tp-blocks-now-tag {
+    position: absolute;
+    right: 0;
+    top: -15px;
+    font-size: 9px;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 5px;
+    background: #f43f5e;
+    color: #ffffff;
+    font-variant-numeric: tabular-nums;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+  }
+
+  /* Özel saat artırma/azaltma tuşları (native spinner gizli) */
+  .tp-hours-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: stretch;
+    flex: 0 0 64px;
+    width: 64px;
+  }
+
+  .tp-hours-wrap .tp-hours-input {
+    width: 100% !important;
+    min-width: 0 !important;
+    padding-right: 18px !important;
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+
+  .tp-hours-wrap .tp-hours-input::-webkit-inner-spin-button,
+  .tp-hours-wrap .tp-hours-input::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  .tp-hours-steppers {
+    position: absolute;
+    right: 2px;
+    top: 2px;
+    bottom: 2px;
+    width: 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .tp-step-btn {
+    flex: 1 1 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    margin: 0;
+    min-height: 0 !important;
+    border: none !important;
+    border-radius: 3px !important;
+    background: color-mix(in srgb, var(--text-primary) 8%, transparent) !important;
+    color: var(--text-secondary) !important;
+    font-size: 7px !important;
+    line-height: 1 !important;
+    cursor: pointer;
+    box-shadow: none !important;
+    transition: background 0.12s ease, color 0.12s ease;
+  }
+
+  .tp-step-btn:hover {
+    background: color-mix(in srgb, var(--accent) 26%, transparent) !important;
+    color: var(--text-primary) !important;
+  }
+
+  .tp-step-btn:active {
+    background: var(--accent) !important;
+    color: var(--accent-ink, #ffffff) !important;
+  }
+
+  /* Özel saat aralığı (09:30–11:45) kontrolleri ve ara boşluklar */
+  .tp-range-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border-radius: 6px;
+    border: 1px solid var(--border-widget);
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+    flex: 0 0 auto;
+    transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+  }
+
+  .tp-range-toggle .ico {
+    width: 13px;
+    height: 13px;
+  }
+
+  .tp-range-toggle:hover,
+  .tp-range-toggle.active {
+    color: var(--accent-2, var(--accent));
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+  }
+
+  .tp-range-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 5px;
+    padding: 4px 6px;
+    border-radius: 7px;
+    background: color-mix(in srgb, var(--text-primary) 4%, transparent);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .tp-range-row[hidden] {
+    display: none !important;
+  }
+
+  .tp-start-input,
+  .tp-end-input {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 3px 5px;
+    border-radius: 5px;
+    border: 1px solid var(--border-widget);
+    background: color-mix(in srgb, var(--bg-widget) 80%, transparent);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 10.5px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tp-range-dash {
+    color: var(--text-secondary);
+    font-size: 11px;
+  }
+
+  .tp-range-calc {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--accent-2, var(--accent));
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tp-block-range.is-pinned {
+    color: var(--accent-2, var(--accent));
+    font-weight: 600;
+  }
+
+  .tp-item-range {
+    font-size: 9.5px;
+    color: var(--text-secondary);
+    opacity: 0.78;
+    font-variant-numeric: tabular-nums;
+    margin-left: 3px;
+  }
+
+  .tp-block-gap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 3px 6px;
+    border-radius: 6px;
+    border: 1px dashed color-mix(in srgb, var(--border-widget) 85%, transparent);
+    color: var(--text-secondary);
+    font-size: 9.5px;
+    opacity: 0.75;
+    font-variant-numeric: tabular-nums;
+  }
