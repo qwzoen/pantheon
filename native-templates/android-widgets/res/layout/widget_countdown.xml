@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_cd_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="center_vertical"
+    android:padding="12dp"
+    android:background="@drawable/widget_card_bg">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="bottom">
+        <TextView
+            android:id="@+id/w_cd_num"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="14"
+            android:textSize="26sp"
+            android:textStyle="bold"
+            android:textColor="#6366F1" />
+        <TextView
+            android:id="@+id/w_cd_unit"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:text="GÜN KALDI"
+            android:textSize="10sp"
+            android:textStyle="bold"
+            android:textColor="#99F8FAFC" />
+    </LinearLayout>
+    <TextView
+        android:id="@+id/w_cd_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:text="Geri Sayım"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        android:textColor="#F8FAFC"
+        android:maxLines="1"
+        android:ellipsize="end" />
+</LinearLayout>

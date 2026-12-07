@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_hb_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="center_vertical"
+    android:padding="11dp"
+    android:background="@drawable/widget_card_bg">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="ALIŞKANLIK"
+            android:textSize="9.5sp"
+            android:textStyle="bold"
+            android:textColor="#99F8FAFC" />
+        <TextView
+            android:id="@+id/w_hb_badge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="2/3"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:textColor="#10B981" />
+    </LinearLayout>
+    <TextView
+        android:id="@+id/w_hb_list"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:text="✓ Spor  ·  ○ Okuma"
+        android:textSize="11.5sp"
+        android:textColor="#F8FAFC"
+        android:maxLines="2"
+        android:ellipsize="end" />
+</LinearLayout>

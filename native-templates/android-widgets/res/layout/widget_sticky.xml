@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_st_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="12dp"
+    android:background="@drawable/widget_card_bg">
+    <TextView
+        android:id="@+id/w_st_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Yapışkan Not"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        android:textColor="#F8FAFC"
+        android:maxLines="1"
+        android:ellipsize="end" />
+    <TextView
+        android:id="@+id/w_st_body"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:layout_marginTop="5dp"
+        android:text="Not içeriği..."
+        android:textSize="11.5sp"
+        android:textColor="#CCF8FAFC"
+        android:maxLines="6"
+        android:ellipsize="end" />
+</LinearLayout>
