@@ -114,13 +114,23 @@
       ? "Bugün · " + sD + " " + MONTH_NAMES[sMValid].slice(0, 3)
       : sD + " " + MONTH_NAMES[sMValid].slice(0, 3) + " · " + selWdName;
     const selItems = getCalDayItems(srcW, selectedKey);
+    const activeCalRems = (srcW && Array.isArray(srcW.noteReminders))
+      ? srcW.noteReminders.filter((r) => r && r.enabled && !r.fired)
+      : [];
     const agendaListHtml = selItems.length
-      ? selItems.map((it) =>
-          '<label class="cal-w-agenda-item' + (it.done ? " is-done" : "") + '" data-item-id="' + escapeHtml(it.id || "") + '">' +
-            '<input type="checkbox" class="cal-w-agenda-chk"' + (it.done ? " checked" : "") + '>' +
-            '<span class="cal-w-agenda-txt">' + escapeHtml(it.text || "") + "</span>" +
-          "</label>"
-        ).join("")
+      ? selItems.map((it) => {
+          const matchedRem = it.reminderId
+            ? activeCalRems.find((r) => r.id === it.reminderId)
+            : (it.reminderTime ? activeCalRems.find((r) => r.time === it.reminderTime && r.label === it.text) : null);
+          const remTime = matchedRem ? (matchedRem.time || "") : (it.reminderId ? "" : (it.reminderTime || ""));
+          return (
+            '<label class="cal-w-agenda-item' + (it.done ? " is-done" : "") + (remTime ? " has-alarm" : "") + '" data-item-id="' + escapeHtml(it.id || "") + '" title="Sağ tık: Alarm ekle / düzenle">' +
+              '<input type="checkbox" class="cal-w-agenda-chk"' + (it.done ? " checked" : "") + '>' +
+              '<span class="cal-w-agenda-txt">' + escapeHtml(it.text || "") + "</span>" +
+              (remTime ? '<span class="cal-w-agenda-rem" title="Alarm · Sağ tıkla düzenle"><span class="cal-w-rem-ico">' + (ICON.bell || "") + "</span><span>" + escapeHtml(remTime) + "</span></span>" : "") +
+            "</label>"
+          );
+        }).join("")
       : '<div class="cal-w-agenda-empty">Bu gün için plan yok</div>';
 
     const wkHeadersHtml = ["Pt", "Sa", "Ça", "Pe", "Cu", "Ct", "Pz"].map((l, idx) => '<span' + (idx >= 5 ? ' class="is-wknd"' : "") + ">" + l + "</span>").join("");
@@ -385,7 +395,10 @@
       extraBtn.addEventListener("click", (e) => {
         e.stopPropagation();
         closeAnyPopover();
-        if (typeof currentActivePage !== "undefined" && currentActivePage !== "calendar") {
+        if (document.body.classList.contains("mobile-ui-active") && window.NHMobile && typeof window.NHMobile.setTab === "function") {
+          activeCalendarWidgetId = w.id;
+          window.NHMobile.setTab("calendar");
+        } else if (typeof currentActivePage !== "undefined" && currentActivePage !== "calendar") {
           if (typeof openFullCalendarFromWidget === "function") openFullCalendarFromWidget(w);
           else if (typeof switchPage === "function") switchPage("calendar");
         }
@@ -480,6 +493,11 @@
         row.appendChild(chk);
         row.appendChild(inp);
         row.appendChild(del);
+        row.addEventListener("contextmenu", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (it && it.id) openCalItemAlarmMenu(w, key, it.id, e.clientX, e.clientY, renderItemsList);
+        });
         listEl.appendChild(row);
       });
       reclampPopoverBounds();
@@ -613,6 +631,17 @@
         });
       });
 
+      // Gündem notuna sağ tık -> Alarm ekle / düzenle
+      expFace.querySelectorAll(".cal-w-agenda-item").forEach((row) => {
+        row.addEventListener("contextmenu", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const itemId = row.dataset.itemId;
+          const key = wrap.dataset.calKey || todayCalKey();
+          if (itemId) openCalItemAlarmMenu(srcW || w, key, itemId, e.clientX, e.clientY, rerenderSelf);
+        });
+      });
+
       // Gündeme hızlı plan ekleme
       const inp = expFace.querySelector(".cal-w-agenda-inp");
       const addBtn = expFace.querySelector(".cal-w-agenda-btn");
@@ -639,6 +668,160 @@
       }
     }
     wireInner();
+  }
+
+  /* ================= Takvim Notu Sağ Tık Alarm Menüsü ================= */
+  function openCalItemAlarmMenu(calW, dayKey, itemId, clientX, clientY, onSaved) {
+    const existing = document.getElementById("cal-item-alarm-pop");
+    if (existing) existing.remove();
+    if (!calW || !dayKey || !itemId) return;
+
+    const items = getCalDayItems(calW, dayKey).slice();
+    const target = items.find((it) => it && it.id === itemId);
+    if (!target) return;
+
+    const activeRems = Array.isArray(calW.noteReminders)
+      ? calW.noteReminders.filter((r) => r && r.enabled && !r.fired)
+      : [];
+    const currentRem = target.reminderId
+      ? activeRems.find((r) => r.id === target.reminderId)
+      : (target.reminderTime ? activeRems.find((r) => r.time === target.reminderTime && r.label === target.text) : null);
+    const curTime = currentRem ? (currentRem.time || "") : "";
+
+    const pad2 = (n) => String(n).padStart(2, "0");
+    const defD = new Date(Date.now() + 30 * 60000);
+    const defaultTime = curTime || (pad2(defD.getHours()) + ":" + pad2(defD.getMinutes()));
+
+    const pop = document.createElement("div");
+    pop.id = "cal-item-alarm-pop";
+    pop.className = "cal-item-alarm-pop";
+    pop.innerHTML =
+      '<div class="ciap-head">' +
+        '<span class="ciap-title">' + (ICON.bell ? '<span class="ciap-ico">' + ICON.bell + "</span>" : "") + "<span>" + (curTime ? "Alarmı Düzenle" : "Alarm Ekle") + "</span></span>" +
+        '<button type="button" class="ciap-close" title="Kapat">×</button>' +
+      "</div>" +
+      '<div class="ciap-note">' + escapeHtml((target.text || "").slice(0, 64)) + "</div>" +
+      '<div class="ciap-presets">' +
+        '<button type="button" class="ciap-chip" data-rel="15">+15 dk</button>' +
+        '<button type="button" class="ciap-chip" data-rel="60">+1 sa</button>' +
+        '<button type="button" class="ciap-chip" data-hm="09:00">09:00</button>' +
+        '<button type="button" class="ciap-chip" data-hm="14:00">14:00</button>' +
+        '<button type="button" class="ciap-chip" data-hm="20:00">20:00</button>' +
+      "</div>" +
+      '<div class="ciap-row">' +
+        '<input type="time" class="ciap-time" value="' + escapeHtml(defaultTime) + '">' +
+        '<button type="button" class="ciap-save">Kaydet</button>' +
+        (curTime ? '<button type="button" class="ciap-clear" title="Alarmı kaldır">Sil</button>' : "") +
+      "</div>";
+
+    document.body.appendChild(pop);
+
+    // Viewport içinde konumlandır
+    const pw = pop.offsetWidth || 248;
+    const ph = pop.offsetHeight || 152;
+    const left = Math.max(8, Math.min(window.innerWidth - pw - 8, (clientX || 120)));
+    const top = Math.max(8, Math.min(window.innerHeight - ph - 8, (clientY || 120)));
+    pop.style.left = left + "px";
+    pop.style.top = top + "px";
+
+    const closePop = () => {
+      document.removeEventListener("pointerdown", onOutside, true);
+      document.removeEventListener("keydown", onKey, true);
+      if (pop.parentNode) pop.remove();
+    };
+    const onOutside = (ev) => { if (!pop.contains(ev.target)) closePop(); };
+    const onKey = (ev) => { if (ev.key === "Escape") { ev.stopPropagation(); closePop(); } };
+    setTimeout(() => {
+      document.addEventListener("pointerdown", onOutside, true);
+      document.addEventListener("keydown", onKey, true);
+    }, 0);
+
+    ["pointerdown", "mousedown", "click", "contextmenu"].forEach((ev) => {
+      pop.addEventListener(ev, (e) => e.stopPropagation());
+    });
+
+    const saveAlarmTime = (hhmm) => {
+      if (!hhmm || !/^\d{1,2}:\d{2}$/.test(hhmm)) return;
+      const [hh, mm] = hhmm.split(":").map((n) => parseInt(n, 10));
+      const parts = String(dayKey).split("-");
+      const now = new Date();
+      const y = parseInt(parts[0], 10) || now.getFullYear();
+      const m = Number.isFinite(parseInt(parts[1], 10)) ? parseInt(parts[1], 10) : now.getMonth();
+      const d = parseInt(parts[2], 10) || now.getDate();
+      let targetAt = new Date(y, m, d, hh, mm, 0, 0).getTime();
+      if (dayKey === todayCalKey() && targetAt <= Date.now()) {
+        targetAt += 86400000;
+      }
+
+      if (!Array.isArray(calW.noteReminders)) calW.noteReminders = [];
+      if (target.reminderId) {
+        calW.noteReminders = calW.noteReminders.filter((r) => r && r.id !== target.reminderId);
+      }
+      const remId = typeof uid === "function" ? uid("nrem") : ("nrem_" + Date.now());
+      const normHm = pad2(hh) + ":" + pad2(mm);
+      target.reminderId = remId;
+      target.reminderTime = normHm;
+      calW.noteReminders.unshift({
+        id: remId,
+        targetAt,
+        time: normHm,
+        label: target.text || "Takvim Notu",
+        enabled: true,
+        fired: false,
+      });
+
+      saveCalDayItems(calW, dayKey, items);
+      if (typeof updateLockNextAlarmUI === "function") updateLockNextAlarmUI();
+      if (window.NHNative && typeof window.NHNative.scheduleNotificationSync === "function") {
+        window.NHNative.scheduleNotificationSync();
+      }
+      if (typeof showToast === "function") showToast("Alarm kuruldu · " + normHm);
+      closePop();
+      if (typeof onSaved === "function") onSaved();
+    };
+
+    const clearAlarm = () => {
+      if (Array.isArray(calW.noteReminders)) {
+        calW.noteReminders = calW.noteReminders.filter((r) => {
+          if (!r) return false;
+          if (target.reminderId && r.id === target.reminderId) return false;
+          if (!target.reminderId && target.reminderTime && r.time === target.reminderTime && r.label === target.text) return false;
+          return true;
+        });
+      }
+      delete target.reminderId;
+      delete target.reminderTime;
+      saveCalDayItems(calW, dayKey, items);
+      if (typeof updateLockNextAlarmUI === "function") updateLockNextAlarmUI();
+      if (window.NHNative && typeof window.NHNative.scheduleNotificationSync === "function") {
+        window.NHNative.scheduleNotificationSync();
+      }
+      if (typeof showToast === "function") showToast("Alarm kaldırıldı");
+      closePop();
+      if (typeof onSaved === "function") onSaved();
+    };
+
+    const timeInp = pop.querySelector(".ciap-time");
+    pop.querySelector(".ciap-close").addEventListener("click", closePop);
+    pop.querySelector(".ciap-save").addEventListener("click", () => saveAlarmTime(timeInp && timeInp.value));
+    const clrBtn = pop.querySelector(".ciap-clear");
+    if (clrBtn) clrBtn.addEventListener("click", clearAlarm);
+    if (timeInp) {
+      timeInp.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { e.preventDefault(); saveAlarmTime(timeInp.value); }
+      });
+    }
+    pop.querySelectorAll(".ciap-chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        if (chip.dataset.rel) {
+          const mins = parseInt(chip.dataset.rel, 10) || 15;
+          const dt = new Date(Date.now() + mins * 60000);
+          saveAlarmTime(pad2(dt.getHours()) + ":" + pad2(dt.getMinutes()));
+        } else if (chip.dataset.hm) {
+          saveAlarmTime(chip.dataset.hm);
+        }
+      });
+    });
   }
 
   /* ================= Sayfa geçiş sistemi (ana ekran / takvim) ================= */
@@ -722,6 +905,130 @@
     else cell.appendChild(listEl);
     wireCfpDraggableBars(listEl);
   }
+  let mobSelectedCalKey = null;
+
+  function renderMobileCalAgenda(w, key) {
+    if (!w) return;
+    const host = document.querySelector("#page-calendar .cfp-today-notes");
+    if (!host) return;
+    const tKey = todayCalKey();
+    const activeKey = key || mobSelectedCalKey || tKey;
+    mobSelectedCalKey = activeKey;
+
+    let agEl = document.getElementById("mob-cal-day-agenda");
+    if (!agEl) {
+      agEl = document.createElement("div");
+      agEl.id = "mob-cal-day-agenda";
+      host.appendChild(agEl);
+    }
+
+    const kp = String(activeKey).split("-");
+    const mIdx = parseInt(kp[1], 10);
+    const dayLabel = (kp[2] || "") + " " + (MONTH_NAMES[mIdx] || "") + (activeKey === tKey ? " (Bugün)" : "");
+    const items = getCalDayItems(w, activeKey);
+    const openCount = items.filter((it) => it && !it.done).length;
+    const badgeTxt = items.length ? (openCount > 0 ? openCount + " açık" : "Tamam ✓") : "0 kayıt";
+
+    const rowsHtml = items.length
+      ? items.map((it) => {
+          const hasRem = !!(it.rem && it.rem.timeStr);
+          const bellSvg = (typeof ICON !== "undefined" && ICON.bell) ? ICON.bell : '<svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5a4 4 0 0 1 8 0c0 2.7 1.2 4 1.7 4.5H2.3C2.8 10.5 4 9.2 4 6.5"/><path d="M6.7 13a1.5 1.5 0 0 0 2.6 0"/></svg>';
+          return (
+            '<div class="mob-cal-ag-row' + (it.done ? " is-done" : "") + '" data-item-id="' + escapeHtml(it.id || "") + '">' +
+              '<label class="mob-note-main">' +
+                '<input type="checkbox" class="mob-note-chk"' + (it.done ? " checked" : "") + ">" +
+                '<span class="mob-note-txt">' + escapeHtml(it.text || "") + "</span>" +
+              "</label>" +
+              '<button type="button" class="mob-note-rem-btn' + (hasRem ? " has-time" : "") + '" data-item-id="' + escapeHtml(it.id || "") + '" title="Alarm / Hatırlatma">' +
+                bellSvg +
+                (hasRem ? "<span>" + escapeHtml(it.rem.timeStr) + "</span>" : "") +
+              "</button>" +
+              '<button type="button" class="mob-note-del" data-item-id="' + escapeHtml(it.id || "") + '" title="Sil">×</button>' +
+            "</div>"
+          );
+        }).join("")
+      : '<div class="mob-cal-ag-empty">Bu gün için not veya görev yok.</div>';
+
+    agEl.innerHTML =
+      '<div class="mob-cal-ag-head">' +
+        '<div class="mob-cal-ag-title-wrap">' +
+          '<span class="mob-cal-ag-title">' + escapeHtml(dayLabel) + "</span>" +
+          '<span class="mob-cal-ag-count">' + escapeHtml(badgeTxt) + "</span>" +
+        "</div>" +
+        '<button type="button" class="mob-cal-ag-extra">Ekstra</button>' +
+      "</div>" +
+      '<div class="mob-cal-ag-list">' + rowsHtml + "</div>" +
+      '<div class="mob-cal-ag-add">' +
+        '<input type="text" class="mob-cal-ag-input" placeholder="Bu güne görev veya not ekle...">' +
+        '<button type="button" class="mob-cal-ag-add-btn">Ekle</button>' +
+      "</div>";
+
+    const extraBtn = agEl.querySelector(".mob-cal-ag-extra");
+    if (extraBtn) extraBtn.addEventListener("click", () => openExtraPanel(w, activeKey));
+
+    agEl.querySelectorAll(".mob-cal-ag-row").forEach((row) => {
+      const itemId = row.dataset.itemId;
+      const chk = row.querySelector(".mob-note-chk");
+      if (chk) {
+        chk.addEventListener("change", () => {
+          const list = getCalDayItems(w, activeKey).slice();
+          const target = list.find((it) => it && it.id === itemId);
+          if (!target) return;
+          target.done = !!chk.checked;
+          saveCalDayItems(w, activeKey, list);
+          renderFullCalendar();
+          if (window.NHMobile && typeof window.NHMobile.refreshToday === "function") window.NHMobile.refreshToday();
+        });
+      }
+      const remBtn = row.querySelector(".mob-note-rem-btn");
+      if (remBtn) {
+        remBtn.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          const r = remBtn.getBoundingClientRect();
+          openCalItemAlarmMenu(w, activeKey, itemId, r.left, r.bottom + 4, () => {
+            renderFullCalendar();
+            if (window.NHMobile && typeof window.NHMobile.refreshToday === "function") window.NHMobile.refreshToday();
+          });
+        });
+      }
+      const delBtn = row.querySelector(".mob-note-del");
+      if (delBtn) {
+        delBtn.addEventListener("click", () => {
+          const next = getCalDayItems(w, activeKey).filter((it) => it && it.id !== itemId);
+          saveCalDayItems(w, activeKey, next);
+          renderFullCalendar();
+          if (window.NHMobile && typeof window.NHMobile.refreshToday === "function") window.NHMobile.refreshToday();
+        });
+      }
+    });
+
+    const addInp = agEl.querySelector(".mob-cal-ag-input");
+    const addBtn = agEl.querySelector(".mob-cal-ag-add-btn");
+    const submitAdd = () => {
+      if (!addInp) return;
+      const val = addInp.value.trim();
+      if (!val) return;
+      const list = getCalDayItems(w, activeKey).slice();
+      list.push({
+        id: "cn_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6),
+        text: val,
+        done: false,
+      });
+      saveCalDayItems(w, activeKey, list);
+      renderFullCalendar();
+      if (window.NHMobile && typeof window.NHMobile.refreshToday === "function") window.NHMobile.refreshToday();
+    };
+    if (addBtn) addBtn.addEventListener("click", submitAdd);
+    if (addInp) {
+      addInp.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter") {
+          ev.preventDefault();
+          submitAdd();
+        }
+      });
+    }
+  }
+
   function renderCfpTodayNotes() {
     const w = getPrimaryCalendarWidget();
     const key = todayCalKey();
@@ -729,9 +1036,11 @@
     const head = document.getElementById("cfp-today-notes-head");
     if (head) head.innerHTML = '<span class="pfx">~/</span>bugün — ' + now.getDate() + " " + MONTH_NAMES[now.getMonth()];
     const ta = document.getElementById("cfp-today-notes-textarea");
-    if (!ta) return;
-    ta.dataset.key = key;
-    if (document.activeElement !== ta) ta.value = (w.calNotes && w.calNotes[key]) || "";
+    if (ta) {
+      ta.dataset.key = key;
+      if (document.activeElement !== ta) ta.value = (w.calNotes && w.calNotes[key]) || "";
+    }
+    renderMobileCalAgenda(w, mobSelectedCalKey || key);
   }
   function htmlToPlainTextWithBreaks(html) {
     if (!html) return "";
@@ -1068,7 +1377,7 @@
         })
         .join("");
       html +=
-        '<div class="cfp-cell' + (isToday ? " today" : "") + (isWeekend ? " weekend" : "") + (q && !hasSearchMatch ? " search-dim" : "") + (q && hasSearchMatch ? " search-hit" : "") + '" data-key="' + key + '">' +
+        '<div class="cfp-cell' + (isToday ? " today" : "") + ((mobSelectedCalKey ? mobSelectedCalKey === key : isToday) ? " mob-selected" : "") + (isWeekend ? " weekend" : "") + (q && !hasSearchMatch ? " search-dim" : "") + (q && hasSearchMatch ? " search-hit" : "") + '" data-key="' + key + '">' +
           '<div class="cfp-cell-head">' +
             '<div class="cfp-extra-tag' + (hasExtra ? " has-extra" : "") + '" data-key="' + key + '" title="Günlük ekstra notu aç">ekstra</div>' +
             '<div class="daynum-wrap"><span class="cfp-cell-add-hint">+</span><span class="daynum">' + d + "</span></div>" +
@@ -1137,7 +1446,16 @@
     });
 
     grid.querySelectorAll(".cfp-cell:not(.blank)").forEach((cell) => {
-      cell.addEventListener("click", () => openDayDetailPopover(w, cell.dataset.key, cell));
+      cell.addEventListener("click", () => {
+        if (document.body.classList.contains("mobile-ui-active")) {
+          mobSelectedCalKey = cell.dataset.key;
+          grid.querySelectorAll(".cfp-cell.mob-selected").forEach((c) => c.classList.remove("mob-selected"));
+          cell.classList.add("mob-selected");
+          renderMobileCalAgenda(w, mobSelectedCalKey);
+          return;
+        }
+        openDayDetailPopover(w, cell.dataset.key, cell);
+      });
       cell.addEventListener("dragover", (e) => {
         if (!_cfpDragBar) return;
         e.preventDefault();
@@ -1188,6 +1506,7 @@
     renderMiniCalendar(w, year, month, startWeekday, daysInMonth, today, isCurrentMonth, grid);
     if (typeof selectedStrokeIds !== "undefined" && selectedStrokeIds && selectedStrokeIds.size) selectedStrokeIds.clear();
     if (typeof redrawStrokes === "function") redrawStrokes();
+    renderMobileCalAgenda(w, mobSelectedCalKey || todayCalKey());
   }
 
   let extraPanelKey = null;
@@ -1355,6 +1674,9 @@
     const isCal = currentActivePage === "calendar";
 
     let html = "";
+    const isCyberSwitcher = (document.documentElement.dataset.stylePack === "cyber-hud" || (state && state.activeStylePack === "cyberpunk"));
+    const homeLabel = isCyberSwitcher ? "ana_ekran" : "Ana Ekran";
+    const calLabel = isCyberSwitcher ? "takvim" : "Takvim";
     orderedIds.forEach((id, idx) => {
       const isDefault = idx === 0;
       const defCls = isDefault ? " ps-tab-default" : "";
@@ -1362,12 +1684,12 @@
       if (id === "home") {
         html +=
           '<div class="ps-tab' + defCls + (!isCal && activeWs === "home" ? " active" : "") + '" data-page="home" title="Sürükle: sırayı değiştir' + isDefaultHint + '">' +
-            '<span class="ps-tab-label"><span class="pfx">~/</span>ana_ekran</span>' +
+            '<span class="ps-tab-label"><span class="pfx">~/</span>' + homeLabel + '</span>' +
           '</div>';
       } else if (id === "calendar") {
         html +=
           '<div class="ps-tab' + defCls + (isCal ? " active" : "") + '" data-page="calendar" title="Sürükle: sırayı değiştir' + isDefaultHint + '">' +
-            '<span class="ps-tab-label"><span class="pfx">~/</span>takvim</span>' +
+            '<span class="ps-tab-label"><span class="pfx">~/</span>' + calLabel + '</span>' +
           '</div>';
       } else {
         const ws = state.workspaces.find((x) => x && x.id === id);
@@ -1541,8 +1863,13 @@
                 setTimeout(() => settledEl.classList.remove("ps-tab-settled"), 420);
               }
               if (newFirst !== origFirstId) {
-                const label = newFirst === "home" ? "ana_ekran" : newFirst === "calendar" ? "takvim" : ((state.workspaces.find((x) => x.id === newFirst) || {}).name || newFirst);
-                showToast("★ Varsayılan açılış ekranı: ~/" + label);
+                const isCyber = document.documentElement.dataset.stylePack === "cyber-hud";
+                const rawLabel = newFirst === "home"
+                  ? (isCyber ? "ana_ekran" : "Ana Ekran")
+                  : newFirst === "calendar"
+                    ? (isCyber ? "takvim" : "Takvim")
+                    : ((state.workspaces.find((x) => x.id === newFirst) || {}).name || newFirst);
+                showToast("Varsayılan açılış ekranı: " + (isCyber ? "~/" : "") + rawLabel);
               }
             }
             setTimeout(() => { suppressNextTabClick = false; }, 50);
@@ -1582,7 +1909,8 @@
         getOrderedPageTabs();
         scheduleSave();
         switchPage(ws.id);
-        showToast("Yeni sayfa oluşturuldu: ~/" + clean);
+        const isCyber = document.documentElement.dataset.stylePack === "cyber-hud";
+        showToast("Yeni sayfa oluşturuldu: " + (isCyber ? "~/" : "") + clean);
       });
     }
   }
@@ -1693,6 +2021,10 @@
       activeCalendarWidgetId = w.id;
     } else if (primary && primary.id) {
       activeCalendarWidgetId = primary.id;
+    }
+    if (document.body.classList.contains("mobile-ui-active") && window.NHMobile && typeof window.NHMobile.setTab === "function") {
+      window.NHMobile.setTab("calendar");
+      return;
     }
     switchPage("calendar");
   }

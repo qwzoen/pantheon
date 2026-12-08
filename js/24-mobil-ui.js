@@ -24,6 +24,8 @@
   let reminderTrayOpen = false;
   let lastTapTitlebarEl = null;
   let lastTapAt = 0;
+  let pendingCollapseTimer = null;
+  let kbBlurTimer = null;
   let mounted = false;
   let liveRefreshTimer = null;
 
@@ -166,7 +168,6 @@
     topbar.id = "mob-topbar";
     topbar.innerHTML =
       '<div class="mob-top-left">' +
-        '<img class="mob-brand-ico" id="mob-brand-ico" src="assets/logo-900.png" alt="Pantheon">' +
         '<span class="mob-top-title" id="mob-top-title">Bugün</span>' +
       '</div>' +
       '<div class="mob-top-acts">' +
@@ -359,7 +360,10 @@
                 '<input type="checkbox" class="mob-note-chk"' + (it.done ? " checked" : "") + '>' +
                 '<span class="mob-note-txt">' + esc(it.text || "") + '</span>' +
               '</label>' +
-              (remTime ? '<span class="mob-note-rem-pill">🔔 ' + esc(remTime) + '</span>' : '') +
+              '<button type="button" class="mob-note-rem-btn' + (remTime ? " has-time" : "") + '" title="' + (remTime ? "Alarmı düzenle (" + esc(remTime) + ")" : "Alarm ekle") + '" aria-label="Alarm">' +
+                '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>' +
+                (remTime ? '<span>' + esc(remTime) + '</span>' : '') +
+              '</button>' +
               '<button type="button" class="mob-note-del" title="Sil" aria-label="Sil">×</button>' +
             '</div>'
           );
@@ -381,6 +385,134 @@
     renderMobileTimepieBar();
     renderMobileTodayHabits();
     renderMobileTodayNotes();
+  }
+
+  function stripHtmlCompact(raw) {
+    return String(raw || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/\s+/g, " ").trim();
+  }
+
+  function trimPreview(str, maxLen) {
+    const s = String(str || "").trim();
+    if (!s) return "";
+    return s.length > maxLen ? s.slice(0, maxLen - 1).trimEnd() + "…" : s;
+  }
+
+  function getMobileCardPreviewText(w, el) {
+    if (!w) return "";
+    if (w.password && typeof isNoteLocked === "function" && isNoteLocked(w)) return "Kilitli";
+
+    if (w.type === "text" || w.type === "sticky") {
+      let line = "";
+      if (Array.isArray(w.blocks)) {
+        for (let i = 0; i < w.blocks.length; i++) {
+          const b = w.blocks[i];
+          const txt = b ? stripHtmlCompact(b.html || b.text || "") : "";
+          if (txt) {
+            line = txt;
+            break;
+          }
+        }
+      }
+      if (!line && w.content) line = stripHtmlCompact(w.content);
+      return trimPreview(line, 24);
+    }
+
+    if (w.type === "clock") {
+      const domClk = el && el.querySelector(".clock-time");
+      if (domClk && domClk.textContent.trim()) return domClk.textContent.trim();
+      const d = new Date(Date.now() + (Number(w.clockOffset) || 0) * 3600000);
+      return pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+    }
+
+    if (w.type === "calendar") {
+      if (typeof getCalDayItems === "function" && typeof todayCalKey === "function") {
+        const items = getCalDayItems(w, todayCalKey());
+        const open = items.filter((it) => it && !it.done).length;
+        return open > 0 ? ("Bugün " + open + " görev") : (items.length ? "Bugün tamam" : "Bugün boş");
+      }
+      return "";
+    }
+
+    if (w.type === "habit") {
+      const now = new Date();
+      const key = now.getFullYear() + "-" + now.getMonth() + "-" + now.getDate();
+      return (w.habitDone && w.habitDone[key]) ? "Bugün ✓" : "Bekliyor";
+    }
+
+    if (w.type === "timepie") {
+      const tp = getActiveTimepieSummary();
+      if (tp && tp.current && tp.current.label) return trimPreview(tp.current.label, 22);
+      const nowDom = el && el.querySelector(".tp-now-name");
+      if (nowDom && nowDom.textContent.trim()) return trimPreview(nowDom.textContent, 22);
+      const len = (Array.isArray(w.timeSlices) && w.timeSlices.length) || (Array.isArray(w.timeEntries) && w.timeEntries.length) || 0;
+      return len ? (len + " blok") : "";
+    }
+
+    if (w.type === "spotify") {
+      if (window.NHSpotify && typeof window.NHSpotify.getLiveState === "function") {
+        const st = window.NHSpotify.getLiveState();
+        if (st && st.track && st.track.title) return trimPreview(st.track.title, 22);
+        return (st && st.connected) ? "Duraklatıldı" : "Bağlı değil";
+      }
+      return "";
+    }
+
+    if (w.type === "countdown") {
+      if (w.countdownDate) {
+        const ms = new Date(w.countdownDate + "T00:00:00").getTime();
+        if (!isNaN(ms)) {
+          const days = Math.ceil((ms - Date.now()) / 86400000);
+          if (days > 0) return days + " gün";
+          if (days === 0) return "Bugün";
+          return Math.abs(days) + "g geçti";
+        }
+      }
+      const cdDom = el && el.querySelector(".cd-main");
+      return cdDom ? trimPreview(cdDom.textContent, 20) : "";
+    }
+
+    if (w.type === "money") {
+      const mDom = el && el.querySelector(".money-summary-val, .money-balance");
+      return mDom ? trimPreview(mDom.textContent, 20) : "";
+    }
+
+    if (w.type === "weather") {
+      const wDom = el && el.querySelector(".wx-temp");
+      return wDom ? trimPreview(wDom.textContent, 16) : "";
+    }
+
+    if (w.type === "today") {
+      let open = 0;
+      const calW = typeof getPrimaryCalendarWidget === "function" ? getPrimaryCalendarWidget() : null;
+      if (calW && typeof getCalDayItems === "function" && typeof todayCalKey === "function") {
+        open += getCalDayItems(calW, todayCalKey()).filter((it) => it && !it.done).length;
+      }
+      if (typeof state !== "undefined" && state && Array.isArray(state.widgets)) {
+        const now = new Date();
+        const tKey = now.getFullYear() + "-" + now.getMonth() + "-" + now.getDate();
+        open += state.widgets.filter((h) => h && h.type === "habit" && !h.hidden && !(h.habitDone && h.habitDone[tKey])).length;
+      }
+      return open > 0 ? (open + " bekliyor") : "Tamamlandı";
+    }
+
+    return "";
+  }
+
+  function updateMobileCardPreview(el, w) {
+    const tb = el && el.querySelector(":scope > .widget-titlebar");
+    if (!tb) return;
+    let pv = tb.querySelector(":scope > .mob-card-preview");
+    if (!pv) {
+      pv = document.createElement("span");
+      pv.className = "mob-card-preview";
+      pv.setAttribute("aria-hidden", "true");
+      pv.innerHTML = '<span class="mob-card-preview-txt"></span><span class="mob-card-chevron">›</span>';
+      const rightEl = tb.querySelector(":scope > .tb-right");
+      if (rightEl) tb.insertBefore(pv, rightEl);
+      else tb.appendChild(pv);
+    }
+    const txtEl = pv.querySelector(".mob-card-preview-txt");
+    if (txtEl) txtEl.textContent = getMobileCardPreviewText(w, el);
   }
 
   function syncMobileHomeWidgets() {
@@ -423,6 +555,8 @@
       if (!isMob) {
         el.classList.remove("mob-expanded", "mob-filtered-out", "mob-reordering");
         el.style.order = "";
+        const stalePv = el.querySelector(":scope > .widget-titlebar > .mob-card-preview");
+        if (stalePv) stalePv.remove();
         return;
       }
       const oIdx = orderIndexMap.has(id) ? orderIndexMap.get(id) : 9999;
@@ -441,6 +575,7 @@
       }
 
       const w = (typeof getWidgetById === "function") ? getWidgetById(id) : null;
+      updateMobileCardPreview(el, w);
       const isExp = expandedIds.has(id);
       el.classList.toggle("mob-expanded", isExp);
       if (isExp) openCount++;
@@ -664,7 +799,7 @@
 
       function isBlockedSwipeTarget(target) {
         if (!target || !target.closest) return false;
-        if (target.closest('input, textarea, select, [contenteditable="true"], .mob-drag-handle, .mob-home-folders, .bm-bar, .ww-week-list, .settings-sidebar, .sp-progress-track-wrap, .sp-vol-track-wrap, .nh-select-menu, .popover, .nh-modal-backdrop, .nh-cmd-palette-backdrop, .cfp-extra-panel.open')) {
+        if (target.closest('input, textarea, select, [contenteditable="true"], .mob-drag-handle, .mob-home-folders, .bm-bar, .ww-week-list, .settings-sidebar, .sp-progress-track-wrap, .sp-vol-track-wrap, .nh-select-menu, .popover, .ctx-menu, .slash-menu, .slash-cmd-menu, .block-action-menu, #cal-item-alarm-pop, .nh-modal-backdrop, .nh-cmd-palette-backdrop, .cfp-extra-panel.open')) {
           return true;
         }
         return false;
@@ -690,7 +825,7 @@
         if (document.body.classList.contains("has-focus-widget")) return false;
         if (document.body.classList.contains("invisible-mode") || document.body.classList.contains("disconnecting")) return false;
         if (document.body.classList.contains("drawing-mode")) return false;
-        if (document.querySelector(".popover, .nh-modal-backdrop, .nh-cmd-palette-backdrop, .cfp-extra-panel.open")) return false;
+        if (document.querySelector(".popover, .ctx-menu, .slash-menu, .slash-cmd-menu, .block-action-menu, #cal-item-alarm-pop, .nh-modal-backdrop, .nh-cmd-palette-backdrop, .cfp-extra-panel.open")) return false;
         if (isBlockedSwipeTarget(target)) return false;
         return true;
       }
@@ -851,10 +986,24 @@
           }
           saveCalDayItems(calW, tKey, items);
           if (window.NHSounds && typeof window.NHSounds.play === "function") window.NHSounds.play("check");
+          if (window.NHNative && typeof window.NHNative.haptic === "function") window.NHNative.haptic("success");
           renderMobileTodayNotes();
         }
       });
       notesCard.addEventListener("click", (e) => {
+        const remBtn = e.target.closest(".mob-note-rem-btn");
+        if (remBtn) {
+          e.stopPropagation();
+          const row = remBtn.closest(".mob-note-item");
+          const itemId = row && row.dataset.itemId;
+          const calW = typeof getPrimaryCalendarWidget === "function" ? getPrimaryCalendarWidget() : null;
+          const tKey = typeof todayCalKey === "function" ? todayCalKey() : "";
+          if (calW && itemId && typeof openCalItemAlarmMenu === "function") {
+            const rr = remBtn.getBoundingClientRect();
+            openCalItemAlarmMenu(calW, tKey, itemId, rr.left, rr.bottom + 6, renderMobileTodayNotes);
+          }
+          return;
+        }
         const del = e.target.closest(".mob-note-del");
         if (!del) return;
         const row = del.closest(".mob-note-item");
@@ -862,6 +1011,7 @@
         const calW = typeof getPrimaryCalendarWidget === "function" ? getPrimaryCalendarWidget() : null;
         const tKey = typeof todayCalKey === "function" ? todayCalKey() : "";
         if (!calW || !itemId) return;
+        if (typeof pushUndoSnapshot === "function") pushUndoSnapshot();
         const curItems = getCalDayItems(calW, tKey);
         const removed = curItems.find((it) => it && it.id === itemId);
         if (removed && Array.isArray(calW.noteReminders)) {
@@ -975,6 +1125,7 @@
           const dragId = widgetEl.dataset.id;
           const startY = e.clientY;
           const canvasScroll = document.getElementById("canvas");
+          const startScrollTop = canvasScroll ? canvasScroll.scrollTop : 0;
           let dropIndicator = document.createElement("div");
           dropIndicator.className = "mob-drop-indicator";
           canvasInnerEl.appendChild(dropIndicator);
@@ -988,16 +1139,16 @@
           let moved = false;
 
           const updateDropPos = (clientY) => {
-            const dy = clientY - startY;
-            if (Math.abs(dy) > 3) moved = true;
-            widgetEl.style.transform = "translate3d(0, " + dy.toFixed(1) + "px, 0)";
-
             // Ekran üst/alt kenarında otomatik kaydır
             if (canvasScroll) {
               const cr = canvasScroll.getBoundingClientRect();
               if (clientY < cr.top + 48) canvasScroll.scrollTop -= 10;
               else if (clientY > cr.bottom - 48) canvasScroll.scrollTop += 10;
             }
+            const curScrollTop = canvasScroll ? canvasScroll.scrollTop : 0;
+            const dy = (clientY - startY) + (curScrollTop - startScrollTop);
+            if (Math.abs(dy) > 3) moved = true;
+            widgetEl.style.transform = "translate3d(0, " + dy.toFixed(1) + "px, 0)";
 
             const peers = getSortedVisible();
             targetInsertBeforeId = null;
@@ -1090,7 +1241,7 @@
         if (!isMobileActive() || !document.body.classList.contains("has-focus-widget")) return;
         const focused = document.querySelector(".widget.focus-mode");
         if (!focused) return;
-        if (ev.target.closest(".widget.focus-mode, .popover, .ctx-menu, .slash-cmd-menu, .slash-menu, .block-action-menu, .float-bar, .nh-modal-backdrop, .nh-select-menu, #alarm-active-banner, #missed-reminders-panel, #nh-toast-container, .toast")) {
+        if (ev.target.closest(".widget.focus-mode, .popover, .ctx-menu, .slash-cmd-menu, .slash-menu, .block-action-menu, .float-bar, .nh-modal-backdrop, .nh-select-menu, #cal-item-alarm-pop, #alarm-active-banner, #missed-reminders-panel, #nh-toast-container, .toast")) {
           return;
         }
         ev.preventDefault();
@@ -1138,7 +1289,9 @@
 
         const now = Date.now();
         if (lastTapTitlebarEl === tb && (now - lastTapAt) < 320) {
-          // ÇİFT TIK -> Yüzen Odak Modu!
+          // ÇİFT TIK -> Yüzen Odak Modu (açık kartı arada kapatıp titretmeden!)
+          clearTimeout(pendingCollapseTimer);
+          pendingCollapseTimer = null;
           lastTapTitlebarEl = null;
           lastTapAt = 0;
           expandedIds.add(id);
@@ -1157,20 +1310,29 @@
           return;
         }
 
-        // TEK TIK -> Anında akordeon aç / kapa (PC konumuna veya w.collapsed'a dokunmaz)
+        // TEK TIK -> Kapalıysa anında aç; zaten açıksa çift tık için 230ms bekleyip kapat (PC konumuna dokunmaz)
         lastTapTitlebarEl = tb;
         lastTapAt = now;
-        if (expandedIds.has(id)) {
+        const doCollapse = () => {
+          pendingCollapseTimer = null;
           expandedIds.delete(id);
           widgetEl.classList.remove("mob-expanded");
+          saveExpandedIds();
+          const openVisCount = canvasInnerEl.querySelectorAll(":scope > .widget.mob-expanded").length;
+          const colBtn = document.getElementById("mob-collapse-all");
+          if (colBtn) colBtn.style.display = openVisCount > 0 ? "" : "none";
+        };
+        if (expandedIds.has(id)) {
+          clearTimeout(pendingCollapseTimer);
+          pendingCollapseTimer = setTimeout(doCollapse, 230);
         } else {
           expandedIds.add(id);
           widgetEl.classList.add("mob-expanded");
+          saveExpandedIds();
+          const openVisCount = canvasInnerEl.querySelectorAll(":scope > .widget.mob-expanded").length;
+          const colBtn = document.getElementById("mob-collapse-all");
+          if (colBtn) colBtn.style.display = openVisCount > 0 ? "" : "none";
         }
-        saveExpandedIds();
-        const openVisCount = canvasInnerEl.querySelectorAll(":scope > .widget.mob-expanded").length;
-        const colBtn = document.getElementById("mob-collapse-all");
-        if (colBtn) colBtn.style.display = openVisCount > 0 ? "" : "none";
       }, true);
 
       // Yeni widget eklendiğinde mobilde hemen açık gelsin; silinenler expandedIds'den temizlensin
@@ -1210,6 +1372,42 @@
       });
       mo.observe(canvasInnerEl, { childList: true });
     }
+
+    // Android yumuşak klavye algılama -> klavye açıkken alt barı gizle
+    function isTextEditableTarget(node) {
+      if (!node || node.nodeType !== 1) return false;
+      if (node.isContentEditable) return true;
+      if (node.tagName === "TEXTAREA") return !node.readOnly && !node.disabled;
+      if (node.tagName === "INPUT") {
+        const t = (node.type || "text").toLowerCase();
+        return !["checkbox", "radio", "range", "color", "button", "submit", "reset", "file", "hidden"].includes(t);
+      }
+      return false;
+    }
+    function syncMobileKeyboardState() {
+      if (!isMobileActive()) {
+        document.body.classList.remove("mob-kb-open");
+        return;
+      }
+      const focusedEditable = isTextEditableTarget(document.activeElement);
+      const vv = window.visualViewport;
+      const viewportShrunk = !!(vv && window.innerHeight && vv.height < window.innerHeight * 0.78);
+      document.body.classList.toggle("mob-kb-open", focusedEditable || viewportShrunk);
+    }
+    document.addEventListener("focusin", (ev) => {
+      if (!isMobileActive()) return;
+      if (isTextEditableTarget(ev.target)) {
+        clearTimeout(kbBlurTimer);
+        document.body.classList.add("mob-kb-open");
+      }
+    }, true);
+    document.addEventListener("focusout", () => {
+      clearTimeout(kbBlurTimer);
+      kbBlurTimer = setTimeout(syncMobileKeyboardState, 80);
+    }, true);
+    if (window.visualViewport && typeof window.visualViewport.addEventListener === "function") {
+      window.visualViewport.addEventListener("resize", syncMobileKeyboardState, { passive: true });
+    }
   }
 
   function applyMobileModeState() {
@@ -1227,13 +1425,23 @@
       }
       if (!liveRefreshTimer) {
         liveRefreshTimer = setInterval(() => {
-          if (isMobileActive() && activeTab === "today") {
+          if (!isMobileActive()) return;
+          if (activeTab === "today") {
             renderMobileSpotifyBar();
             renderMobileTimepieBar();
+          } else if (activeTab === "home") {
+            document.querySelectorAll("#canvas-inner > .widget:not(.mob-expanded):not(.focus-mode)").forEach((el) => {
+              const id = el.dataset.id;
+              const w = (id && typeof getWidgetById === "function") ? getWidgetById(id) : null;
+              if (w) updateMobileCardPreview(el, w);
+            });
           }
         }, 2000);
       }
     } else if (wasActive) {
+      clearTimeout(pendingCollapseTimer);
+      clearTimeout(kbBlurTimer);
+      document.body.classList.remove("mob-kb-open");
       delete document.body.dataset.mobTab;
       syncMobileHomeWidgets();
       if (liveRefreshTimer) {
@@ -1279,6 +1487,21 @@
     });
   }
 
+  function collapseTopMobileWidget() {
+    clearTimeout(pendingCollapseTimer);
+    pendingCollapseTimer = null;
+    const expW = document.querySelector("#canvas-inner > .widget.mob-expanded:not(.focus-mode)");
+    if (!expW) return false;
+    const id = expW.dataset.id;
+    if (id) expandedIds.delete(id);
+    expW.classList.remove("mob-expanded");
+    saveExpandedIds();
+    const openVisCount = document.querySelectorAll("#canvas-inner > .widget.mob-expanded").length;
+    const colBtn = document.getElementById("mob-collapse-all");
+    if (colBtn) colBtn.style.display = openVisCount > 0 ? "" : "none";
+    return true;
+  }
+
   window.NHMobile = {
     isActive: isMobileActive,
     setTab: setMobileTab,
@@ -1286,6 +1509,7 @@
     refreshToday: renderMobileTodayAll,
     syncHome: syncMobileHomeWidgets,
     openWidget: openWidgetOnMobile,
+    collapseTop: collapseTopMobileWidget,
     setForce: (val) => {
       forcedMode = val;
       applyMobileModeState();

@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<script>
+(function(){try{var raw=localStorage.getItem("nothub-look");if(!raw)return;var look=JSON.parse(raw),root=document.documentElement;if(look.pack)root.dataset.stylePack=look.pack;if(look.linearTone)root.dataset.linearTone=look.linearTone;if(look.layout)root.dataset.layoutMode=look.layout;if(look.accent)root.style.setProperty("--accent",look.accent);if(look.accent2)root.style.setProperty("--accent-2",look.accent2);if(look.bgApp)root.style.setProperty("--bg-app",look.bgApp);}catch(e){}})();
+</script>
 <title>Pantheon</title>
 <link id="app-favicon" rel="icon" type="image/png" href="assets/logo-900.png">
 <link id="app-apple-icon" rel="apple-touch-icon" href="assets/logo-900.png">
@@ -42,6 +45,9 @@
 </filter></defs></svg>
 
 <div id="boot-screen">
+  <div class="boot-wordmark" aria-hidden="true">
+    <span class="boot-wm-text">pantheon</span><span class="boot-wm-cursor"></span>
+  </div>
   <div class="boot-lines"></div>
 </div>
 
@@ -51,10 +57,10 @@
 
 <div id="page-switcher">
   <div class="ps-tab active" data-page="home">
-    <span class="ps-tab-label"><span class="pfx">~/</span>ana_ekran</span>
+    <span class="ps-tab-label"><span class="pfx">~/</span>Ana Ekran</span>
   </div>
   <div class="ps-tab" data-page="calendar">
-    <span class="ps-tab-label"><span class="pfx">~/</span>takvim</span>
+    <span class="ps-tab-label"><span class="pfx">~/</span>Takvim</span>
   </div>
 </div>
 

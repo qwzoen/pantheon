@@ -204,9 +204,10 @@
     return true;
   }
 
-  async function sendNativeNotification(title, body) {
+  async function sendNativeNotification(title, body, opts) {
     const t = String(title || "Pantheon");
     const b = String(body || "");
+    const cfg = opts && typeof opts === "object" ? opts : {};
     // 1. Windows (Tauri 2) sistem bildirimi
     try {
       if (isTauriEnv() && window.__TAURI__ && window.__TAURI__.notification) {
@@ -243,14 +244,16 @@
         }
       }
     } catch (_) {}
-    // 3. Web Tarayıcı bildirimi
+    // 3. Web Tarayıcı bildirimi (özel simge seçilmediyse sistemin yerel simgesini kullan)
     try {
       if ("Notification" in window) {
         if (Notification.permission === "default") {
           await Notification.requestPermission();
         }
         if (Notification.permission === "granted") {
-          new Notification(t, { body: b, icon: (typeof state !== "undefined" && state && state.appIcon) || "assets/logo-900.png" });
+          const customIcon = cfg.icon || (typeof state !== "undefined" && state && state.appIcon ? state.appIcon : "");
+          const payload = customIcon ? { body: b, icon: customIcon } : { body: b };
+          new Notification(t, payload);
           return true;
         }
       }
@@ -301,6 +304,51 @@
   let smartNotifTimer = null;
   let lastNotifFiredMap = {};
 
+  function parseNotifHHMM(str) {
+    const m = /^(\d{1,2}):(\d{2})$/.exec(String(str || "").trim());
+    if (!m) return null;
+    const hh = parseInt(m[1], 10);
+    const mm = parseInt(m[2], 10);
+    if (hh < 0 || hh > 24 || mm < 0 || mm > 59 || (hh === 24 && mm > 0)) return null;
+    return hh * 60 + mm;
+  }
+
+  function resolveTimePieSlicesForNotif(w) {
+    if (!w || w.type !== "timepie") return [];
+    const list = (Array.isArray(w.timeEntries) && w.timeEntries.length)
+      ? w.timeEntries
+      : (Array.isArray(w.timeSlices) ? w.timeSlices : []);
+    if (!list.length) return [];
+    const parsedStart = parseNotifHHMM(w.timeDayStart);
+    const dayStartMin = parsedStart !== null ? parsedStart : 480;
+    let cursor = 0;
+    const resolved = [];
+    for (const sl of list) {
+      if (!sl) continue;
+      const customStart = parseNotifHHMM(sl.startTime);
+      const customEnd = parseNotifHHMM(sl.endTime);
+      let startTotalMin;
+      if (customStart !== null) {
+        startTotalMin = customStart % 1440;
+        const durMins = customEnd !== null
+          ? (customEnd > customStart ? (customEnd - customStart) : (1440 - customStart + customEnd))
+          : Math.max(0, (Number(sl.hours) || 0) * 60);
+        const rel = ((customStart - dayStartMin) % 1440 + 1440) % 1440;
+        cursor = rel + durMins;
+      } else {
+        const dur = Math.max(0, (Number(sl.hours) || 0) * 60);
+        if (dur <= 0) continue;
+        startTotalMin = ((dayStartMin + cursor) % 1440 + 1440) % 1440;
+        cursor += dur;
+      }
+      resolved.push({
+        label: sl.label || "Blok",
+        startMin: Math.round(startTotalMin),
+      });
+    }
+    return resolved;
+  }
+
   function buildUpcomingNotifications() {
     const items = [];
     if (typeof state === "undefined" || !state || !Array.isArray(state.widgets)) return items;
@@ -311,60 +359,118 @@
 
     for (const w of state.widgets) {
       if (!w) continue;
-      // 1. Saat Alarmları
-      if (w.type === "clock" && Array.isArray(w.alarms)) {
-        for (const al of w.alarms) {
-          if (!al || !al.enabled || !al.time) continue;
-          const parts = String(al.time).split(":");
-          const hh = parseInt(parts[0], 10), mm = parseInt(parts[1], 10);
-          if (isNaN(hh) || isNaN(mm)) continue;
-          const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0, 0);
-          if (target.getTime() <= nowMs + 5000) target.setDate(target.getDate() + 1);
-          if (target.getTime() <= horizonMs) {
+      // 1. Saat Alarmları (gerçek alan: w.clockAlarms, eski yedek: w.alarms)
+      if (w.type === "clock") {
+        const alarms = (Array.isArray(w.clockAlarms) && w.clockAlarms.length)
+          ? w.clockAlarms
+          : (Array.isArray(w.alarms) ? w.alarms : []);
+        for (const al of alarms) {
+          if (!al || !al.enabled) continue;
+          let atMs = Number(al.targetAt || 0);
+          if (!atMs || isNaN(atMs) || atMs <= nowMs + 5000) {
+            if (!al.time) continue;
+            const mins = parseNotifHHMM(al.time);
+            if (mins === null) continue;
+            const hh = Math.floor(mins / 60), mm = mins % 60;
+            const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0, 0);
+            if (target.getTime() <= nowMs + 5000) target.setDate(target.getDate() + 1);
+            atMs = target.getTime();
+          }
+          if (atMs > nowMs + 5000 && atMs <= horizonMs) {
             items.push({
-              title: "Pantheon · Alarm (" + al.time + ")",
+              title: "Alarm (" + (al.time || "--:--") + ")",
               body: al.label || w.title || "Alarm zamanı",
-              atMs: target.getTime(),
+              atMs: atMs,
             });
           }
         }
       }
-      // 2. Not & Yapışkan Not Hatırlatıcıları
-      if (w.reminderAt) {
+      // 2. Not & Yapışkan Not & Takvim Hatırlatıcıları (gerçek alan: w.noteReminders + eski: w.reminderAt)
+      if (Array.isArray(w.noteReminders)) {
+        for (const rem of w.noteReminders) {
+          if (!rem || rem.enabled === false || rem.fired) continue;
+          let ts = Number(rem.targetAt || rem.targetMs || 0);
+          if ((!ts || isNaN(ts)) && rem.time) {
+            const mins = parseNotifHHMM(rem.time);
+            if (mins !== null) {
+              const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), Math.floor(mins / 60), mins % 60, 0, 0);
+              if (target.getTime() <= nowMs + 5000) target.setDate(target.getDate() + 1);
+              ts = target.getTime();
+            }
+          }
+          if (!isNaN(ts) && ts > nowMs + 5000 && ts <= horizonMs) {
+            items.push({
+              title: w.title || "Not Hatırlatması",
+              body: rem.label || "Hatırlatma zamanı geldi",
+              atMs: ts,
+            });
+          }
+        }
+      }
+      if (w.reminderAt && !w.reminderFired) {
         const ts = typeof w.reminderAt === "number" ? w.reminderAt : new Date(w.reminderAt).getTime();
         if (!isNaN(ts) && ts > nowMs + 5000 && ts <= horizonMs) {
           items.push({
-            title: "Pantheon · Hatırlatıcı",
-            body: w.title || "Not hatırlatıcısı",
+            title: w.title || "Hatırlatıcı",
+            body: "Not hatırlatıcısı",
             atMs: ts,
           });
         }
       }
-      // 3. 24 Saat Blok Geçişleri (opsiyonel: w.notifyBlockSwitch)
-      if (w.type === "timepie" && w.notifyBlockSwitch === true && Array.isArray(w.timeSlices)) {
-        const sp = String(w.timeDayStart || "08:00").split(":");
-        const dayStartMin = (parseInt(sp[0], 10) || 8) * 60 + (parseInt(sp[1], 10) || 0);
-        let cursor = 0;
-        for (const sl of w.timeSlices) {
-          const dur = Math.max(0, (Number(sl.hours) || 0) * 60);
-          if (dur <= 0) continue;
-          const totalMin = (dayStartMin + cursor) % 1440;
-          const hh = Math.floor(totalMin / 60), mm = Math.round(totalMin % 60);
+      // 3. 24 Saat Blok Geçişleri (gerçek alan: w.timeEntries, eski test uyumu: w.timeSlices)
+      if (w.type === "timepie" && w.notifyBlockSwitch === true) {
+        const blocks = resolveTimePieSlicesForNotif(w);
+        for (const blk of blocks) {
+          const hh = Math.floor(blk.startMin / 60), mm = blk.startMin % 60;
           const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0, 0);
           if (target.getTime() <= nowMs + 5000) target.setDate(target.getDate() + 1);
           if (target.getTime() <= horizonMs) {
             items.push({
-              title: "Pantheon · Yeni Zaman Bloğu",
-              body: (sl.label || "Blok") + " başladı",
+              title: "Yeni Zaman Bloğu",
+              body: blk.label + " başladı",
               atMs: target.getTime(),
             });
           }
-          cursor += dur;
         }
       }
     }
 
-    // 4. Akşam 21:00 Alışkanlık Özeti (opsiyonel: w.notifyEvening)
+    // 4. Takvim öğesi içi doğrudan hatırlatıcılar (w.noteReminders dışında kalan varsa)
+    try {
+      const calW = typeof getPrimaryCalendarWidget === "function" ? getPrimaryCalendarWidget() : null;
+      if (calW && typeof getCalDayItems === "function") {
+        const existingCalIds = new Set(
+          (Array.isArray(calW.noteReminders) ? calW.noteReminders : [])
+            .filter((r) => r && r.calItemId)
+            .map((r) => String(r.calItemId))
+        );
+        for (let offset = 0; offset <= 1; offset++) {
+          const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
+          const dKey = d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate();
+          const dayItems = getCalDayItems(calW, dKey);
+          for (const it of dayItems) {
+            if (!it || !it.rem || it.rem.enabled === false || it.rem.fired) continue;
+            if (it.id && existingCalIds.has(String(it.id))) continue;
+            let ts = Number(it.rem.targetAt || it.rem.targetMs || 0);
+            if ((!ts || isNaN(ts)) && it.rem.time) {
+              const mins = parseNotifHHMM(it.rem.time);
+              if (mins !== null) {
+                ts = new Date(d.getFullYear(), d.getMonth(), d.getDate(), Math.floor(mins / 60), mins % 60, 0, 0).getTime();
+              }
+            }
+            if (!isNaN(ts) && ts > nowMs + 5000 && ts <= horizonMs) {
+              items.push({
+                title: "Takvim Hatırlatması",
+                body: it.text || it.rem.label || "Etkinlik zamanı",
+                atMs: ts,
+              });
+            }
+          }
+        }
+      }
+    } catch (_) {}
+
+    // 5. Akşam 21:00 Alışkanlık Özeti (opsiyonel: w.notifyEvening)
     const pendingHabits = state.widgets.filter(
       (w) => w && w.type === "habit" && w.notifyEvening === true && !(w.habitDone && w.habitDone[todayKey])
     );
@@ -372,7 +478,7 @@
       const target21 = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 21, 0, 0, 0);
       if (target21.getTime() > nowMs + 5000) {
         items.push({
-          title: "Pantheon · Alışkanlık Hatırlatması",
+          title: "Alışkanlık Hatırlatması",
           body: "Bugün " + pendingHabits.length + " alışkanlık kaldı: " + pendingHabits.map((h) => h.title || "Alışkanlık").slice(0, 3).join(", "),
           atMs: target21.getTime(),
         });
@@ -427,22 +533,16 @@
 
     // 24 Saat blok başlangıç kontrolü (tam başlangıç dakikasında 1 kez)
     for (const w of state.widgets) {
-      if (!w || w.type !== "timepie" || w.notifyBlockSwitch !== true || !Array.isArray(w.timeSlices)) continue;
-      const sp = String(w.timeDayStart || "08:00").split(":");
-      const dayStartMin = (parseInt(sp[0], 10) || 8) * 60 + (parseInt(sp[1], 10) || 0);
-      let cursor = 0;
-      for (const sl of w.timeSlices) {
-        const dur = Math.max(0, (Number(sl.hours) || 0) * 60);
-        if (dur <= 0) continue;
-        const startMin = Math.round((dayStartMin + cursor) % 1440);
-        if (startMin === nowMin) {
-          const fk = "tp:" + todayKey + ":" + w.id + ":" + startMin;
+      if (!w || w.type !== "timepie" || w.notifyBlockSwitch !== true) continue;
+      const blocks = resolveTimePieSlicesForNotif(w);
+      for (const blk of blocks) {
+        if (blk.startMin === nowMin) {
+          const fk = "tp:" + todayKey + ":" + w.id + ":" + blk.startMin;
           if (!lastNotifFiredMap[fk]) {
             lastNotifFiredMap[fk] = true;
-            sendNativeNotification("Pantheon · Yeni Zaman Bloğu", (sl.label || "Blok") + " başladı");
+            sendNativeNotification("Yeni Zaman Bloğu", blk.label + " başladı");
           }
         }
-        cursor += dur;
       }
     }
 
@@ -455,7 +555,7 @@
       if (pending.length > 0 && !lastNotifFiredMap[fk]) {
         lastNotifFiredMap[fk] = true;
         sendNativeNotification(
-          "Pantheon · Alışkanlık Hatırlatması",
+          "Alışkanlık Hatırlatması",
           "Bugün " + pending.length + " alışkanlık kaldı: " + pending.map((h) => h.title || "Alışkanlık").slice(0, 3).join(", ")
         );
       }
@@ -509,21 +609,32 @@
         if (document.body.classList.contains("invisible-mode")) return;
 
         // 1. Komut paleti (Ctrl+K) açıksa kapat
-        const cmdOpen = document.querySelector("#cmd-palette-modal.open, #cmd-palette.open");
-        if (cmdOpen && typeof closeCommandPalette === "function") {
-          closeCommandPalette();
+        const cmdOpen = document.querySelector(".nh-cmd-palette-backdrop");
+        if (cmdOpen) {
+          if (typeof closeCommandPalette === "function") closeCommandPalette();
+          else cmdOpen.remove();
           return;
         }
 
-        // 2. Özel dialog / ayarlar modalı / açık popover varsa kapat
-        const dialogCancel = document.querySelector(".nh-modal-overlay .nh-btn:not(.primary), .nh-modal-overlay .nh-modal-close");
+        // 2. Özel dialog / ayarlar modalı / takvim ekstra paneli / alarm / açık popover varsa kapat
+        const dialogCancel = document.querySelector(".nh-modal-backdrop .nh-cancel");
         if (dialogCancel) { dialogCancel.click(); return; }
-        const setClose = document.querySelector(".global-settings-panel .gsp-close, .global-settings-panel .close-btn");
+        const dialogBack = document.querySelector(".nh-modal-backdrop");
+        if (dialogBack) { dialogBack.remove(); return; }
+        const setClose = document.querySelector(".global-settings-panel .settings-close");
         if (setClose) { setClose.click(); return; }
-        const openPop = document.querySelector(".popover.open, .day-detail-popover");
+        const extraPanel = document.querySelector(".cfp-extra-panel.open");
+        if (extraPanel) {
+          if (typeof closeExtraPanel === "function") closeExtraPanel();
+          else extraPanel.classList.remove("open");
+          return;
+        }
+        const alarmPop = document.getElementById("cal-item-alarm-pop");
+        if (alarmPop) { alarmPop.remove(); return; }
+        const openPop = document.querySelector(".popover, .ctx-menu, .slash-menu, .slash-cmd-menu, .block-action-menu, .nh-select-menu");
         if (openPop) {
           if (typeof closeAnyPopover === "function") closeAnyPopover();
-          else openPop.remove();
+          document.querySelectorAll(".ctx-menu, .slash-menu, .slash-cmd-menu, .block-action-menu").forEach((m) => m.remove());
           return;
         }
 
@@ -538,11 +649,15 @@
         }
 
         // 4. Mobil Ana Ekran'da açık kart varsa kapat
-        const expW = document.querySelector('#canvas-inner .widget.mob-expanded');
-        if (expW && document.body.dataset.mobTab === "home") {
-          const tb = expW.querySelector(".widget-titlebar");
-          if (tb) tb.click();
-          return;
+        if (document.body.dataset.mobTab === "home" && window.NHMobile && typeof window.NHMobile.collapseTop === "function") {
+          if (window.NHMobile.collapseTop()) return;
+        } else {
+          const expW = document.querySelector('#canvas-inner .widget.mob-expanded');
+          if (expW && document.body.dataset.mobTab === "home") {
+            const tb = expW.querySelector(".widget-titlebar");
+            if (tb) tb.click();
+            return;
+          }
         }
 
         // 5. Ana Ekran veya Takvim sekmesindeyse Bugün sekmesine dön

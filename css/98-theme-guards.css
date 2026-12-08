@@ -232,3 +232,14 @@ textarea.cfp-extra-textarea {
   background: #0f172a !important;
   color: #ffffff !important;
 }
+
+/* Sürükleme bırakma anında (translate3d -> left/top aktarımı) transform geçişinin 2x zıplama yapmasını önle */
+#canvas-inner .widget.drag-committing,
+#canvas-inner .widget.dragging-peer {
+  transition: none !important;
+  animation: none !important;
+  will-change: transform;
+}
+#canvas-inner .widget.dropped {
+  transition-property: border-color, box-shadow !important;
+}

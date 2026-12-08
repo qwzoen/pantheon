@@ -597,6 +597,9 @@
     if (!svg) return;
 
     if (!Array.isArray(state.connections)) state.connections = [];
+    if (!livePreview && state.connections.length === 0) {
+      if (!svg.firstChild && !document.querySelector("#canvas-inner .widget.has-connection")) return;
+    }
 
     const activeWs = state.activeWorkspaceId || "home";
 

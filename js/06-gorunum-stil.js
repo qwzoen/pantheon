@@ -525,6 +525,7 @@
     applyBorderBrightness();
     applyFont();
     applyCustomDesignTokens();
+    applyActiveSkinCss(null);
     if (window.NHLiquidGlass && window.NHLiquidGlass.setBlur) {
       window.NHLiquidGlass.setBlur(state.liquidGlassBlur);
     }
@@ -532,6 +533,7 @@
       window.NHLiquidGlass.syncAll();
     }
     if (typeof applyLockAppearance === "function") applyLockAppearance();
+    if (typeof renderPageSwitcher === "function") renderPageSwitcher();
     mirrorLookToLocal();
   }
 
@@ -571,6 +573,7 @@
       fontPreset: state.fontPreset || "mono",
       structural: document.documentElement.dataset.stylePack || null,
       linearTone: document.documentElement.dataset.linearTone || null,
+      skinTone: document.documentElement.dataset.skinTone || null,
     };
   }
 
@@ -579,8 +582,12 @@
     try {
       localStorage.setItem("nothub-look", JSON.stringify({
         pack: document.documentElement.dataset.stylePack || "",
+        linearTone: document.documentElement.dataset.linearTone || "",
         layout: document.documentElement.dataset.layoutMode || "freeform",
         lgBlur: state.liquidGlassBlur != null ? state.liquidGlassBlur : 1,
+        accent: state.accent || "",
+        accent2: state.accentSecondary || "",
+        bgApp: (state.appBackground && state.appBackground.color) || "",
       }));
     } catch (e) { /* yoksay */ }
   }
@@ -652,14 +659,20 @@
       const raw = localStorage.getItem("nothub-look");
       if (!raw) return;
       const look = JSON.parse(raw);
-      if (look.pack) document.documentElement.dataset.stylePack = look.pack;
-      if (look.layout) document.documentElement.dataset.layoutMode = look.layout;
+      const root = document.documentElement;
+      if (look.pack) root.dataset.stylePack = look.pack;
+      if (look.linearTone) root.dataset.linearTone = look.linearTone;
+      else root.removeAttribute("data-linear-tone");
+      if (look.layout) root.dataset.layoutMode = look.layout;
+      if (look.accent) root.style.setProperty("--accent", look.accent);
+      if (look.accent2) root.style.setProperty("--accent-2", look.accent2);
+      if (look.bgApp) root.style.setProperty("--bg-app", look.bgApp);
       if (look.lgBlur != null && window.NHLiquidGlass && window.NHLiquidGlass.setBlur) {
         window.NHLiquidGlass.setBlur(look.lgBlur);
       }
     } catch (e) { /* yoksay */ }
   }
-  function applyStylePackDesign(design) {
+  function applyStylePackDesign(design, packObj) {
     if (!design) return;
     state.customColors = JSON.parse(JSON.stringify(design.customColors || {}));
     state.customDesignTokens = JSON.parse(JSON.stringify(design.customDesignTokens || {}));
@@ -683,9 +696,12 @@
     applyBorderBrightness();
     applyFont();
     applyCustomDesignTokens();
+    const resolvedPack = packObj || (design.customCss || design.skinTokens || design.skinTone ? { id: state.activeStylePack || "custom-skin", customCss: design.customCss || "", skinTone: design.skinTone || null, design } : null);
+    applyActiveSkinCss(resolvedPack);
     if (window.NHLiquidGlass && window.NHLiquidGlass.setBlur) {
       window.NHLiquidGlass.setBlur(state.liquidGlassBlur != null ? state.liquidGlassBlur : 1);
     }
+    if (typeof renderPageSwitcher === "function") renderPageSwitcher();
     mirrorLookToLocal();
   }
 
@@ -697,7 +713,7 @@
       state.customDesignTokens = {};
       syncActiveStylePackConfig({ resetTypography: true, resetGlow: true });
     } else {
-      applyStylePackDesign(pack.design);
+      applyStylePackDesign(pack.design, pack);
     }
     scheduleSave();
     return true;
@@ -831,6 +847,357 @@
   }
 
   /* ================= Merkezi Tema & Token API (NHTheme — Faz 2 Stil Oluşturucu Temeli) ================= */
+  var SKIN_STYLE_EL_ID = "nh-active-skin-css";
+  var SKIN_SCHEMA_V1 = "pantheon-skin-v1";
+
+  function sanitizeSkinCss(rawCss) {
+    if (typeof rawCss !== "string") return "";
+    let css = rawCss.slice(0, 150000);
+    css = css.replace(/<\s*\/?\s*(?:style|script|iframe|object|embed|link|meta)\b[^>]*>/gi, "");
+    css = css.replace(/<\s*\/?\s*(?:style|script)\b/gi, "");
+    css = css.replace(/<\/?[a-z][^>]*>/gi, "");
+    css = css.replace(/<!--|-->/g, "");
+    css = css.replace(/@(?:import|charset|namespace)\b[^;\n]*(?:;|\n|$)/gi, "/* blocked-at-rule */\n");
+    css = css.replace(/expression\s*\([^)]*\)/gi, "none");
+    css = css.replace(/(?:-moz-binding|behavior)\s*:[^;]*(?:;|$)/gi, "");
+    css = css.replace(/(?:javascript|vbscript)\s*:/gi, "blocked:");
+    css = css.replace(/url\(\s*(['"]?)(.*?)\1\s*\)/gi, (full, _q, inner) => {
+      const val = (inner || "").trim();
+      if (!val) return "none";
+      if (val.startsWith("#")) return full;
+      if (/^data:image\/(?:png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(val)) return full;
+      return "none";
+    });
+    return css.trim();
+  }
+
+  function sanitizeSkinTokenValue(val) {
+    if (typeof val !== "string" && typeof val !== "number") return "";
+    const str = String(val).trim().slice(0, 500);
+    if (!str || /[{}<>]|;|\b(?:expression|javascript|vbscript)\b/i.test(str)) return "";
+    if (/url\(/i.test(str)) {
+      const clean = sanitizeSkinCss("x{a:" + str + "}").replace(/^x\{a:|\}$/g, "").trim();
+      return clean;
+    }
+    return str;
+  }
+
+  function buildSkinTokensCss(skinId, tokens) {
+    if (!tokens || typeof tokens !== "object") return "";
+    const decls = [];
+    for (const key of Object.keys(tokens)) {
+      if (!/^--[a-zA-Z0-9_-]{1,64}$/.test(key)) continue;
+      const val = sanitizeSkinTokenValue(tokens[key]);
+      if (val) decls.push("  " + key + ": " + val + ";");
+    }
+    if (!decls.length) return "";
+    const safeId = String(skinId || "custom").replace(/[^a-zA-Z0-9_-]/g, "");
+    return ':root[data-skin-id="' + safeId + '"] {\n' + decls.join("\n") + "\n}\n";
+  }
+
+  function applyActiveSkinCss(pack) {
+    const root = document.documentElement;
+    const existing = document.getElementById(SKIN_STYLE_EL_ID);
+    if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
+    const design = pack && pack.design ? pack.design : null;
+    const rawCss = (pack && typeof pack.customCss === "string" ? pack.customCss : "")
+      || (design && typeof design.customCss === "string" ? design.customCss : "");
+    const skinTokens = (design && design.skinTokens) || (pack && pack.tokens) || null;
+    const tone = (design && design.skinTone) || (pack && pack.skinTone) || null;
+    if (pack && !pack.builtin && pack.id) {
+      root.dataset.skinId = pack.id;
+    } else {
+      delete root.dataset.skinId;
+    }
+    if (tone === "light" || tone === "dark") {
+      root.dataset.skinTone = tone;
+    } else {
+      delete root.dataset.skinTone;
+    }
+    const tokenCss = buildSkinTokensCss((pack && pack.id) || "custom", skinTokens);
+    const cleanCss = sanitizeSkinCss(rawCss);
+    const combined = (tokenCss + (cleanCss ? "\n" + cleanCss : "")).trim();
+    if (!combined) return "";
+    const styleEl = document.createElement("style");
+    styleEl.id = SKIN_STYLE_EL_ID;
+    styleEl.textContent = combined;
+    const head = document.head || document.documentElement;
+    const guardLink = head.querySelector('link[href*="98-theme-guards.css"]');
+    if (guardLink) head.insertBefore(styleEl, guardLink);
+    else head.appendChild(styleEl);
+    return combined;
+  }
+
+  function extractCssMetaHeaders(cssText) {
+    const meta = {};
+    const head = String(cssText || "").slice(0, 4096);
+    const re = /@([a-zA-Z0-9_-]+)\s*:\s*([^\n\r*]+)/g;
+    let m;
+    while ((m = re.exec(head)) !== null) {
+      const k = m[1].toLowerCase().trim();
+      const v = m[2].replace(/\*\/\s*$/, "").trim();
+      if (v) meta[k] = v;
+    }
+    if (!meta.accent) {
+      const am = head.match(/--accent\s*:\s*([^;}\n]+)/i);
+      if (am) meta.accent = am[1].trim();
+    }
+    if (!meta.bg) {
+      const bm = head.match(/--bg-app\s*:\s*([^;}\n]+)/i);
+      if (bm) meta.bg = bm[1].trim();
+    }
+    return meta;
+  }
+
+  function parseSkinPackInput(rawText, fileName) {
+    const text = String(rawText || "").trim();
+    if (!text) throw new Error("Skin içeriği boş.");
+    const fileStem = fileName
+      ? String(fileName).replace(/\.(?:pantheon-skin\.json|json|css)$/i, "").trim()
+      : "";
+
+    const baseToStructural = (base, structural) => {
+      if (typeof structural === "string") return structural === "none" ? "" : structural;
+      if (base === "cyberpunk") return "cyberpunk";
+      if (base === "apple") return "apple-classic";
+      if (base === "none") return "";
+      return "linear-minimal";
+    };
+
+    if (text.startsWith("{")) {
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch (err) {
+        throw new Error("Geçersiz JSON sözdizimi: " + (err && err.message ? err.message : "parse hatası"));
+      }
+      if (!data || typeof data !== "object" || Array.isArray(data)) {
+        throw new Error("Skin JSON bir nesne olmalıdır.");
+      }
+      const hasSkinKeys = !!(
+        data.schema === SKIN_SCHEMA_V1 ||
+        data.tokens ||
+        data.customCss ||
+        data.css ||
+        data.design ||
+        data.customColors
+      );
+      if (!hasSkinKeys) {
+        throw new Error("Tanınan bir Pantheon skin JSON alanı bulunamadı (tokens / customCss / design eksik).");
+      }
+      const designSrc = (data.design && typeof data.design === "object") ? data.design : {};
+      const rawTokens = data.tokens || designSrc.skinTokens || {};
+      const skinTokens = {};
+      for (const k of Object.keys(rawTokens)) {
+        if (/^--[a-zA-Z0-9_-]{1,64}$/.test(k)) {
+          const sv = sanitizeSkinTokenValue(rawTokens[k]);
+          if (sv) skinTokens[k] = sv;
+        }
+      }
+      const base = ["linear", "cyberpunk", "apple", "none"].includes(data.base)
+        ? data.base
+        : (designSrc.base || "linear");
+      const tone = (data.tone === "light" || designSrc.skinTone === "light") ? "light" : "dark";
+      const label = String(data.name || data.label || fileStem || "Özel Skin").trim().slice(0, 40) || "Özel Skin";
+      const rawExplicitId = data.id ? String(data.id).trim() : "";
+      const rawCss = String(data.customCss || data.css || designSrc.customCss || "");
+      const cleanCss = sanitizeSkinCss(rawCss);
+      const glowObj = data.glow && typeof data.glow === "object"
+        ? {
+            color: data.glow.color || designSrc.glow && designSrc.glow.color || skinTokens["--accent"] || "#B026FF",
+            opacity: typeof data.glow.opacity === "number" ? data.glow.opacity : 0.25,
+          }
+        : (designSrc.glow ? JSON.parse(JSON.stringify(designSrc.glow)) : { color: skinTokens["--accent"] || "#B026FF", opacity: 0.25 });
+      const glowEnabled = data.glow && typeof data.glow.enabled === "boolean"
+        ? data.glow.enabled
+        : (designSrc.glowLayerEnabled !== undefined ? !!designSrc.glowLayerEnabled : glowObj.opacity > 0);
+      const accent = data.accent || designSrc.accent || skinTokens["--accent"] || null;
+      const accentSecondary = data.accentSecondary || designSrc.accentSecondary || skinTokens["--accent-2"] || null;
+      const swatch = data.swatch || accent || skinTokens["--bg-app"] || "#3B82F6";
+
+      return {
+        label,
+        explicitId: rawExplicitId,
+        swatch,
+        customCss: cleanCss,
+        skinTone: tone,
+        meta: {
+          schema: data.schema || SKIN_SCHEMA_V1,
+          author: String(data.author || "").slice(0, 60),
+          version: String(data.version || "1.0.0").slice(0, 24),
+          description: String(data.description || "").slice(0, 240),
+          base,
+          importedAt: Date.now(),
+        },
+        design: {
+          customColors: JSON.parse(JSON.stringify(data.customColors || designSrc.customColors || {})),
+          customDesignTokens: JSON.parse(JSON.stringify(data.customDesignTokens || designSrc.customDesignTokens || {})),
+          skinTokens,
+          customCss: cleanCss,
+          skinTone: tone,
+          glow: glowObj,
+          glowLayerEnabled: glowEnabled,
+          borderBrightness: data.borderBrightness != null ? data.borderBrightness : (designSrc.borderBrightness != null ? designSrc.borderBrightness : 0.7),
+          accent,
+          accentSecondary,
+          appBgColor: data.appBgColor || designSrc.appBgColor || null,
+          liquidGlassBlur: data.liquidGlassBlur != null ? data.liquidGlassBlur : (designSrc.liquidGlassBlur != null ? designSrc.liquidGlassBlur : 1),
+          fontPreset: data.fontPreset || designSrc.fontPreset || "mono",
+          structural: baseToStructural(base, data.structural !== undefined ? data.structural : designSrc.structural),
+          linearTone: data.linearTone || designSrc.linearTone || null,
+        },
+      };
+    }
+
+    if (!/[{}]/.test(text)) {
+      throw new Error("Geçerli bir Pantheon Skin JSON veya CSS kodu algılanamadı.");
+    }
+    const meta = extractCssMetaHeaders(text);
+    const label = String(meta.name || fileStem || "CSS Skin").trim().slice(0, 40) || "CSS Skin";
+    const base = ["linear", "cyberpunk", "apple", "none"].includes(meta.base) ? meta.base : "linear";
+    const tone = meta.tone === "light" ? "light" : "dark";
+    const cleanCss = sanitizeSkinCss(text);
+    if (!cleanCss) throw new Error("CSS içeriği güvenlik filtresinden sonra boş kaldı.");
+    const accent = meta.accent || null;
+    const accentSecondary = meta.accent2 || null;
+    const swatch = accent || meta.bg || "#3B82F6";
+
+    return {
+      label,
+      explicitId: meta.id || "",
+      swatch,
+      customCss: cleanCss,
+      skinTone: tone,
+      meta: {
+        schema: SKIN_SCHEMA_V1,
+        author: String(meta.author || "").slice(0, 60),
+        version: String(meta.version || "1.0.0").slice(0, 24),
+        description: String(meta.description || "").slice(0, 240),
+        base,
+        importedAt: Date.now(),
+      },
+      design: {
+        customColors: {},
+        customDesignTokens: {},
+        skinTokens: {},
+        customCss: cleanCss,
+        skinTone: tone,
+        glow: { color: accent || "#B026FF", opacity: meta.glow === "off" ? 0 : 0.2 },
+        glowLayerEnabled: meta.glow !== "off",
+        borderBrightness: meta.borderbrightness != null && !isNaN(Number(meta.borderbrightness)) ? Number(meta.borderbrightness) : 0.7,
+        accent,
+        accentSecondary,
+        appBgColor: null,
+        liquidGlassBlur: meta.blur != null && !isNaN(Number(meta.blur)) ? Number(meta.blur) : 1,
+        fontPreset: meta.font || "mono",
+        structural: baseToStructural(base, meta.structural),
+        linearTone: null,
+      },
+    };
+  }
+
+  function resolveUniqueSkinId(explicitId, label) {
+    const normalizeRaw = (s) => String(s || "")
+      .toLowerCase()
+      .replace(/ğ/g, "g").replace(/ü/g, "u").replace(/ş/g, "s").replace(/ı/g, "i").replace(/ö/g, "o").replace(/ç/g, "c")
+      .replace(/[^a-z0-9-_]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+    const cand = normalizeRaw(explicitId);
+    if (cand && !RESERVED_STYLE_PACK_IDS.has(cand)) {
+      const existing = (state.customStylePacks || []).find((p) => p && p.id === cand);
+      if (!existing || existing.kind === "skin") return { id: cand, replaceExisting: !!existing };
+    }
+    return { id: slugifyStylePackName(label || cand || "skin"), replaceExisting: false };
+  }
+
+  function importSkinPack(rawText, fileName) {
+    normalizeStylePackState();
+    const parsed = parseSkinPackInput(rawText, fileName);
+    const idInfo = resolveUniqueSkinId(parsed.explicitId, parsed.label);
+    const pack = {
+      id: idInfo.id,
+      label: parsed.label,
+      builtin: false,
+      kind: "skin",
+      swatch: parsed.swatch,
+      customCss: parsed.customCss,
+      skinTone: parsed.skinTone,
+      meta: parsed.meta,
+      design: parsed.design,
+    };
+    if (!Array.isArray(state.customStylePacks)) state.customStylePacks = [];
+    if (idInfo.replaceExisting) {
+      const idx = state.customStylePacks.findIndex((p) => p && p.id === pack.id);
+      if (idx >= 0) state.customStylePacks[idx] = pack;
+      else state.customStylePacks.push(pack);
+    } else {
+      state.customStylePacks.push(pack);
+    }
+    applyStylePack(pack.id);
+    return pack;
+  }
+
+  function exportSkinPack(packId) {
+    normalizeStylePackState();
+    const targetId = packId || state.activeStylePack || "linear";
+    const pack = getStylePackById(targetId);
+    const snapshot = captureCurrentDesignSnapshot();
+    const isActiveTarget = targetId === state.activeStylePack;
+    const design = (!pack || pack.builtin || isActiveTarget)
+      ? snapshot
+      : JSON.parse(JSON.stringify(pack.design || snapshot));
+    const rootStyle = getComputedStyle(document.documentElement);
+    const coreTokenKeys = [
+      "--bg-app", "--bg-app-2", "--bg-widget", "--bg-titlebar-solid", "--popover-bg",
+      "--border-subtle", "--border-widget", "--text-primary", "--text-secondary",
+      "--accent", "--accent-2", "--accent-ink", "--danger", "--success",
+      "--shadow", "--shadow-lift", "--glow-color", "--glow-opacity",
+      "--nh-radius-sm", "--nh-radius-md", "--nh-radius-lg", "--nh-radius-xl",
+      "--nh-border-width", "--nh-blur-surface"
+    ];
+    const tokens = Object.assign({}, (pack && pack.design && pack.design.skinTokens) || {});
+    if (isActiveTarget || !Object.keys(tokens).length) {
+      for (const tk of coreTokenKeys) {
+        const val = rootStyle.getPropertyValue(tk).trim();
+        if (val && !tokens[tk]) tokens[tk] = val;
+      }
+    }
+    const structural = (pack && pack.design && pack.design.structural) || design.structural || "linear-minimal";
+    const base = structural === "cyberpunk"
+      ? "cyberpunk"
+      : (structural && structural.indexOf("apple") === 0 ? "apple" : (structural ? "linear" : "none"));
+    const isLightTone = (pack && pack.skinTone === "light")
+      || (design && (design.skinTone === "light" || design.linearTone === "arctic"));
+    const rawCss = (pack && (pack.customCss || (pack.design && pack.design.customCss))) || "";
+    return {
+      schema: SKIN_SCHEMA_V1,
+      id: pack ? pack.id : targetId,
+      name: pack ? pack.label : "Pantheon Skin",
+      author: (pack && pack.meta && pack.meta.author) || "Pantheon User",
+      version: (pack && pack.meta && pack.meta.version) || "1.0.0",
+      description: (pack && pack.meta && pack.meta.description) || "",
+      base,
+      tone: isLightTone ? "light" : "dark",
+      structural,
+      linearTone: (design && design.linearTone) || null,
+      fontPreset: (design && design.fontPreset) || state.fontPreset || "mono",
+      accent: (design && design.accent) || tokens["--accent"] || null,
+      accentSecondary: (design && design.accentSecondary) || tokens["--accent-2"] || null,
+      swatch: (pack && pack.swatch) || (design && design.accent) || tokens["--accent"] || "#3B82F6",
+      glow: {
+        color: (design && design.glow && design.glow.color) || "#B026FF",
+        opacity: (design && design.glow && typeof design.glow.opacity === "number") ? design.glow.opacity : 0.25,
+        enabled: design ? design.glowLayerEnabled !== false : true,
+      },
+      borderBrightness: design && design.borderBrightness != null ? design.borderBrightness : 0.7,
+      liquidGlassBlur: design && design.liquidGlassBlur != null ? design.liquidGlassBlur : 1,
+      customColors: (design && design.customColors) || {},
+      customDesignTokens: (design && design.customDesignTokens) || {},
+      tokens,
+      customCss: rawCss,
+    };
+  }
+
   window.NHTheme = {
     STUDIO_CONTROLS: STUDIO_CONTROLS,
     TOKEN_SCHEMA: [
@@ -871,6 +1238,21 @@
       applyCustomColors();
       applyAppBackground();
       applyCustomDesignTokens();
+    },
+    importSkin(rawText, fileName) {
+      return importSkinPack(rawText, fileName);
+    },
+    exportSkin(packId) {
+      return exportSkinPack(packId);
+    },
+    parseSkinPack(rawText, fileName) {
+      return parseSkinPackInput(rawText, fileName);
+    },
+    sanitizeSkinCss(rawCss) {
+      return sanitizeSkinCss(rawCss);
+    },
+    applyActiveSkinCss(pack) {
+      return applyActiveSkinCss(pack);
     },
     resetTokens() {
       this.TOKEN_SCHEMA.forEach((t) => document.documentElement.style.removeProperty(t.key));

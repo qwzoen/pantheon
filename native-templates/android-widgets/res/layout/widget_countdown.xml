@@ -5,38 +5,49 @@
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:gravity="center_vertical"
-    android:padding="12dp"
+    android:padding="14dp"
     android:background="@drawable/widget_card_bg">
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="GERİ SAYIM"
+        android:textSize="9.5sp"
+        android:textStyle="bold"
+        android:letterSpacing="0.06"
+        android:textColor="#88F8FAFC" />
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:gravity="bottom">
+        android:gravity="bottom"
+        android:layout_marginTop="3dp">
         <TextView
             android:id="@+id/w_cd_num"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="14"
-            android:textSize="26sp"
+            android:textSize="28sp"
             android:textStyle="bold"
-            android:textColor="#6366F1" />
+            android:textColor="#38BDF8" />
         <TextView
             android:id="@+id/w_cd_unit"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="6dp"
+            android:layout_marginBottom="4dp"
             android:text="GÜN KALDI"
             android:textSize="10sp"
             android:textStyle="bold"
+            android:letterSpacing="0.04"
             android:textColor="#99F8FAFC" />
     </LinearLayout>
     <TextView
         android:id="@+id/w_cd_title"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
+        android:layout_marginTop="3dp"
         android:text="Geri Sayım"
-        android:textSize="12sp"
+        android:textSize="12.5sp"
         android:textStyle="bold"
         android:textColor="#F8FAFC"
         android:maxLines="1"

@@ -213,7 +213,16 @@
     }
 
     const toast = document.createElement("div");
-    toast.className = "nh-toast-item";
+    const msgStr = String(message);
+    let toneCls = "nh-toast-info";
+    if (/(?:hata|başarısız|yanlış|silinemedi|reddedildi|geçersiz|bulunamadı|kilitli|engellendi)/i.test(msgStr)) {
+      toneCls = "nh-toast-error";
+    } else if (/(?:uyarı|dikkat|eksik|boş|doldu|zaten|kapalı|kota|zaman aşımı)/i.test(msgStr)) {
+      toneCls = "nh-toast-warn";
+    } else if (/(?:kaydedildi|oluşturuldu|eklendi|kopyalandı|tamamlandı|yedek|yüklendi|güncellendi|açıldı|temizlendi|ertelendi|varsayılan|kuruldu|silindi)/i.test(msgStr)) {
+      toneCls = "nh-toast-success";
+    }
+    toast.className = "nh-toast-item " + toneCls;
     toast.textContent = message;
     toast.title = "Kapatmak için tıkla";
     toast.style.cursor = "pointer";

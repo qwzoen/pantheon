@@ -108,6 +108,15 @@
   box-shadow:
     0 32px 68px -14px rgba(0, 0, 0, 0.60),
     0 6px 16px rgba(0, 0, 0, 0.30) !important;
+  will-change: transform;
+  transition: box-shadow 0.14s ease !important;
+}
+
+/* Sürükleme veya boyutlandırma anında ağır SVG kırılma filtresini geçici olarak
+   hızlı blur'e düşür — bırakıldığı anda tam Snell optik mercek geri yüklenir (165Hz) */
+:root[data-style-pack="apple-glass"] .widget:is(.dragging, .is-resizing) > .widget-bg-layer {
+  -webkit-backdrop-filter: blur(max(var(--lg-blur-card, 1px), 6px)) saturate(185%) brightness(1.07) !important;
+  backdrop-filter: blur(max(var(--lg-blur-card, 1px), 6px)) saturate(185%) brightness(1.07) !important;
 }
 
 /* Tüm en-boy oranlarında kusursuz simetrik 1px diagonal cam kenarı (kaydırılabilir popover/page-switcher için üstte sabit inset rim kullanılır) */
@@ -238,4 +247,43 @@
 :root[data-style-pack="apple-glass"] .widget[data-type="spotify"][data-sp-theme="poster"]::before,
 :root[data-style-pack="apple-glass"] .widget[data-type="spotify"][data-sp-theme="poster"]::after {
   opacity: 0.25;
+}
+
+/* 6. Bildirim, Alarm ve Yedek Hatırlatıcısı — Apple Liquid Glass Uyumu */
+:root[data-style-pack="apple-glass"] .nh-toast-item,
+:root[data-style-pack="apple-glass"] .backup-reminder {
+  background: rgba(24, 28, 42, 0.56) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(185%) !important;
+  backdrop-filter: blur(24px) saturate(185%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  border-radius: 15px;
+  box-shadow:
+    inset 0 0.75px 0 rgba(255, 255, 255, 0.38),
+    0 14px 36px rgba(0, 0, 0, 0.36) !important;
+}
+
+:root[data-style-pack="apple-glass"] .alarm-active-banner,
+:root[data-style-pack="apple-glass"] .missed-reminders-panel {
+  background: rgba(22, 26, 40, 0.62) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(190%) !important;
+  backdrop-filter: blur(28px) saturate(190%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.26) !important;
+  border-radius: 20px;
+  box-shadow:
+    inset 0 0.75px 0 rgba(255, 255, 255, 0.42),
+    0 24px 54px rgba(0, 0, 0, 0.46) !important;
+}
+
+:root[data-style-pack="apple-glass"] .alarm-active-banner .aab-snooze-btn,
+:root[data-style-pack="apple-glass"] .missed-reminders-panel .mrp-btn,
+:root[data-style-pack="apple-glass"] .missed-reminders-panel .mrp-clear-all {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+:root[data-style-pack="apple-glass"] .alarm-active-banner .aab-snooze-btn:hover,
+:root[data-style-pack="apple-glass"] .missed-reminders-panel .mrp-btn:hover,
+:root[data-style-pack="apple-glass"] .missed-reminders-panel .mrp-clear-all:hover {
+  background: rgba(255, 255, 255, 0.17);
+  border-color: rgba(255, 255, 255, 0.34);
 }

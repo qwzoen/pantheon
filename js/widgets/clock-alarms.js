@@ -221,8 +221,8 @@
       }
       if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
       if (typeof document !== "undefined" && !document.hidden) return;
-      const icon = (state && state.appIcon) || "assets/logo-900.png";
-      new Notification(title || "Pantheon", { body: body || "", icon: icon });
+      const customIcon = (typeof state !== "undefined" && state && state.appIcon) ? state.appIcon : "";
+      new Notification(title || "Pantheon", customIcon ? { body: body || "", icon: customIcon } : { body: body || "" });
     } catch (_) {}
   }
 
@@ -260,7 +260,7 @@
       buildSnoozeRowHtml();
     ["pointerdown", "mousedown", "click"].forEach((ev) => banner.addEventListener(ev, (e) => e.stopPropagation()));
     document.body.appendChild(banner);
-    sendNativeReminderNotification("Pantheon · Alarm (" + timeText + ")", titleText);
+    sendNativeReminderNotification("Alarm (" + (timeText || "--:--") + ")", titleText);
 
     banner.querySelector(".aab-dismiss-btn").addEventListener("click", (e) => {
       e.stopPropagation();

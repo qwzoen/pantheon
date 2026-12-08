@@ -38,9 +38,29 @@
       if (done) return;
       done = true;
       screen.classList.add("boot-hide");
-      setTimeout(() => screen.remove(), 350);
+      setTimeout(() => screen.remove(), 300);
     }
     screen.addEventListener("click", finish, { once: true });
+    const pack = document.documentElement.getAttribute("data-style-pack") || "";
+    const isCyberBoot = pack === "cyber-hud" || pack === "neon-terminal";
+    if (!isCyberBoot) {
+      setTimeout(finish, 460);
+      return;
+    }
+    // Cyberpunk / Terminal: "pantheon" yazısı harf harf yazılırken altta kernel satırları akar
+    const wmText = screen.querySelector(".boot-wm-text");
+    if (wmText) {
+      const fullWord = "pantheon";
+      let ci = 0;
+      wmText.textContent = "";
+      function typeWord() {
+        if (done) return;
+        ci++;
+        wmText.textContent = fullWord.slice(0, ci);
+        if (ci < fullWord.length) setTimeout(typeWord, 48);
+      }
+      typeWord();
+    }
     addLine();
   }
 
@@ -292,6 +312,7 @@
         delete document.documentElement.dataset.linearTone;
       }
       if (typeof applyCustomDesignTokens === "function") applyCustomDesignTokens();
+      if (typeof applyActiveSkinCss === "function") applyActiveSkinCss(_activeStylePack);
       if (window.NHLiquidGlass && typeof window.NHLiquidGlass.setBlur === "function") {
         window.NHLiquidGlass.setBlur(state.liquidGlassBlur != null ? state.liquidGlassBlur : 1);
       }

@@ -26,7 +26,7 @@
 }
 
 
-[data-style-pack="apple-glass"] .widget:hover {
+[data-style-pack="apple-glass"] .widget:not(.dragging):not(.dropped):not(.dragging-peer):not(.drag-committing):hover {
     border-color: color-mix(in srgb, var(--accent-2) 78%, #ffffff) !important;
     box-shadow:
       var(--shadow-lift),
@@ -37,7 +37,7 @@
   }
 
 
-[data-style-pack^="apple"] .widget.dragging { box-shadow: var(--shadow-lift); transform: translateY(-2px); }
+[data-style-pack^="apple"] .widget.dragging { box-shadow: var(--shadow-lift); will-change: transform; }
 
 
 [data-style-pack^="apple"] .widget-titlebar { border-bottom-color: var(--border-subtle); }
@@ -95,26 +95,57 @@
 [data-style-pack^="apple"] .cfp-cell.today .daynum { box-shadow: none; color: #fff; }
 
 
-/* açılış ekranı: terminal yazısı yerine sade logo yazısı + ilerleme çubuğu */
+/* açılış ekranı: Apple Klasik — #1 Mimari Ultra-Thin (küçük harf, logosuz) */
 
+[data-style-pack^="apple"] #boot-screen {
+  background: radial-gradient(68% 44% at 50% 48%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 72%), var(--bg-app);
+  flex-direction: column;
+  gap: 0;
+}
 
-[data-style-pack^="apple"] #boot-screen { background: var(--bg-app); flex-direction: column; gap: 22px; }
+[data-style-pack^="apple"] #boot-screen .boot-lines,
+[data-style-pack^="apple"] #boot-screen .boot-wm-cursor { display: none; }
 
+[data-style-pack^="apple"] #boot-screen::before,
+[data-style-pack^="apple"] #boot-screen::after { content: none; display: none; }
 
-[data-style-pack^="apple"] #boot-screen .boot-lines { display: none; }
+[data-style-pack^="apple"] #boot-screen .boot-wordmark {
+  flex-direction: column;
+  gap: 12px;
+}
 
+[data-style-pack^="apple"] #boot-screen .boot-wm-text {
+  font-family: "Yu Gothic Light", "Segoe UI Light", -apple-system, "Helvetica Neue", sans-serif;
+  font-weight: 200;
+  font-size: clamp(24px, 6vw, 32px);
+  letter-spacing: 0.36em;
+  padding-left: 0.36em;
+  color: var(--text-primary);
+  text-shadow: none;
+  background: linear-gradient(180deg, var(--text-primary) 15%, color-mix(in srgb, var(--text-primary) 58%, var(--accent)) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
 
-[data-style-pack^="apple"] #boot-screen::before {
-    content: "Pantheon"; font-family: var(--app-font, inherit); font-size: 34px; font-weight: 600;
-    letter-spacing: -0.02em; color: var(--text-primary);
-  }
+/* Apple Liquid Glass — #5 Modern Flagship / Chrome Glass (küçük harf, logosuz) */
+[data-style-pack="apple-glass"] #boot-screen {
+  background:
+    radial-gradient(76% 42% at 50% 42%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 68%),
+    radial-gradient(58% 34% at 50% 62%, color-mix(in srgb, var(--accent-2, var(--accent)) 14%, transparent), transparent 70%),
+    var(--bg-app);
+}
 
-
-[data-style-pack^="apple"] #boot-screen::after {
-    content: ""; width: 150px; height: 4px; border-radius: 3px;
-    background: linear-gradient(var(--text-primary), var(--text-primary)) left / 0% 100% no-repeat, rgba(128,128,128,0.28);
-    animation: apple-boot-bar 1.15s cubic-bezier(.3,.6,.2,1) forwards;
-  }
+[data-style-pack="apple-glass"] #boot-screen .boot-wm-text {
+  font-family: "Segoe UI Variable Display", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif;
+  font-weight: 300;
+  font-size: clamp(32px, 7.5vw, 44px);
+  letter-spacing: -0.03em;
+  padding-left: 0;
+  background: linear-gradient(180deg, var(--text-primary) 25%, color-mix(in srgb, var(--text-primary) 48%, transparent) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 8px 26px color-mix(in srgb, var(--accent) 30%, transparent));
+}
 
 
 :root[data-style-pack^="apple"] .cfp-today-notes-textarea { background: color-mix(in srgb, var(--text-primary) 5%, transparent); border-radius: 12px; }
@@ -233,7 +264,7 @@
 :root[data-style-pack^="apple"] select:focus, :root[data-style-pack^="apple"] input[type="text"]:focus, :root[data-style-pack^="apple"] input[type="number"]:focus, :root[data-style-pack^="apple"] textarea:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent); border-color: transparent; }
 
 
-:root[data-style-pack^="apple"] input:is([type="text"], [type="number"], [type="search"], :not([type])):not(.tb-name):not(.cd-label-input):not(.image-card-caption):not(.anp-folder-name-input):not(.disc-quicknote):not(.slb-input):not(.block-image-caption):not(.note-find-input):not(.ddi-text-input):not(.mob-quick-input):not(.mob-home-search):not(.mob-rem-time-inp):not(.nh-cp-input),
+:root[data-style-pack^="apple"] input:is([type="text"], [type="number"], [type="search"], :not([type])):not(.tb-name):not(.cd-label-input):not(.image-card-caption):not(.anp-folder-name-input):not(.disc-quicknote):not(.slb-input):not(.block-image-caption):not(.note-find-input):not(.ddi-text-input):not(.mob-quick-input):not(.mob-home-search):not(.mob-rem-time-inp):not(.nh-cp-input):not(.osw-qc-inp):not(.osw-cal-add-inp),
   :root[data-style-pack^="apple"] .money-label-input, :root[data-style-pack^="apple"] .money-amount-input, :root[data-style-pack^="apple"] .settings-search {
     border: none !important; border-radius: 9px !important; background: var(--field-bg) !important; padding: 5px 8px; font-size: 11px;
   }
@@ -335,7 +366,7 @@
 :root[data-style-pack^="apple"] .global-settings-panel .style-pack-chip.active { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
 
 
-:root[data-style-pack^="apple"] .global-settings-panel .palette-box { background: var(--field-bg); border-radius: 12px; border: 0.5px solid var(--border-subtle); }
+:root[data-style-pack^="apple"] .global-settings-panel .palette-box { background: transparent; border-radius: 0; border: none; padding: 2px 0 0; }
 
 
 :root[data-style-pack^="apple"] .global-settings-panel .gp-target { border-radius: 8px; border: 0.5px solid var(--border-subtle); background: color-mix(in srgb, var(--text-primary) 6%, transparent); }
@@ -531,9 +562,19 @@
 
 
 [data-style-pack^="apple"] .nh-toast-item {
-    border-radius: 12px;
-    background: var(--popover-bg, rgba(30, 30, 35, 0.82));
+    border-radius: 14px;
+    background: var(--popover-bg, rgba(30, 30, 35, 0.86));
+    border: 1px solid rgba(255, 255, 255, 0.14);
     backdrop-filter: blur(20px) saturate(180%);
     -webkit-backdrop-filter: blur(20px) saturate(180%);
+  }
+
+:root[data-style-pack="apple-classic"] .backup-reminder,
+:root[data-style-pack="apple-classic"] .alarm-active-banner,
+:root[data-style-pack="apple-classic"] .missed-reminders-panel {
+    background: rgba(28, 30, 36, 0.90);
+    border-color: rgba(255, 255, 255, 0.14);
+    border-radius: 16px;
+    box-shadow: 0 20px 46px rgba(0, 0, 0, 0.44);
   }
 

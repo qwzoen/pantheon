@@ -5,7 +5,7 @@
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:gravity="center_vertical"
-    android:padding="11dp"
+    android:padding="14dp"
     android:background="@drawable/widget_card_bg">
     <LinearLayout
         android:layout_width="match_parent"
@@ -16,27 +16,39 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="ALIŞKANLIK"
+            android:text="ALIŞKANLIKLAR"
             android:textSize="9.5sp"
             android:textStyle="bold"
-            android:textColor="#99F8FAFC" />
+            android:letterSpacing="0.06"
+            android:textColor="#88F8FAFC" />
         <TextView
             android:id="@+id/w_hb_badge"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:paddingStart="7dp"
+            android:paddingEnd="7dp"
+            android:paddingTop="2dp"
+            android:paddingBottom="2dp"
+            android:background="@drawable/widget_pill_bg"
             android:text="2/3"
-            android:textSize="11sp"
+            android:textSize="10.5sp"
             android:textStyle="bold"
-            android:textColor="#10B981" />
+            android:textColor="#34D399" />
     </LinearLayout>
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginTop="7dp"
+        android:layout_marginBottom="7dp"
+        android:background="#18FFFFFF" />
     <TextView
         android:id="@+id/w_hb_list"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
+        android:lineSpacingExtra="2dp"
         android:text="✓ Spor  ·  ○ Okuma"
-        android:textSize="11.5sp"
+        android:textSize="12sp"
         android:textColor="#F8FAFC"
-        android:maxLines="2"
+        android:maxLines="3"
         android:ellipsize="end" />
 </LinearLayout>

@@ -4,26 +4,32 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="12dp"
+    android:padding="14dp"
     android:background="@drawable/widget_card_bg">
     <TextView
         android:id="@+id/w_st_title"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="Yapışkan Not"
-        android:textSize="12sp"
+        android:textSize="12.5sp"
         android:textStyle="bold"
         android:textColor="#F8FAFC"
         android:maxLines="1"
         android:ellipsize="end" />
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginTop="6dp"
+        android:layout_marginBottom="6dp"
+        android:background="#18FFFFFF" />
     <TextView
         android:id="@+id/w_st_body"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:layout_marginTop="5dp"
+        android:lineSpacingExtra="2dp"
         android:text="Not içeriği..."
-        android:textSize="11.5sp"
+        android:textSize="12sp"
         android:textColor="#CCF8FAFC"
         android:maxLines="6"
         android:ellipsize="end" />

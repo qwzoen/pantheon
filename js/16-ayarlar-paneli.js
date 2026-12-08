@@ -212,16 +212,126 @@
     });
   }
 
+  let _skinFileListenerBound = false;
+  function bindSkinFileInputOnce() {
+    if (_skinFileListenerBound) return;
+    _skinFileListenerBound = true;
+    document.addEventListener("change", (e) => {
+      const fIn = e.target && e.target.closest ? e.target.closest(".skin-pack-file-input") : null;
+      if (!fIn) return;
+      const file = fIn.files && fIn.files[0];
+      if (!file) return;
+      file.text().then((txt) => {
+        try {
+          const pack = window.NHTheme && window.NHTheme.importSkin ? window.NHTheme.importSkin(txt, file.name) : null;
+          if (typeof showToast === "function") {
+            showToast('"' + (pack ? pack.label : file.name) + '" skin paketi uygulandı');
+          }
+          const panel = fIn.closest(".global-settings-panel");
+          const anchorEl = (panel && panel._anchorEl) ? panel._anchorEl : document.getElementById("cp-settings");
+          if (typeof reopenGlobalSettings === "function") reopenGlobalSettings(anchorEl);
+        } catch (err) {
+          if (typeof showToast === "function") {
+            showToast("Skin yüklenemedi: " + (err && err.message ? err.message : "Geçersiz dosya"), true);
+          }
+        }
+      }).catch(() => {
+        if (typeof showToast === "function") showToast("Skin dosyası okunamadı.", true);
+      }).finally(() => {
+        fIn.value = "";
+      });
+    });
+  }
+
+  function downloadSkinPackFile(skinObj) {
+    if (!skinObj) return;
+    const jsonText = JSON.stringify(skinObj, null, 2);
+    const blob = new Blob([jsonText], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = ((skinObj.id || "pantheon-skin").replace(/[^a-z0-9_-]+/gi, "-")) + ".pantheon-skin.json";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1200);
+  }
+
+  function openSkinPasteModal(anchorEl) {
+    const prev = document.querySelector(".skin-paste-overlay");
+    if (prev) prev.remove();
+    const overlay = document.createElement("div");
+    overlay.className = "skin-paste-overlay";
+    overlay.innerHTML =
+      '<div class="skin-paste-modal" role="dialog" aria-modal="true" aria-label="AI Skin Kodu Yapıştır">' +
+        '<div class="skin-paste-head">' +
+          '<div>' +
+            '<div class="skin-paste-title">AI Skin Paketi Yapıştır (.json / .css)</div>' +
+            '<div class="skin-paste-sub">Başka bir AI’dan aldığınız pantheon-skin-v1 JSON veya @name başlık yorumlu CSS kodunu yapıştırın.</div>' +
+          '</div>' +
+          '<button type="button" class="skin-paste-close" title="Kapat">' + ICON.close + '</button>' +
+        '</div>' +
+        '<textarea class="skin-paste-textarea" spellcheck="false" placeholder=\'{\n  "schema": "pantheon-skin-v1",\n  "name": "Özel AI Skin",\n  "base": "linear",\n  "tone": "dark",\n  "tokens": { "--bg-app": "#09090B", "--accent": "#D71921" },\n  "customCss": ""\n}\'></textarea>' +
+        '<div class="skin-paste-err" hidden></div>' +
+        '<div class="skin-paste-actions">' +
+          '<button type="button" class="skin-paste-cancel">İptal</button>' +
+          '<button type="button" class="skin-paste-apply">Uygula ve Kaydet</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(overlay);
+    const ta = overlay.querySelector(".skin-paste-textarea");
+    const errEl = overlay.querySelector(".skin-paste-err");
+    const closeModal = () => {
+      document.removeEventListener("keydown", onKey);
+      overlay.remove();
+    };
+    const onKey = (ev) => {
+      if (ev.key === "Escape") {
+        ev.stopPropagation();
+        closeModal();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    overlay.addEventListener("click", (ev) => {
+      if (ev.target === overlay || ev.target.closest(".skin-paste-close") || ev.target.closest(".skin-paste-cancel")) {
+        closeModal();
+        return;
+      }
+      if (ev.target.closest(".skin-paste-apply")) {
+        errEl.hidden = true;
+        errEl.textContent = "";
+        try {
+          const pack = window.NHTheme && window.NHTheme.importSkin
+            ? window.NHTheme.importSkin(ta.value, "ai-pasted-skin")
+            : null;
+          closeModal();
+          if (typeof showToast === "function") {
+            showToast('"' + (pack ? pack.label : "Skin") + '" skin paketi uygulandı');
+          }
+          if (typeof reopenGlobalSettings === "function") reopenGlobalSettings(anchorEl);
+        } catch (err) {
+          errEl.textContent = err && err.message ? err.message : "Geçersiz skin kodu.";
+          errEl.hidden = false;
+        }
+      }
+    });
+    if (ta) setTimeout(() => ta.focus(), 20);
+  }
+
   function stylePackListHtml() {
+    bindSkinFileInputOnce();
     normalizeStylePackState();
     const all = STYLE_PACKS.concat(state.customStylePacks || []);
-    const chips = all.map((p) =>
-      '<div class="style-pack-chip' + (state.activeStylePack === p.id ? " active" : "") + '" data-id="' + escapeHtml(p.id) + '" title="' + escapeHtml(p.label) + '">' +
+    const exportSvg = '<svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v8m0 0-3-3m3 3 3-3M3 13h10"/></svg>';
+    const chips = all.map((p) => {
+      const tip = p.label + (p.meta && p.meta.author ? " — " + p.meta.author : "");
+      return '<div class="style-pack-chip' + (state.activeStylePack === p.id ? " active" : "") + (p.kind === "skin" ? " is-skin" : "") + '" data-id="' + escapeHtml(p.id) + '" title="' + escapeHtml(tip) + '">' +
         '<span class="spc-swatch" style="background:' + stylePackSwatchColor(p) + '"></span>' +
         '<span class="spc-label">' + escapeHtml(p.label) + '</span>' +
-        (p.builtin ? '<span class="spc-builtin-tag">hazır</span>' : '<button class="spc-delete" data-id="' + escapeHtml(p.id) + '" title="Sil">' + ICON.close + '</button>') +
-      "</div>"
-    ).join("");
+        (p.builtin ? "" : '<button type="button" class="spc-export" data-id="' + escapeHtml(p.id) + '" title="Skin Dışa Aktar (.json)">' + exportSvg + '</button>') +
+        (p.builtin ? "" : '<button class="spc-delete" data-id="' + escapeHtml(p.id) + '" title="Sil">' + ICON.close + '</button>') +
+      "</div>";
+    }).join("");
 
     let variantHtml = "";
     if (state.activeStylePack === "apple") {
@@ -250,13 +360,21 @@
     }
 
     const styleGroupHtml =
-      '<div class="set-group" data-search="temalar tema linear cyberpunk apple görünüm">' +
+      '<div class="set-group" data-search="temalar tema linear cyberpunk apple görünüm skin ai json css içe dışa aktar">' +
         '<div class="set-section-title">Temalar</div>' +
         (all.length
           ? '<div class="style-pack-list">' + chips + "</div>"
           : '<div class="set-empty">Henüz hiç tema yok.</div>') +
         variantHtml +
         '<div class="set-row set-row-action"><button class="style-pack-save-btn">Mevcut Görünümü Tema Olarak Kaydet</button></div>' +
+        '<div class="set-row set-row-action skin-pack-bar" data-search="skin ai json css içe aktar dışa aktar yapıştır">' +
+          '<label class="skin-pack-btn skin-pack-import-btn" title=".pantheon-skin.json veya .css dosyası yükle">' +
+            '<input type="file" class="file-input-hidden skin-pack-file-input" accept=".json,.css,application/json,text/css">' +
+            '<span>Skin Yükle (.json / .css)</span>' +
+          '</label>' +
+          '<button type="button" class="skin-pack-btn skin-pack-paste-btn" title="AI çıktısı JSON veya CSS kodunu yapıştır">Kod Yapıştır</button>' +
+          '<button type="button" class="skin-pack-btn skin-pack-export-btn" title="Aktif görünümü .pantheon-skin.json olarak indir">Dışa Aktar</button>' +
+        '</div>' +
       "</div>";
 
     let colorGroupHtml = "";
@@ -356,6 +474,7 @@
     closeAnyPopover();
     const pop = document.createElement("div");
     pop.className = "popover global-settings-panel";
+    pop._anchorEl = anchorEl;
     const bg = state.appBackground || {};
     const hiddenWidgets = state.widgets.filter((w) => w.hidden);
     const trashItems = state.trash || [];
@@ -417,7 +536,7 @@
                 '<img class="app-icon-preview-img" src="' + escapeHtml(curAppIconSrc) + '" alt="Pantheon">' +
                 '<div class="app-icon-meta">' +
                   '<span class="app-icon-name">Pantheon</span>' +
-                  '<span class="app-icon-sub">' + (hasCustomAppIcon ? 'Özel ikon aktif (sekme & kilit ekranı)' : 'Varsayılan logo aktif (900×900)') + '</span>' +
+                  '<span class="app-icon-sub">' + (hasCustomAppIcon ? 'Özel ikon aktif (sekme & kilit ekranı)' : 'Varsayılan şeffaf siyah PNG aktif (900×900)') + '</span>' +
                 '</div>' +
               '</div>' +
             '</div>' +
@@ -803,11 +922,12 @@
       document.removeEventListener("keydown", onEscClose);
     }
     function outsideCloser(e) {
+      if (e.target && e.target.closest && e.target.closest(".skin-paste-overlay")) return;
       if (!popHas(pop, e) && !(anchorEl && anchorEl.contains(e.target))) closeSettingsPanel();
     }
     function onEscClose(e) {
       if (e.key !== "Escape") return;
-      if (document.querySelector(".nh-modal-backdrop, .nh-cmd-palette-backdrop")) return;
+      if (document.querySelector(".nh-modal-backdrop, .nh-cmd-palette-backdrop, .skin-paste-overlay")) return;
       e.preventDefault();
       closeSettingsPanel();
     }
@@ -1048,9 +1168,23 @@
 
     // stil paketleri, renk presetleri ve dosya adı senk.
     pop.addEventListener("click", async (e) => {
+      const spcExport = e.target.closest(".spc-export");
+      if (spcExport) {
+        e.stopPropagation();
+        if (window.NHTheme && window.NHTheme.exportSkin) {
+          const skinObj = window.NHTheme.exportSkin(spcExport.dataset.id);
+          downloadSkinPackFile(skinObj);
+          if (typeof showToast === "function") showToast('"' + skinObj.name + '" dışa aktarıldı');
+        }
+        return;
+      }
       const spcDelete = e.target.closest(".spc-delete");
       if (spcDelete) {
         deleteCustomStylePack(spcDelete.dataset.id);
+        if (window.NHTheme && typeof window.NHTheme.applyActiveSkinCss === "function") {
+          const curPack = typeof getStylePackById === "function" ? getStylePackById(state.activeStylePack) : null;
+          window.NHTheme.applyActiveSkinCss(curPack && !curPack.builtin ? curPack : null);
+        }
         reopenGlobalSettings(anchorEl);
         return;
       }
@@ -1058,6 +1192,20 @@
       if (spcChip) {
         applyStylePack(spcChip.dataset.id);
         reopenGlobalSettings(anchorEl);
+        return;
+      }
+      const skinPasteBtn = e.target.closest(".skin-pack-paste-btn");
+      if (skinPasteBtn) {
+        openSkinPasteModal(anchorEl);
+        return;
+      }
+      const skinExportBtn = e.target.closest(".skin-pack-export-btn");
+      if (skinExportBtn) {
+        if (window.NHTheme && window.NHTheme.exportSkin) {
+          const skinObj = window.NHTheme.exportSkin(state.activeStylePack);
+          downloadSkinPackFile(skinObj);
+          if (typeof showToast === "function") showToast('"' + skinObj.name + '" dışa aktarıldı');
+        }
         return;
       }
       const delPreset = e.target.closest(".preset-chip-del");
@@ -1193,9 +1341,12 @@
     });
     pop.addEventListener("change", (e) => {
       if (e.target.classList.contains("file-input-hidden")) {
-        const textEl = e.target.closest(".file-btn").querySelector(".file-btn-text");
-        const name = e.target.files && e.target.files[0] ? e.target.files[0].name : "dosya seç";
-        textEl.textContent = name;
+        const fileBtn = e.target.closest(".file-btn");
+        const textEl = fileBtn ? fileBtn.querySelector(".file-btn-text") : null;
+        if (textEl) {
+          const name = e.target.files && e.target.files[0] ? e.target.files[0].name : "dosya seç";
+          textEl.textContent = name;
+        }
       }
     });
 

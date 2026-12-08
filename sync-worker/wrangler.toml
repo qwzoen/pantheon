@@ -1,0 +1,12 @@
+name = "pantheon-sync"
+main = "src/worker.js"
+compatibility_date = "2026-01-01"
+
+# Cloudflare panelinde D1 veritabanı oluşturduktan sonra database_id değerini aşağıya yaz:
+[[d1_databases]]
+binding = "DB"
+database_name = "pantheon-sync-db"
+database_id = "BURAYA_D1_DATABASE_ID_GELECEK"
+
+# Erişim anahtarını (SYNC_TOKEN) wrangler.toml içine YAZMA; güvenli secret olarak ekle:
+#   npx wrangler secret put SYNC_TOKEN

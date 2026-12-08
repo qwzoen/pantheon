@@ -247,8 +247,17 @@
     width: 42px;
     height: 42px;
     border-radius: 10px;
-    object-fit: cover;
-    background: #000000;
+    object-fit: contain;
+    padding: 3px;
+    box-sizing: border-box;
+    background-color: #e2e8f0;
+    background-image:
+      linear-gradient(45deg, #cbd5e1 25%, transparent 25%),
+      linear-gradient(-45deg, #cbd5e1 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #cbd5e1 75%),
+      linear-gradient(-45deg, transparent 75%, #cbd5e1 75%);
+    background-size: 10px 10px;
+    background-position: 0 0, 0 5px, 5px -5px, -5px 0;
     border: 1px solid color-mix(in srgb, var(--text-primary) 14%, transparent);
     flex: 0 0 auto;
   }
@@ -315,4 +324,214 @@
     background: var(--accent);
     border-color: var(--accent);
     color: var(--accent-ink, #ffffff);
+  }
+
+  /* AI Skin Paketi İçe / Dışa Aktarma Çubuğu & Yapıştırma Modalı */
+  .global-settings-panel .style-pack-chip .spc-export {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    margin-left: 2px;
+    border-radius: 5px;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+    padding: 0;
+    opacity: 0.72;
+    transition: opacity 0.14s ease, color 0.14s ease, background 0.14s ease;
+  }
+
+  .global-settings-panel .style-pack-chip .spc-export:hover {
+    opacity: 1;
+    color: var(--accent-2, var(--accent));
+    background: color-mix(in srgb, var(--text-primary) 8%, transparent);
+  }
+
+  .global-settings-panel .skin-pack-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+    padding-top: 8px;
+    border-top: 1px dashed color-mix(in srgb, var(--border-subtle) 85%, transparent);
+  }
+
+  .global-settings-panel .skin-pack-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 6px 9px;
+    box-sizing: border-box;
+    user-select: none;
+    border-radius: 8px;
+    border: 1px solid var(--border-widget);
+    background: color-mix(in srgb, var(--text-primary) 5%, transparent);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    text-align: center;
+    transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
+  }
+
+  .global-settings-panel .skin-pack-btn:hover {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+  }
+
+  .skin-paste-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: var(--nh-z-modal, 26000);
+    background: rgba(5, 7, 12, 0.66);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+
+  .skin-paste-modal {
+    width: min(560px, 100%);
+    max-height: min(86vh, 640px);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+    border-radius: var(--nh-radius-lg, 14px);
+    border: 1px solid var(--border-widget);
+    background: var(--popover-bg, var(--bg-widget, #14171f));
+    color: var(--text-primary);
+    box-shadow: var(--shadow-lift, 0 24px 64px rgba(0, 0, 0, 0.52));
+    font-family: var(--font-ui, inherit);
+  }
+
+  .skin-paste-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .skin-paste-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .skin-paste-sub {
+    font-size: 11px;
+    line-height: 1.4;
+    color: var(--text-secondary);
+    margin-top: 2px;
+  }
+
+  .skin-paste-close {
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    border: 1px solid var(--border-subtle);
+    background: color-mix(in srgb, var(--text-primary) 5%, transparent);
+    color: var(--text-secondary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex: 0 0 auto;
+    padding: 0;
+  }
+
+  .skin-paste-close:hover {
+    border-color: var(--border-widget);
+    color: var(--text-primary);
+  }
+
+  .skin-paste-textarea {
+    width: 100%;
+    min-height: 220px;
+    max-height: 360px;
+    resize: vertical;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border-widget);
+    background: color-mix(in srgb, var(--bg-app, #0b0d12) 82%, transparent);
+    color: var(--text-primary);
+    font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+    font-size: 11.5px;
+    line-height: 1.45;
+    outline: none;
+    box-sizing: border-box;
+  }
+
+  .skin-paste-textarea:focus {
+    border-color: var(--accent);
+  }
+
+  .skin-paste-err {
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid color-mix(in srgb, var(--danger, #f43f5e) 55%, transparent);
+    background: color-mix(in srgb, var(--danger, #f43f5e) 12%, transparent);
+    color: var(--danger, #fda4af);
+    font-size: 11px;
+    line-height: 1.35;
+  }
+
+  .skin-paste-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  .skin-paste-cancel,
+  .skin-paste-apply {
+    padding: 7px 14px;
+    border-radius: 8px;
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .skin-paste-cancel {
+    border: 1px solid var(--border-widget);
+    background: transparent;
+    color: var(--text-secondary);
+  }
+
+  .skin-paste-cancel:hover {
+    color: var(--text-primary);
+    border-color: var(--text-secondary);
+  }
+
+  .skin-paste-apply {
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: var(--accent-ink, #ffffff);
+  }
+
+  .skin-paste-apply:hover {
+    filter: brightness(1.08);
+  }
+
+  :root[data-linear-tone="arctic"] .skin-paste-overlay,
+  :root[data-skin-tone="light"] .skin-paste-overlay {
+    background: rgba(15, 23, 42, 0.36);
+  }
+
+  :root[data-linear-tone="arctic"] .skin-paste-textarea,
+  :root[data-skin-tone="light"] .skin-paste-textarea {
+    background: #ffffff;
+    border-color: rgba(15, 23, 42, 0.16);
+    color: #0f172a;
   }

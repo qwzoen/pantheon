@@ -141,51 +141,71 @@ html, body {
     z-index: 99999;
     display: flex;
     align-items: center;
-    gap: 10px;
-    background: var(--bg-titlebar-solid);
-    border: 1px solid var(--accent);
-    border-radius: 7px;
-    padding: 9px 10px 9px 12px;
-    box-shadow: 0 0 14px -4px var(--accent), 0 10px 26px rgba(0,0,0,0.5);
-    font-size: 11.5px;
+    gap: 9px;
+    background: var(--popover-bg, var(--bg-titlebar-solid));
+    border: 1px solid var(--border-widget);
+    border-radius: 13px;
+    padding: 8px 11px 8px 13px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.36);
+    -webkit-backdrop-filter: blur(20px) saturate(165%);
+    backdrop-filter: blur(20px) saturate(165%);
+    font-size: 12px;
+    font-weight: 500;
     color: var(--text-primary);
-    animation: backup-reminder-in .3s ease;
+    animation: backup-reminder-in .28s cubic-bezier(0.16, 1, 0.3, 1);
   }
 
 
 @keyframes backup-reminder-in {
-    from { opacity: 0; transform: translateY(-8px); }
-    to { opacity: 1; transform: translateY(0); }
+    from { opacity: 0; transform: translate3d(0, -8px, 0); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
   }
 
 
-.backup-reminder .br-icon { color: var(--accent); }
+.backup-reminder .br-icon { color: var(--accent); display: inline-flex; align-items: center; flex-shrink: 0; }
 
 
 .backup-reminder .br-text { white-space: nowrap; }
 
 
-.backup-reminder .br-text .br-prompt { color: var(--accent); opacity: 0.8; }
-
-
 .backup-reminder-btn {
-    background: none; border: 1px solid var(--accent); border-radius: 5px;
-    color: var(--accent); font-family: inherit; font-size: 10.5px;
-    padding: 4px 9px; cursor: pointer; white-space: nowrap;
-    transition: background .12s, box-shadow .12s;
+    background: color-mix(in srgb, var(--accent) 18%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent) 44%, transparent);
+    border-radius: 8px;
+    color: var(--accent-2, var(--accent));
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 10px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background .14s ease, border-color .14s ease, transform .1s ease;
   }
 
 
-.backup-reminder-btn:hover { background: rgba(255,255,255,0.05); box-shadow: 0 0 8px -2px var(--accent); }
+.backup-reminder-btn:hover {
+    background: color-mix(in srgb, var(--accent) 28%, transparent);
+    border-color: var(--accent);
+  }
+
+
+.backup-reminder-btn:active { transform: scale(0.96); }
 
 
 .backup-reminder-close {
     background: none; border: none; color: var(--text-secondary); cursor: pointer;
-    font-size: 12px; font-family: inherit; opacity: 0.6; padding: 0 2px;
+    font-size: 12px; font-family: inherit; opacity: 0.65;
+    width: 22px; height: 22px; border-radius: 6px;
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: background .12s ease, color .12s ease, opacity .12s ease;
   }
 
 
-.backup-reminder-close:hover { color: var(--accent); opacity: 1; }
+.backup-reminder-close:hover {
+    color: var(--text-primary);
+    background: color-mix(in srgb, var(--text-primary) 10%, transparent);
+    opacity: 1;
+  }
 
 
 #canvas {
@@ -233,7 +253,7 @@ body.drawing-mode-active #canvas {
   }
 
 
-.widget:hover {
+.widget:not(.dragging):not(.dropped):not(.dragging-peer):not(.drag-committing):hover {
     border-color: color-mix(in srgb, var(--accent) 85%, #ffffff) !important;
     box-shadow:
       var(--shadow),
@@ -257,8 +277,9 @@ body.drawing-mode-active #canvas {
 
 .widget.dragging {
     box-shadow: var(--shadow-lift), 0 0 0 1px var(--accent), 0 0 24px -2px var(--glow-color);
-    transition: box-shadow .18s ease, transform .18s ease;
-    transform: translateY(-2px);
+    will-change: transform;
+    animation: none !important;
+    transition: box-shadow .14s ease !important;
   }
 
 
@@ -382,31 +403,35 @@ body.drawing-mode-active #canvas {
 .widget.collapsed::after { display: none; }
 
 
+@keyframes widget-boot-smooth {
+    0% { opacity: 0; transform: translate3d(0, 6px, 0) scale(0.985); }
+    100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  }
+
 @keyframes widget-boot {
-    0% { opacity: 0; filter: brightness(2.4); box-shadow: 0 0 0 1px var(--accent), 0 0 26px var(--glow-color); }
-    8% { opacity: 1; }
-    16% { opacity: 0.25; }
-    24% { opacity: 1; }
-    34% { opacity: 0.5; filter: brightness(1.8); }
-    45% { opacity: 1; filter: brightness(1.3); }
+    0% { opacity: 0; filter: brightness(2.2); box-shadow: 0 0 0 1px var(--accent), 0 0 22px var(--glow-color); }
+    12% { opacity: 1; }
+    24% { opacity: 0.35; }
+    38% { opacity: 1; filter: brightness(1.4); }
     100% { opacity: 1; filter: none; box-shadow: var(--shadow); }
   }
 
+.widget-boot { animation: widget-boot-smooth 0.22s cubic-bezier(0.22, 1, 0.36, 1) both; }
 
-.widget-boot { animation: widget-boot 0.45s steps(1) both; }
+:root:is([data-style-pack="cyber-hud"], [data-style-pack="neon-terminal"]) .widget-boot {
+    animation: widget-boot 0.42s steps(1) both;
+  }
 
-
-.widget-boot .widget-image-overlays::before {
+:root:is([data-style-pack="cyber-hud"], [data-style-pack="neon-terminal"]) .widget-boot .widget-image-overlays::before {
     content: "";
     position: absolute;
     inset: 0;
     background: linear-gradient(100deg, transparent 42%, var(--accent-2) 50%, transparent 58%);
     background-size: 300% 100%;
-    opacity: 0.35;
-    animation: widget-boot-sweep 0.45s steps(1) both;
+    opacity: 0.32;
+    animation: widget-boot-sweep 0.42s steps(1) both;
     pointer-events: none;
   }
-
 
 @keyframes widget-boot-sweep {
     0% { background-position: 140% 0; }
@@ -419,28 +444,111 @@ body.drawing-mode-active #canvas {
 
 #boot-screen {
     position: fixed; inset: 0; z-index: 300000;
-    background: #000;
-    display: flex; align-items: center; justify-content: center;
+    background: #08090d;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    padding: 24px;
     cursor: pointer;
     transition: opacity 0.35s ease;
   }
 
 
+@keyframes boot-wm-in {
+  0% { opacity: 0; transform: translateY(6px) scale(0.97); filter: blur(6px); }
+  100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+
+@keyframes boot-cur-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+#boot-screen .boot-wordmark {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  animation: boot-wm-in 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+#boot-screen .boot-wm-text {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", sans-serif;
+  font-weight: 300;
+  font-size: clamp(24px, 6vw, 32px);
+  letter-spacing: 0.24em;
+  padding-left: 0.24em;
+  color: #f1f5f9;
+  text-shadow: none;
+}
+
+#boot-screen .boot-wm-cursor {
+  display: none;
+  width: 10px;
+  height: 0.85em;
+  margin-left: 5px;
+  background: var(--neon-green, #34d399);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--neon-green, #34d399) 75%, transparent);
+  animation: boot-cur-blink 0.8s steps(1) infinite;
+}
+
+#boot-screen .boot-wm-line { display: none; }
 #boot-screen.boot-hide { opacity: 0; pointer-events: none; }
 
-
 .boot-lines {
-    font-family: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-    font-size: 12.5px;
-    color: var(--neon-green);
-    line-height: 1.8;
-    min-width: 300px;
-  }
+  display: none;
+  font-family: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: clamp(10px, 2.7vw, 12px);
+  color: var(--neon-green, #34d399);
+  line-height: 1.75;
+  max-width: min(370px, 90vw);
+  min-width: 0;
+  width: 100%;
+  padding: 10px 14px;
+  border-left: 2px solid color-mix(in srgb, var(--neon-green, #34d399) 42%, transparent);
+  background: color-mix(in srgb, var(--neon-green, #34d399) 6%, transparent);
+  border-radius: 0 8px 8px 0;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+:root[data-style-pack="cyber-hud"] #boot-screen,
+:root[data-style-pack="neon-terminal"] #boot-screen {
+  background:
+    radial-gradient(70% 42% at 50% 46%, color-mix(in srgb, var(--neon-green, var(--accent)) 14%, transparent), transparent 72%),
+    repeating-linear-gradient(0deg, rgba(255,255,255,0.018) 0px, rgba(255,255,255,0.018) 1px, transparent 1px, transparent 3px),
+    #050a08;
+}
+
+:root[data-style-pack="cyber-hud"] #boot-screen .boot-wm-text,
+:root[data-style-pack="neon-terminal"] #boot-screen .boot-wm-text {
+  font-family: "JetBrains Mono", "Consolas", ui-monospace, monospace;
+  font-weight: 400;
+  font-size: clamp(24px, 6vw, 32px);
+  letter-spacing: 0.14em;
+  padding-left: 0;
+  color: var(--neon-green, #34d399);
+  text-shadow: 0 0 18px color-mix(in srgb, var(--neon-green, #34d399) 45%, transparent);
+}
+
+:root[data-style-pack="cyber-hud"] #boot-screen .boot-wm-cursor,
+:root[data-style-pack="neon-terminal"] #boot-screen .boot-wm-cursor {
+  display: inline-block;
+}
+
+:root[data-style-pack="cyber-hud"] #boot-screen .boot-lines,
+:root[data-style-pack="neon-terminal"] #boot-screen .boot-lines {
+  display: block;
+}
 
 
 .boot-line {
     opacity: 0;
     white-space: pre;
+    overflow: hidden;
+    text-overflow: ellipsis;
     transform: translateX(-4px);
     transition: opacity 0.1s ease, transform 0.1s ease;
   }
@@ -618,7 +726,7 @@ body:not(.mobile-ui-active) .widget.collapsed:not(.animating-collapse) .widget-c
     display: flex;
     align-items: center;
     gap: 3px;
-    max-width: calc(100% - 210px);
+    max-width: calc(100% - 180px);
     overflow: hidden;
   }
 
@@ -798,11 +906,13 @@ body:not(.mobile-ui-active) .widget.collapsed:not(.animating-collapse) .widget-c
     flex: 0 0 auto;
     align-self: flex-start;
     margin-top: 2px;
-    opacity: 0.42;
+    opacity: 0;
     transition: opacity 0.14s ease;
     user-select: none;
     -webkit-user-select: none;
   }
+
+body.mobile-ui-active .block-gutter { opacity: 0.65; }
 
 
 .block-item:hover > .block-line > .block-gutter,
@@ -991,8 +1101,8 @@ body:not(.mobile-ui-active) .widget.collapsed:not(.animating-collapse) .widget-c
 /* Başka bir sayfayı / widget'ı notun içine sürüklerken canlı yerleşim önizlemesi */
 .widget.dragging.nest-hovering {
     opacity: 0.34 !important;
-    transform: scale(0.96) !important;
-    transition: opacity 0.16s ease, transform 0.16s ease, box-shadow 0.18s ease;
+    scale: 0.96;
+    transition: opacity 0.14s ease, scale 0.14s ease !important;
 }
 
 .widget.nest-drop-target {
@@ -3288,10 +3398,10 @@ body.invisible-mode .disconnected-overlay { display: flex; pointer-events: auto;
 .tp-warning { color: var(--danger); font-size: 10px; text-align: center; display: none; }
 
 
-.tp-empty { font-size: 11px; color: var(--text-secondary); opacity: 0.6; text-align: center; }
+.tp-empty { font-size: 11px; color: var(--text-secondary); opacity: 0.65; text-align: center; padding: 6px 4px; }
 
 
-.tp-empty::before { content: "> "; color: var(--accent); opacity: 0.8; }
+:root:is([data-style-pack="cyber-hud"], [data-style-pack="neon-terminal"]) .tp-empty::before { content: "> "; color: var(--accent); opacity: 0.8; }
 
 
 .clock-content {
@@ -3311,8 +3421,8 @@ body.invisible-mode .disconnected-overlay { display: flex; pointer-events: auto;
 .money-content {
     position: relative; z-index: 1;
     flex: 1 1 auto;
-    display: flex; flex-direction: column; gap: 6px;
-    padding: 12px 14px;
+    display: flex; flex-direction: column; gap: 5px;
+    padding: 9px 12px;
     overflow: auto;
     font-size: 12px;
     color: var(--text-primary);
@@ -3332,10 +3442,11 @@ body.invisible-mode .disconnected-overlay { display: flex; pointer-events: auto;
 .money-budget-row { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-secondary); flex: 0 0 auto; }
 
 
-.money-budget-input { width: 70px; padding: 3px 6px; border-radius: 6px; border: 1px solid var(--border-widget); background: transparent; color: var(--text-primary); font: inherit; outline: none; }
+.money-budget-input { width: 76px; padding: 4px 8px; border-radius: 7px; border: 1px solid var(--border-widget); background: color-mix(in srgb, var(--text-primary) 4.5%, transparent); color: var(--text-primary); font: inherit; outline: none; }
+.money-budget-input:focus { border-color: var(--accent); }
 
 
-.money-svg { width: 130px; height: 130px; align-self: center; flex: 0 0 auto; }
+.money-svg { width: 112px; height: 112px; align-self: center; flex: 0 0 auto; }
 
 
 .money-svg circle.arc-slice {
@@ -3377,7 +3488,8 @@ body.invisible-mode .disconnected-overlay { display: flex; pointer-events: auto;
 .money-list { display: flex; flex-direction: column; gap: 3px; flex: 1 1 auto; overflow-y: auto; min-height: 0; }
 
 
-.money-item { display: flex; align-items: center; gap: 6px; }
+.money-item { display: flex; align-items: center; gap: 6px; padding: 3px 5px; border-radius: 6px; transition: background .12s ease; }
+.money-item:hover { background: color-mix(in srgb, var(--text-primary) 4.5%, transparent); }
 
 
 .money-item .amt-plus { color: var(--success); }
@@ -3398,24 +3510,26 @@ body.invisible-mode .disconnected-overlay { display: flex; pointer-events: auto;
 .money-del:hover { color: var(--danger); opacity: 1; }
 
 
-.money-add-row { display: flex; gap: 4px; flex: 0 0 auto; flex-wrap: wrap; }
+.money-add-row { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; flex-wrap: nowrap; padding-top: 4px; border-top: 1px solid color-mix(in srgb, var(--border-subtle) 80%, transparent); }
 
 
 .money-label-input, .money-amount-input {
-    padding: 4px 6px; border-radius: 6px; border: 1px solid var(--border-widget);
-    background: transparent; color: var(--text-primary); font: inherit; font-size: 11px; outline: none;
+    height: 28px; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--border-widget);
+    background: color-mix(in srgb, var(--text-primary) 4.5%, transparent); color: var(--text-primary); font: inherit; font-size: 11px; outline: none; box-sizing: border-box;
   }
+.money-label-input:focus, .money-amount-input:focus { border-color: var(--accent); }
 
 
-.money-label-input { flex: 1 1 auto; min-width: 0; }
+.money-label-input { flex: 1 1 55px; min-width: 0; }
 
 
-.money-amount-input { width: 60px; flex: 0 0 auto; }
+.money-amount-input { width: 54px; flex: 0 0 auto; }
 
 
 .money-sign-btn {
-    width: 22px; border-radius: 6px; border: 1px solid var(--border-widget);
-    background: transparent; color: var(--text-primary); cursor: pointer; font-size: 12px; flex: 0 0 auto;
+    width: 26px; height: 28px; border-radius: 8px; border: 1px solid var(--border-widget);
+    background: color-mix(in srgb, var(--text-primary) 4.5%, transparent); color: var(--text-primary); cursor: pointer; font-size: 12px; font-weight: 700; flex: 0 0 auto;
+    display: inline-flex; align-items: center; justify-content: center;
   }
 
 
@@ -3428,7 +3542,8 @@ body.invisible-mode .disconnected-overlay { display: flex; pointer-events: auto;
 .money-recur-row { display: flex; align-items: center; gap: 4px; font-size: 10px; color: var(--text-secondary); flex: 0 0 auto; }
 
 
-.money-add-btn { border: 1px solid var(--border-widget); background: transparent; color: var(--text-primary); border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: 11px; flex: 0 0 auto; }
+.money-add-btn { height: 28px; border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--border-widget)); background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--text-primary); border-radius: 8px; padding: 4px 11px; cursor: pointer; font-size: 11px; font-weight: 600; flex: 0 0 auto; }
+.money-add-btn:hover { background: var(--accent); color: var(--accent-ink, #fff); border-color: var(--accent); }
 
 
 .money-archive-panel {
@@ -3517,15 +3632,15 @@ body.invisible-mode .disconnected-overlay { display: flex; pointer-events: auto;
 
 
 .habit-cell {
-    min-height: 16px; border: 1px solid var(--border-widget); border-radius: 4px;
-    background: rgba(127,127,127,0.10); cursor: pointer;
+    min-height: 16px; border: 1px solid color-mix(in srgb, var(--border-widget) 80%, transparent); border-radius: 5px;
+    background: color-mix(in srgb, var(--text-primary) 5.5%, transparent); cursor: pointer;
     display: flex; align-items: center; justify-content: center;
-    font-size: 9px; font-weight: 600; color: var(--text-secondary);
-    transition: border-color .12s, transform .08s;
+    font-size: 9.5px; font-weight: 600; color: color-mix(in srgb, var(--text-primary) 70%, transparent);
+    transition: border-color .12s, transform .08s, background .12s;
   }
 
-.habit-cell.done { color: #08120c; }
-.habit-cell.future { opacity: 0.32; cursor: not-allowed; }
+.habit-cell.done { color: #08120c; border-color: transparent; }
+.habit-cell.future { opacity: 0.56; cursor: not-allowed; }
 .habit-cell.future:hover { border-color: var(--border-widget); transform: none; }
 
 
@@ -3540,12 +3655,14 @@ body.invisible-mode .disconnected-overlay { display: flex; pointer-events: auto;
 
 .habit-mark-btn {
     flex: 0 0 auto;
-    border: 1px solid var(--border-widget); background: transparent; color: var(--text-primary);
-    border-radius: 8px; padding: 6px 0; cursor: pointer; font: inherit; font-size: 11px;
+    border: 1px solid color-mix(in srgb, var(--accent) 42%, transparent);
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
+    color: var(--accent-2, var(--accent));
+    border-radius: 9px; padding: 5px 10px; cursor: pointer; font: inherit; font-size: 11px; font-weight: 600;
   }
 
 
-.habit-mark-btn.done { background: rgba(74,222,128,0.18); border-color: var(--success); }
+.habit-mark-btn.done { background: rgba(74,222,128,0.18); border-color: var(--success); color: var(--success); }
 
 
 .countdown-content {
@@ -3560,12 +3677,17 @@ body.invisible-mode .disconnected-overlay { display: flex; pointer-events: auto;
 
 
 .cd-label-input {
-    background: transparent; border: none; outline: none; text-align: center;
+    background: transparent; border: 1px solid transparent; border-radius: 7px; padding: 2px 6px; outline: none; text-align: center;
     font: inherit; font-size: 13px; font-weight: 600; color: var(--text-primary); width: 90%;
+    transition: border-color 0.14s ease, background 0.14s ease;
+  }
+.cd-label-input:focus {
+    background: color-mix(in srgb, var(--text-primary) 5%, transparent);
+    border-color: color-mix(in srgb, var(--accent) 45%, transparent);
   }
 
 
-.cd-remaining { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent); }
+.cd-remaining { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--accent); }
 
 
 .today-content {
@@ -3580,19 +3702,27 @@ body.invisible-mode .disconnected-overlay { display: flex; pointer-events: auto;
   }
 
 
-.today-section-label { font-size: 10px; text-transform: uppercase; letter-spacing: .04em; color: var(--text-secondary); margin-top: 4px; }
+.today-section-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--text-secondary); opacity: 0.78; margin-top: 4px; }
 
 
-.today-list { display: flex; flex-direction: column; gap: 3px; }
+.today-list { display: flex; flex-direction: column; gap: 4px; }
 
 
-.today-habit-item { display: flex; align-items: center; gap: 6px; }
+.today-habit-item { display: flex; align-items: center; gap: 7px; padding: 3px 6px; border-radius: 6px; transition: background .12s ease; }
+.today-habit-item:hover { background: color-mix(in srgb, var(--text-primary) 5%, transparent); }
 
 
-.today-countdown-item { font-size: 11px; }
+.today-countdown-item { font-size: 11px; padding: 2px 6px; }
 
 
-.today-note { flex: 1 1 auto; outline: none; min-height: 40px; border-top: 1px solid var(--border-subtle); padding-top: 4px; white-space: pre-wrap; word-break: break-word; }
+.today-note {
+    flex: 1 1 auto; outline: none; min-height: 44px;
+    padding: 8px 10px; border-radius: 9px;
+    background: color-mix(in srgb, var(--text-primary) 3.5%, transparent);
+    border: 1px solid var(--border-subtle);
+    line-height: 1.55; white-space: pre-wrap; word-break: break-word;
+  }
+.today-note:focus { border-color: color-mix(in srgb, var(--accent) 45%, var(--border-subtle)); }
 
 
 .today-week-dots { display: flex; gap: 3px; flex: 0 0 auto; }
@@ -4220,8 +4350,9 @@ body.invisible-mode .disconnected-overlay { display: flex; pointer-events: auto;
 
 .ll-brand-mark {
     width: 22px; height: 22px; border-radius: 6px;
-    object-fit: cover; display: block;
-    background: #000000;
+    object-fit: contain; display: block;
+    padding: 2px; box-sizing: border-box;
+    background: rgba(255, 255, 255, 0.92);
     border: 1px solid rgba(255,255,255,0.16);
     box-shadow: 0 4px 14px rgba(0,0,0,0.35);
   }
@@ -4593,11 +4724,15 @@ body.invisible-mode .disconnected-overlay { display: flex; pointer-events: auto;
     flex-direction: column;
     gap: 10px;
     margin-top: 4px;
-    padding: 12px;
-    border-radius: 12px;
-    background: color-mix(in srgb, var(--text-primary) 3%, transparent);
-    border: 1px solid var(--border-subtle);
+    padding: 2px 0 0;
+    border-radius: 0;
+    background: transparent;
+    border: none;
     box-sizing: border-box;
+  }
+
+.global-settings-panel .set-row-action {
+    margin-top: 8px;
   }
 
 .settings-empty-search {
@@ -5475,6 +5610,7 @@ body.invisible-mode .disconnected-overlay { display: flex; pointer-events: auto;
     z-index: 999999;
     display: flex;
     flex-direction: column;
+    align-items: flex-end;
     gap: 8px;
     pointer-events: none;
   }
@@ -5483,28 +5619,61 @@ body.invisible-mode .disconnected-overlay { display: flex; pointer-events: auto;
 .nh-toast-item {
     pointer-events: auto;
     cursor: pointer;
-    background: var(--bg-titlebar-solid, #1b1b1e);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    max-width: min(360px, 88vw);
+    background: var(--popover-bg, var(--bg-titlebar-solid, #1b1b1e));
     color: var(--text-primary, #f5f5f7);
-    border: 1px solid var(--border-widget, #3a3a3c);
-    padding: 9px 15px;
-    border-radius: 8px;
+    border: 1px solid var(--border-widget, rgba(255, 255, 255, 0.14));
+    padding: 9px 14px;
+    border-radius: 12px;
     font-size: 12px;
+    font-weight: 500;
+    line-height: 1.35;
     font-family: inherit;
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.38);
     animation: nhToastIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-    transition: opacity 0.25s ease, transform 0.25s ease;
+    transition: opacity 0.22s ease, transform 0.22s ease;
+    will-change: transform, opacity;
+  }
+
+.nh-toast-item::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex: 0 0 auto;
+    background: var(--accent, #38bdf8);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--accent, #38bdf8) 55%, transparent);
+  }
+
+.nh-toast-item.nh-toast-success::before {
+    background: #34d399;
+    box-shadow: 0 0 8px rgba(52, 211, 153, 0.55);
+  }
+.nh-toast-item.nh-toast-warn::before {
+    background: #fbbf24;
+    box-shadow: 0 0 8px rgba(251, 191, 36, 0.5);
+  }
+.nh-toast-item.nh-toast-error {
+    border-color: color-mix(in srgb, #f87171 42%, var(--border-widget));
+  }
+.nh-toast-item.nh-toast-error::before {
+    background: #f87171;
+    box-shadow: 0 0 8px rgba(248, 113, 113, 0.55);
   }
 
 
 .nh-toast-item.nh-toast-fade-out {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translate3d(0, 6px, 0);
   }
 
 
 @keyframes nhToastIn {
-    from { opacity: 0; transform: translateY(10px) scale(0.96); }
-    to { opacity: 1; transform: translateY(0) scale(1); }
+    from { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.96); }
+    to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
   }
 
 
@@ -6714,12 +6883,6 @@ body.is-dragging-connection .widget .conn-port:not(.port-top) {
 /* =====================================================================
    Yeniden Tasarlanan Alarm Işık & Ritmik Haptik Titreşim Sistemi (2.4s)
    ===================================================================== */
-@property --afo-angle {
-  syntax: "<angle>";
-  initial-value: 0deg;
-  inherits: false;
-}
-
 .alarm-flash-overlay {
   position: fixed;
   inset: 0;
@@ -6732,7 +6895,7 @@ body.is-dragging-connection .widget .conn-port:not(.port-top) {
 
 .alarm-flash-overlay.active {
   display: block;
-  animation: afo-fade-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: afo-fade-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @keyframes afo-fade-in {
@@ -6740,94 +6903,69 @@ body.is-dragging-connection .widget .conn-port:not(.port-top) {
   to { opacity: 1; }
 }
 
-/* 1. Çevre Kenar Halesi — Çift Vuruşlu (Lub-Dub) Ritmik Nefes */
+/* 1. Sakin Kenar Nefesi (165Hz GPU-composited opacity only) */
 @keyframes afo-double-pulse {
-  0%   { opacity: 0.28; }
-  9%   { opacity: 0.92; }
-  18%  { opacity: 0.36; }
-  28%  { opacity: 0.78; }
-  48%  { opacity: 0.24; }
-  100% { opacity: 0.28; }
+  0%, 100% { opacity: 0.22; }
+  14%      { opacity: 0.68; }
+  28%      { opacity: 0.32; }
+  44%      { opacity: 0.60; }
+  68%      { opacity: 0.22; }
 }
 
 .alarm-flash-overlay .afo-frame-glow {
   position: absolute;
   inset: 0;
-  box-shadow:
-    inset 0 0 72px 4px color-mix(in srgb, var(--accent) 46%, transparent),
-    inset 0 0 22px 1px color-mix(in srgb, var(--accent-2) 52%, transparent);
-  animation: afo-double-pulse 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  box-shadow: inset 0 0 56px 2px color-mix(in srgb, var(--accent) 26%, transparent);
+  will-change: opacity;
+  animation: afo-double-pulse 2.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
-/* 2. Pürüzsüz Akan Kenar Işık Şeridi (Conic Edge Shimmer) */
-@keyframes afo-conic-spin {
-  to { --afo-angle: 360deg; }
-}
-
+/* Tam ekran dönen conic-border kaldırıldı (165Hz repaints'i önlemek ve Apple/Linear sadeliğini korumak için gizli) */
 .alarm-flash-overlay .afo-conic-border {
-  position: absolute;
-  inset: 0;
-  padding: 2.5px;
-  background: conic-gradient(
-    from var(--afo-angle),
-    transparent 0deg,
-    color-mix(in srgb, var(--accent) 85%, transparent) 38deg,
-    color-mix(in srgb, #ffffff 72%, var(--accent-2)) 62deg,
-    color-mix(in srgb, var(--accent-2) 90%, transparent) 88deg,
-    transparent 138deg,
-    transparent 190deg,
-    color-mix(in srgb, var(--accent) 70%, transparent) 235deg,
-    color-mix(in srgb, var(--accent-2) 82%, transparent) 275deg,
-    transparent 330deg
-  );
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  mask-composite: exclude;
-  opacity: 0.92;
-  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--accent-2) 65%, transparent));
-  animation: afo-conic-spin 3.4s linear infinite;
+  display: none !important;
 }
 
-/* 3. Üst Merkez Aurora Işık Havuzu (Banner'ı Yumuşakça Besler) */
+/* 2. Üst Merkez Aurora Işık Havuzu (Banner'ı Yumuşakça Besler) */
 @keyframes afo-aurora-breathe {
-  0%, 100% { opacity: 0.42; transform: translateX(-50%) scaleX(0.94); }
-  10%      { opacity: 0.96; transform: translateX(-50%) scaleX(1.06); }
-  20%      { opacity: 0.52; transform: translateX(-50%) scaleX(0.98); }
-  30%      { opacity: 0.86; transform: translateX(-50%) scaleX(1.04); }
-  55%      { opacity: 0.38; transform: translateX(-50%) scaleX(0.92); }
+  0%, 100% { opacity: 0.38; transform: translate3d(-50%, 0, 0) scaleX(0.94); }
+  18%      { opacity: 0.88; transform: translate3d(-50%, 0, 0) scaleX(1.05); }
+  36%      { opacity: 0.50; transform: translate3d(-50%, 0, 0) scaleX(0.98); }
+  54%      { opacity: 0.80; transform: translate3d(-50%, 0, 0) scaleX(1.03); }
 }
 
 .alarm-flash-overlay .afo-aurora-top {
   position: absolute;
   top: 0;
   left: 50%;
-  width: min(860px, 92vw);
-  height: 150px;
-  transform: translateX(-50%);
+  width: min(760px, 88vw);
+  height: 136px;
+  transform: translate3d(-50%, 0, 0);
+  will-change: opacity, transform;
   background: radial-gradient(
     ellipse 52% 100% at 50% 0%,
-    color-mix(in srgb, var(--accent-2) 44%, transparent) 0%,
-    color-mix(in srgb, var(--accent) 20%, transparent) 46%,
+    color-mix(in srgb, var(--accent-2) 34%, transparent) 0%,
+    color-mix(in srgb, var(--accent) 16%, transparent) 48%,
     transparent 76%
   );
-  animation: afo-aurora-breathe 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  animation: afo-aurora-breathe 2.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
-/* 4. Üst Ufuktan Yana Yayılan İnce Işık Dalgası */
+/* 3. Taktiksel Ufuk Dalgası & Köşe Kilitleri — Sadece Cyberpunk Temasında Açık */
 @keyframes afo-horizon-sweep {
-  0%   { opacity: 0; transform: translateX(-50%) scaleX(0.08); }
-  12%  { opacity: 0.95; transform: translateX(-50%) scaleX(0.46); }
-  44%  { opacity: 0; transform: translateX(-50%) scaleX(0.96); }
-  100% { opacity: 0; transform: translateX(-50%) scaleX(0.96); }
+  0%   { opacity: 0; transform: translate3d(-50%, 0, 0) scaleX(0.08); }
+  14%  { opacity: 0.9; transform: translate3d(-50%, 0, 0) scaleX(0.46); }
+  46%  { opacity: 0; transform: translate3d(-50%, 0, 0) scaleX(0.96); }
+  100% { opacity: 0; transform: translate3d(-50%, 0, 0) scaleX(0.96); }
 }
 
 .alarm-flash-overlay .afo-pulse-wave {
+  display: none;
   position: absolute;
   top: 0;
   left: 50%;
   width: 100vw;
   height: 2px;
+  will-change: opacity, transform;
   background: linear-gradient(
     90deg,
     transparent 0%,
@@ -6836,27 +6974,35 @@ body.is-dragging-connection .widget .conn-port:not(.port-top) {
     var(--accent-2) 76%,
     transparent 100%
   );
-  box-shadow: 0 0 14px var(--accent-2), 0 0 28px color-mix(in srgb, var(--accent) 55%, transparent);
+  box-shadow: 0 0 12px var(--accent-2);
   transform-origin: center top;
   animation: afo-horizon-sweep 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
 }
 
-/* 5. Cyberpunk Stiline Özel İnce Taktiksel Köşe Kilitleri */
+:root[data-style-pack="cyber-hud"] .alarm-flash-overlay .afo-pulse-wave {
+  display: block;
+}
+:root[data-style-pack="cyber-hud"] .alarm-flash-overlay .afo-frame-glow {
+  box-shadow:
+    inset 0 0 64px 3px color-mix(in srgb, var(--accent) 40%, transparent),
+    inset 0 0 20px 1px color-mix(in srgb, var(--accent-2) 44%, transparent);
+}
+
 .alarm-flash-overlay .afo-hud-corners {
   position: absolute;
   inset: 0;
   display: none;
 }
 
-:root:is([data-style-pack="cyber-hud"], :not([data-style-pack]), [data-style-pack=""]) .alarm-flash-overlay .afo-hud-corners {
+:root[data-style-pack="cyber-hud"] .alarm-flash-overlay .afo-hud-corners {
   display: block;
 }
 
 @keyframes afo-corner-lock {
-  0%, 50%, 100% { opacity: 0.25; transform: translate(0, 0); }
-  10%           { opacity: 0.95; transform: translate(var(--cx), var(--cy)); }
-  20%           { opacity: 0.45; transform: translate(0, 0); }
-  30%           { opacity: 0.85; transform: translate(var(--cx), var(--cy)); }
+  0%, 50%, 100% { opacity: 0.28; transform: translate3d(0, 0, 0); }
+  12%           { opacity: 0.95; transform: translate3d(var(--cx), var(--cy), 0); }
+  22%           { opacity: 0.45; transform: translate3d(0, 0, 0); }
+  32%           { opacity: 0.85; transform: translate3d(var(--cx), var(--cy), 0); }
 }
 
 .alarm-flash-overlay .afo-c {
@@ -6866,7 +7012,7 @@ body.is-dragging-connection .widget .conn-port:not(.port-top) {
   border-color: var(--accent-2);
   border-style: solid;
   border-width: 0;
-  filter: drop-shadow(0 0 6px var(--accent-2));
+  will-change: opacity, transform;
   animation: afo-corner-lock 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 .alarm-flash-overlay .afo-c-tl { top: 14px; left: 14px; border-top-width: 2px; border-left-width: 2px; --cx: -4px; --cy: -4px; }
@@ -6874,7 +7020,7 @@ body.is-dragging-connection .widget .conn-port:not(.port-top) {
 .alarm-flash-overlay .afo-c-bl { bottom: 14px; left: 14px; border-bottom-width: 2px; border-left-width: 2px; --cx: -4px; --cy: 4px; }
 .alarm-flash-overlay .afo-c-br { bottom: 14px; right: 14px; border-bottom-width: 2px; border-right-width: 2px; --cx: 4px; --cy: 4px; }
 
-/* 6. Kontrollü, Ritmik Ekran & Widget Haptik Titreşimi (Çift Vuruş + Uzun Sakin Aralık) */
+/* 6. Haptik Ekran Titreşimi yalnızca Cyberpunk + çalan widget vurgusu */
 @keyframes screen-alarm-impulse {
   0%, 34%, 100% { transform: translate3d(0, 0, 0); }
   4%  { transform: translate3d(-1.5px, 0.5px, 0); }
@@ -6886,45 +7032,34 @@ body.is-dragging-connection .widget .conn-port:not(.port-top) {
   29% { transform: translate3d(0.5px, 0, 0); }
 }
 
-body.alarm-ringing-screen #canvas,
-body.alarm-ringing-screen #page-calendar {
+:root[data-style-pack="cyber-hud"] body.alarm-ringing-screen #canvas,
+:root[data-style-pack="cyber-hud"] body.alarm-ringing-screen #page-calendar {
   animation: screen-alarm-impulse 2.4s ease-out infinite;
 }
 
 @keyframes widget-alarm-ring {
   0%, 42%, 100% {
-    border-color: color-mix(in srgb, var(--accent-2) 80%, transparent);
-    box-shadow: var(--shadow), 0 0 0 1.5px color-mix(in srgb, var(--accent-2) 55%, transparent), 0 0 24px color-mix(in srgb, var(--accent) 36%, transparent);
+    border-color: color-mix(in srgb, var(--accent-2) 72%, transparent);
     transform: translate3d(0, 0, 0) rotate(0deg);
   }
-  4%  { transform: translate3d(-2px, 0, 0) rotate(-0.85deg); }
-  8%  {
-    border-color: var(--accent-2);
-    box-shadow: var(--shadow), 0 0 0 2.5px var(--accent-2), 0 0 36px color-mix(in srgb, var(--accent-2) 62%, transparent);
-    transform: translate3d(2px, 0, 0) rotate(0.85deg);
-  }
-  12% { transform: translate3d(-1.2px, 0, 0) rotate(-0.45deg); }
-  16% { transform: translate3d(0.6px, 0, 0) rotate(0.2deg); }
-  20% { transform: translate3d(0, 0, 0) rotate(0deg); }
-  24% { transform: translate3d(1.8px, 0, 0) rotate(0.7deg); }
-  28% {
-    border-color: var(--accent-2);
-    box-shadow: var(--shadow), 0 0 0 2px var(--accent-2), 0 0 32px color-mix(in srgb, var(--accent) 52%, transparent);
-    transform: translate3d(-1.8px, 0, 0) rotate(-0.7deg);
-  }
-  33% { transform: translate3d(0.8px, 0, 0) rotate(0.3deg); }
-  38% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  6%  { transform: translate3d(-1.5px, 0, 0) rotate(-0.6deg); }
+  12% { border-color: var(--accent-2); transform: translate3d(1.5px, 0, 0) rotate(0.6deg); }
+  18% { transform: translate3d(-0.8px, 0, 0) rotate(-0.3deg); }
+  24% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  30% { border-color: var(--accent-2); transform: translate3d(1.2px, 0, 0) rotate(0.4deg); }
+  36% { transform: translate3d(-1px, 0, 0) rotate(-0.35deg); }
 }
 
 .widget.alarm-ringing {
+  box-shadow: var(--shadow), 0 0 0 2px color-mix(in srgb, var(--accent-2) 65%, transparent), 0 0 24px color-mix(in srgb, var(--accent) 32%, transparent);
   animation: widget-alarm-ring 2.4s ease-in-out infinite !important;
   transform-origin: center center;
 }
 
 /* 7. Yenilenen Alarm Üst Bildirim Kartı */
 @keyframes aab-enter {
-  0%   { opacity: 0; transform: translate(-50%, -18px) scale(0.95); }
-  100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  0%   { opacity: 0; transform: translate3d(-50%, -16px, 0) scale(0.96); }
+  100% { opacity: 1; transform: translate3d(-50%, 0, 0) scale(1); }
 }
 
 @keyframes aab-bell-swing {
@@ -6938,18 +7073,17 @@ body.alarm-ringing-screen #page-calendar {
   35% { transform: rotate(-5deg); }
 }
 
-@keyframes aab-icon-halo {
-  0%, 46%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent-2) 50%, transparent); }
-  18%           { box-shadow: 0 0 0 8px color-mix(in srgb, var(--accent-2) 0%, transparent); }
-  24%           { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent); }
-  44%           { box-shadow: 0 0 0 9px color-mix(in srgb, var(--accent) 0%, transparent); }
+@keyframes aab-icon-halo-gpu {
+  0%, 48%, 100% { opacity: 0; transform: scale(0.96); }
+  18%           { opacity: 0.55; transform: scale(1.26); }
+  30%           { opacity: 0; transform: scale(1.38); }
 }
 
 .alarm-active-banner {
   position: fixed;
   top: 22px;
   left: 50%;
-  transform: translateX(-50%);
+  transform: translate3d(-50%, 0, 0);
   z-index: 250001;
   display: flex;
   flex-wrap: wrap;
@@ -6957,36 +7091,49 @@ body.alarm-ringing-screen #page-calendar {
   gap: 10px 12px;
   padding: 11px 15px;
   border-radius: 16px;
-  background: color-mix(in srgb, var(--bg-titlebar-solid, #14141c) 90%, #000);
-  border: 1px solid color-mix(in srgb, var(--accent-2) 65%, transparent);
+  background: var(--popover-bg, color-mix(in srgb, var(--bg-titlebar-solid, #14141c) 92%, #000));
+  border: 1px solid color-mix(in srgb, var(--accent-2) 34%, var(--border-widget));
   box-shadow:
-    0 18px 46px rgba(0, 0, 0, 0.65),
-    0 0 0 1px rgba(255, 255, 255, 0.06) inset,
-    0 0 28px color-mix(in srgb, var(--accent-2) 32%, transparent);
-  backdrop-filter: blur(22px) saturate(160%);
-  -webkit-backdrop-filter: blur(22px) saturate(160%);
+    0 18px 44px rgba(0, 0, 0, 0.48),
+    0 0 0 1px rgba(255, 255, 255, 0.06) inset;
+  backdrop-filter: blur(22px) saturate(165%);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
   color: var(--text-primary);
   min-width: 300px;
   max-width: calc(100vw - 32px);
-  animation: aab-enter 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+  animation: aab-enter 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-:root:is([data-style-pack="cyber-hud"], :not([data-style-pack]), [data-style-pack=""]) .alarm-active-banner {
+:root[data-style-pack="cyber-hud"] .alarm-active-banner {
   border-radius: 4px;
+  border-color: color-mix(in srgb, var(--accent-2) 68%, transparent);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.72), 0 0 22px color-mix(in srgb, var(--accent) 28%, transparent);
 }
 
 .alarm-active-banner .aab-icon {
+  position: relative;
   width: 36px;
   height: 36px;
   border-radius: 11px;
-  background: color-mix(in srgb, var(--accent-2) 18%, transparent);
-  border: 1px solid color-mix(in srgb, var(--accent-2) 35%, transparent);
+  background: color-mix(in srgb, var(--accent-2) 15%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-2) 32%, transparent);
   color: var(--accent-2);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  animation: aab-icon-halo 2.4s ease-out infinite;
+}
+
+.alarm-active-banner .aab-icon::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  border: 1.5px solid var(--accent-2);
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: aab-icon-halo-gpu 2.4s ease-out infinite;
 }
 
 .alarm-active-banner .aab-icon .ico {

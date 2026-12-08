@@ -49,62 +49,41 @@
 :root[data-style-pack="apple-classic"] .disconnected-overlay { background: #1c1c1e; }
 
 
-/* Klasik Apple: sağda sarı, yeşil, kırmızı trafik ışıkları; hatırlatıcı zili ve hover'da sol araçlar erişilebilir kalır */
+/* Klasik Apple: sağda sade monokrom macOS ikon kontrolleri (karıştırıcı sağ trafik noktaları yerine) */
 
 
 :root[data-style-pack="apple-classic"] body:not(.mobile-ui-active) .widget-titlebar .tb-right {
-    gap: 7px;
+    gap: 2px;
   }
 
 
 :root[data-style-pack="apple-classic"] body:not(.mobile-ui-active) .widget-titlebar .tb-right .tb-icon-btn:not(.note-reminder-btn) {
-    width: 12px;
-    height: 12px;
-    min-width: 12px;
-    min-height: 12px;
-    border-radius: 50%;
+    width: 22px;
+    height: 22px;
+    min-width: 22px;
+    min-height: 22px;
+    border-radius: 6px;
     padding: 0;
     margin: 0;
-    font-size: 0 !important;
-    line-height: 0;
     border: none;
-    box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.28);
-    opacity: 1;
+    background: transparent;
+    color: var(--text-secondary);
+    opacity: 0.72;
     cursor: pointer;
-    transition: transform .12s ease, filter .12s ease;
-  }
-
-
-:root[data-style-pack="apple-classic"] body:not(.mobile-ui-active) .widget-titlebar .tb-right .tb-icon-btn:not(.note-reminder-btn) .ico {
-    display: none !important;
-  }
-
-
-:root[data-style-pack="apple-classic"] body:not(.mobile-ui-active) .widget-titlebar .tb-right .collapse-btn {
-    background: #FEBC2E !important;
-  }
-
-
-:root[data-style-pack="apple-classic"] body:not(.mobile-ui-active) .widget-titlebar .tb-right .settings-btn {
-    background: #28C840 !important;
-  }
-
-
-:root[data-style-pack="apple-classic"] body:not(.mobile-ui-active) .widget-titlebar .tb-right .close-btn {
-    background: #FF5F57 !important;
+    transition: background .12s ease, color .12s ease, opacity .12s ease;
   }
 
 
 :root[data-style-pack="apple-classic"] body:not(.mobile-ui-active) .widget-titlebar .tb-right .tb-icon-btn:not(.note-reminder-btn):hover {
-    filter: brightness(1.15);
-    transform: scale(1.12);
+    opacity: 1;
+    color: var(--text-primary);
+    background: rgba(255, 255, 255, 0.12);
   }
 
 
-:root[data-style-pack="apple-classic"] body:not(.mobile-ui-active) .widget-titlebar .tb-right .tb-icon-btn:not(.note-reminder-btn):active {
-    filter: brightness(0.78) !important;
-    transform: scale(0.72) !important;
-    transition: transform 0.03s ease !important;
+:root[data-style-pack="apple-classic"] body:not(.mobile-ui-active) .widget-titlebar .tb-right .close-btn:hover {
+    color: #FF5F57 !important;
+    background: color-mix(in srgb, #FF5F57 18%, transparent);
   }
 
 
@@ -160,7 +139,7 @@
   }
   & :is(button.cfp-nav, button.cfp-today-btn, button.habit-mark-btn, button.money-archive-btn, button.money-add-btn, button.tp-add-btn, button.snap-take-btn, button.snap-restore-btn, button.snap-del-btn, button.export-btn, button.sl-set-btn, button.od-on-btn, button.od-set-btn, button.pw-unlock-btn, button.nh-select-btn, button.sub-option-chip, button.style-pack-save-btn, label.file-btn, .nh-btn):active { filter: brightness(0.86); transform: none; }
   /* varsayılan (mavi) butonlar */
-  & :is(button.money-add-btn, button.tp-add-btn, button.cfp-today-btn, button.habit-mark-btn:not(.done), button.style-pack-save-btn, button.preset-builder-save-btn, button.snap-take-btn, button.od-set-btn, button.sl-set-btn, button.pw-unlock-btn, button.sub-option-chip.active, button.sub-option-chip.linear-preset-btn.active, .nh-btn.primary) {
+  & :is(button.money-add-btn, button.tp-add-btn, button.cfp-today-btn, button.style-pack-save-btn, button.preset-builder-save-btn, button.snap-take-btn, button.od-set-btn, button.sl-set-btn, button.pw-unlock-btn, button.sub-option-chip.active, button.sub-option-chip.linear-preset-btn.active, .nh-btn.primary) {
     color: var(--cl-on-accent); background: var(--accent); box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--accent) 65%, #000), 0 0.5px 1px rgba(0,0,0,0.25);
   }
   & button.habit-mark-btn.done { color: var(--success); background: color-mix(in srgb, var(--success) 18%, var(--cl-ctl)); }
@@ -227,9 +206,9 @@
   & .set-row { border-bottom: 0.5px solid var(--cl-hair); }
   & .set-row:last-child { border-bottom: 0; }
 
-  /* ---------- kaydırma çubuğu ---------- */
-  & ::-webkit-scrollbar { width: 11px; height: 11px; }
+  /* ---------- kaydırma çubuğu (ince macOS overlay) ---------- */
+  & ::-webkit-scrollbar { width: 6px; height: 6px; }
   & ::-webkit-scrollbar-track { background: transparent; }
-  & ::-webkit-scrollbar-thumb { background: rgba(128,128,128,0.45); border-radius: 6px; border: 3px solid transparent; background-clip: content-box; }
-  & ::-webkit-scrollbar-thumb:hover { background: rgba(128,128,128,0.7); background-clip: content-box; }
+  & ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.18); border-radius: 999px; border: 1.5px solid transparent; background-clip: content-box; }
+  & ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.36); background-clip: content-box; }
 }

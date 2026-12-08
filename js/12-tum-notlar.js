@@ -1123,9 +1123,40 @@
 
       bringToFront(dragW);
       closeAnyPopover();
+      dragEl.classList.remove("dropped", "drag-committing");
       dragEl.classList.add("dragging");
+      document.body.classList.add("is-widget-dragging");
 
       // PC sürükleme hedef konum önizleme çerçevesi + hizalama kılavuz çizgileri
+      const dragH = getEffectiveWidgetH(dragW);
+      const dragBorderRadius = getComputedStyle(dragEl).borderRadius || "12px";
+      const canvasRectCached = canvasEl.getBoundingClientRect();
+      const dragWs = dragW.workspaceId || "home";
+      const startX = e.clientX, startY = e.clientY;
+      const originX = dragW.x, originY = dragW.y;
+      if (e.shiftKey && dragW.groupId) {
+        dragW.groupId = null;
+      }
+      const groupPeers = dragW.groupId
+        ? state.widgets.filter((other) => other.id !== dragW.id && other.groupId === dragW.groupId && !other.locked && !other.hidden && (other.workspaceId || "home") === dragWs)
+        : [];
+      const peerOrigins = groupPeers.map((o) => {
+        const pel = getWidgetEl(o.id);
+        if (pel) {
+          pel.classList.remove("dropped", "drag-committing");
+          pel.classList.add("dragging-peer");
+        }
+        return { w: o, el: pel, ox: o.x, oy: o.y };
+      });
+      const excludedIds = new Set([dragW.id, ...groupPeers.map((p) => p.id)]);
+      const otherBoxes = (state.widgets || [])
+        .filter((o) => o && !o.hidden && !excludedIds.has(o.id) && (o.workspaceId || "home") === dragWs)
+        .map((o) => {
+          const oh = getEffectiveWidgetH(o);
+          return { x: o.x, y: o.y, r: o.x + o.w, b: o.y + oh };
+        });
+      const hasWidgetStrokes = !!(state.strokes && state.strokes.some((s) => s && s.widgetId));
+
       let dropGhost = null;
       let guideV = null;
       let guideH = null;
@@ -1133,60 +1164,49 @@
         if (dropGhost) return dropGhost;
         dropGhost = document.createElement("div");
         dropGhost.className = "widget-drop-ghost";
-        dropGhost.style.borderRadius = getComputedStyle(dragEl).borderRadius || "12px";
+        dropGhost.style.left = "0px";
+        dropGhost.style.top = "0px";
+        dropGhost.style.width = dragW.w + "px";
+        dropGhost.style.height = dragH + "px";
+        dropGhost.style.zIndex = String(Math.max(1, (dragW.z || 10) - 1));
+        dropGhost.style.borderRadius = dragBorderRadius;
         canvasInner.appendChild(dropGhost);
         return dropGhost;
       }
       function updateDropGuides(gx, gy, snapped) {
         const g = ensureDropGhost();
-        const gh = getEffectiveWidgetH(dragW);
-        g.style.left = gx + "px";
-        g.style.top = gy + "px";
-        g.style.width = dragW.w + "px";
-        g.style.height = gh + "px";
-        g.style.zIndex = String(Math.max(1, (dragW.z || 10) - 1));
+        g.style.transform = "translate3d(" + gx + "px, " + gy + "px, 0)";
         g.classList.toggle("is-snapped", !!snapped);
 
-        // Diğer görünür widget'larla kenar hizalamasını 6px eşikle göster
-        const ws = dragW.workspaceId || "home";
+        // Diğer görünür widget'larla kenar hizalamasını 6px eşikle göster (önbellekli kutular üzerinden)
         const THRESH = 6;
-        let matchX = null, minYSpan = gy, maxYSpan = gy + gh;
+        let matchX = null, minYSpan = gy, maxYSpan = gy + dragH;
         let matchY = null, minXSpan = gx, maxXSpan = gx + dragW.w;
-        const myXs = [gx, gx + dragW.w];
-        const myYs = [gy, gy + gh];
-        (state.widgets || []).forEach((other) => {
-          if (!other || other.id === dragW.id || other.hidden || (other.workspaceId || "home") !== ws) return;
-          const oh = getEffectiveWidgetH(other);
-          const oXs = [other.x, other.x + other.w];
-          const oYs = [other.y, other.y + oh];
-          for (const mx of myXs) {
-            for (const ox of oXs) {
-              if (Math.abs(mx - ox) <= THRESH) {
-                matchX = ox;
-                minYSpan = Math.min(minYSpan, other.y);
-                maxYSpan = Math.max(maxYSpan, other.y + oh);
-              }
-            }
+        const myX0 = gx, myX1 = gx + dragW.w;
+        const myY0 = gy, myY1 = gy + dragH;
+        for (let i = 0; i < otherBoxes.length; i++) {
+          const ob = otherBoxes[i];
+          if (Math.abs(myX0 - ob.x) <= THRESH || Math.abs(myX1 - ob.x) <= THRESH) {
+            matchX = ob.x; minYSpan = Math.min(minYSpan, ob.y); maxYSpan = Math.max(maxYSpan, ob.b);
+          } else if (Math.abs(myX0 - ob.r) <= THRESH || Math.abs(myX1 - ob.r) <= THRESH) {
+            matchX = ob.r; minYSpan = Math.min(minYSpan, ob.y); maxYSpan = Math.max(maxYSpan, ob.b);
           }
-          for (const my of myYs) {
-            for (const oy of oYs) {
-              if (Math.abs(my - oy) <= THRESH) {
-                matchY = oy;
-                minXSpan = Math.min(minXSpan, other.x);
-                maxXSpan = Math.max(maxXSpan, other.x + other.w);
-              }
-            }
+          if (Math.abs(myY0 - ob.y) <= THRESH || Math.abs(myY1 - ob.y) <= THRESH) {
+            matchY = ob.y; minXSpan = Math.min(minXSpan, ob.x); maxXSpan = Math.max(maxXSpan, ob.r);
+          } else if (Math.abs(myY0 - ob.b) <= THRESH || Math.abs(myY1 - ob.b) <= THRESH) {
+            matchY = ob.b; minXSpan = Math.min(minXSpan, ob.x); maxXSpan = Math.max(maxXSpan, ob.r);
           }
-        });
+        }
 
         if (matchX !== null) {
           if (!guideV) {
             guideV = document.createElement("div");
             guideV.className = "widget-align-guide is-v";
+            guideV.style.left = "0px";
+            guideV.style.top = "0px";
             canvasInner.appendChild(guideV);
           }
-          guideV.style.left = matchX + "px";
-          guideV.style.top = (minYSpan - 12) + "px";
+          guideV.style.transform = "translate3d(" + matchX + "px, " + (minYSpan - 12) + "px, 0)";
           guideV.style.height = (maxYSpan - minYSpan + 24) + "px";
         } else if (guideV) {
           guideV.remove();
@@ -1197,10 +1217,11 @@
           if (!guideH) {
             guideH = document.createElement("div");
             guideH.className = "widget-align-guide is-h";
+            guideH.style.left = "0px";
+            guideH.style.top = "0px";
             canvasInner.appendChild(guideH);
           }
-          guideH.style.top = matchY + "px";
-          guideH.style.left = (minXSpan - 12) + "px";
+          guideH.style.transform = "translate3d(" + (minXSpan - 12) + "px, " + matchY + "px, 0)";
           guideH.style.width = (maxXSpan - minXSpan + 24) + "px";
         } else if (guideH) {
           guideH.remove();
@@ -1213,16 +1234,14 @@
         if (guideH) { guideH.remove(); guideH = null; }
       }
 
-      const startX = e.clientX, startY = e.clientY;
-      const originX = dragW.x, originY = dragW.y;
-      if (e.shiftKey && dragW.groupId) {
-        dragW.groupId = null;
-      }
       let pushedDragUndo = clonedDrag;
       let wasSnapped = false;
       let activeNestSlot = null;
       let ctrlMagnetActive = !!e.ctrlKey;
       let lastClientX = startX, lastClientY = startY;
+      let dragRafId = 0;
+      let pendingDragMove = null;
+      let lastDragFrameAt = 0;
       const dragMagnetBtn = dragEl.querySelector(".magnet-btn");
 
       function syncCtrlMagnetUI(active) {
@@ -1245,11 +1264,10 @@
         let newX = originX + rawDx, newY = originY + rawDy;
 
         // Fare ekranın çok dışına taşsa bile başlık çubuğu daima ekranda ulaşılabilir kalsın.
-        const rect = canvasEl.getBoundingClientRect();
         const minX = -camera.x - WIDGET_DRAG_MARGIN;
         const minY = -camera.y;
-        const maxX = -camera.x + rect.width + WIDGET_DRAG_MARGIN - dragW.w;
-        const maxY = -camera.y + rect.height + WIDGET_DRAG_MARGIN - getEffectiveWidgetH(dragW);
+        const maxX = -camera.x + canvasRectCached.width + WIDGET_DRAG_MARGIN - dragW.w;
+        const maxY = -camera.y + canvasRectCached.height + WIDGET_DRAG_MARGIN - dragH;
         newX = Math.min(maxX, Math.max(minX, newX));
         newY = Math.min(maxY, Math.max(minY, newY));
 
@@ -1282,36 +1300,30 @@
 
         const deltaX = newX - dragW.x;
         let deltaY = newY - dragW.y;
-        const dragWs = dragW.workspaceId || "home";
-        const groupPeers = dragW.groupId
-          ? state.widgets.filter((other) => other.id !== dragW.id && other.groupId === dragW.groupId && !other.locked && !other.hidden && (other.workspaceId || "home") === dragWs)
-          : [];
-        if (groupPeers.length) {
-          const minPeerY = groupPeers.reduce((m, o) => Math.min(m, o.y), dragW.y);
+        if (peerOrigins.length) {
+          const minPeerY = peerOrigins.reduce((m, p) => Math.min(m, p.w.y), dragW.y);
           if (minPeerY + deltaY < -camera.y) {
             deltaY = -camera.y - minPeerY;
             newY = dragW.y + deltaY;
           }
         }
         dragW.x = newX; dragW.y = newY;
-        dragEl.style.left = dragW.x + "px";
-        dragEl.style.top = dragW.y + "px";
+        dragEl.style.transform = "translate3d(" + (dragW.x - originX) + "px, " + (dragW.y - originY) + "px, 0)";
         if (Math.hypot(rawDx, rawDy) > 3) {
           updateDropGuides(dragW.x, dragW.y, wasSnapped);
         }
 
-        if (groupPeers.length) {
-          groupPeers.forEach((other) => {
-            other.x += deltaX; other.y += deltaY;
-            const otherEl = getWidgetEl(other.id);
-            if (otherEl) {
-              otherEl.style.left = other.x + "px";
-              otherEl.style.top = other.y + "px";
+        if (peerOrigins.length) {
+          for (let i = 0; i < peerOrigins.length; i++) {
+            const p = peerOrigins[i];
+            p.w.x += deltaX; p.w.y += deltaY;
+            if (p.el) {
+              p.el.style.transform = "translate3d(" + (p.w.x - p.ox) + "px, " + (p.w.y - p.oy) + "px, 0)";
             }
-          });
+          }
         }
-        redrawStrokes();
-        if (typeof renderConnections === "function") renderConnections();
+        if (hasWidgetStrokes) redrawStrokes();
+        if (state.connections && state.connections.length && typeof renderConnections === "function") renderConnections();
         if (wasSnapped) {
           if (typeof clearNestDropPreview === "function") clearNestDropPreview(dragEl);
           activeNestSlot = null;
@@ -1322,7 +1334,22 @@
 
       function onMove(ev) {
         if (ev.ctrlKey !== ctrlMagnetActive) syncCtrlMagnetUI(ev.ctrlKey);
-        applyDragAt(ev.clientX, ev.clientY, ev.ctrlKey);
+        const nowTs = performance.now();
+        if (!dragRafId && (nowTs - lastDragFrameAt) >= 4.5) {
+          lastDragFrameAt = nowTs;
+          applyDragAt(ev.clientX, ev.clientY, ev.ctrlKey);
+          return;
+        }
+        pendingDragMove = { x: ev.clientX, y: ev.clientY, ctrl: ev.ctrlKey };
+        if (dragRafId) return;
+        dragRafId = requestAnimationFrame(() => {
+          dragRafId = 0;
+          if (!pendingDragMove) return;
+          lastDragFrameAt = performance.now();
+          const m = pendingDragMove;
+          pendingDragMove = null;
+          applyDragAt(m.x, m.y, m.ctrl);
+        });
       }
       function onDragKeyDown(ev) {
         if (ev.key === "Control" && !ctrlMagnetActive) {
@@ -1342,10 +1369,41 @@
         captureTarget.removeEventListener("pointercancel", onUp);
         window.removeEventListener("keydown", onDragKeyDown);
         window.removeEventListener("keyup", onDragKeyUp);
+        if (dragRafId) {
+          cancelAnimationFrame(dragRafId);
+          dragRafId = 0;
+        }
+        if (pendingDragMove) {
+          const m = pendingDragMove;
+          pendingDragMove = null;
+          applyDragAt(m.x, m.y, m.ctrl);
+        }
         syncCtrlMagnetUI(false);
         cleanupDropGuides();
         if (typeof clearNestDropPreview === "function") clearNestDropPreview(dragEl);
-        dragEl.classList.remove("dragging");
+        // Faz 1: transition:none aktifken translate3d -> left/top konumuna aktar ve stili senkron boşalt
+        dragEl.classList.add("drag-committing");
+        dragEl.style.transform = "";
+        dragEl.style.left = dragW.x + "px";
+        dragEl.style.top = dragW.y + "px";
+        void dragEl.offsetWidth;
+        for (let i = 0; i < peerOrigins.length; i++) {
+          const p = peerOrigins[i];
+          if (p.el) {
+            p.el.classList.add("drag-committing");
+            p.el.style.transform = "";
+            p.el.style.left = p.w.x + "px";
+            p.el.style.top = p.w.y + "px";
+            void p.el.offsetWidth;
+          }
+        }
+        // Faz 2: transform artık 'none' çözümlendikten sonra sürükleme sınıflarını kaldır
+        document.body.classList.remove("is-widget-dragging");
+        dragEl.classList.remove("dragging", "drag-committing");
+        for (let i = 0; i < peerOrigins.length; i++) {
+          const p = peerOrigins[i];
+          if (p.el) p.el.classList.remove("dragging-peer", "drag-committing");
+        }
         dragEl.classList.add("dropped");
         setTimeout(() => dragEl.classList.remove("dropped"), 260);
         const snappedAtEnd = wasSnapped;
@@ -1390,43 +1448,76 @@
       const startX = e.clientX, startY = e.clientY;
       const originW = w.w, originH = w.h;
       let pushedResizeUndo = false;
+      let resizeRafId = 0;
+      let pendingResize = null;
+      let lastResizeFrameAt = 0;
+      const MIN_SIZES = {
+        spotify: [148, 58],
+        calendar: [116, 86],
+        clock: [124, 76],
+        countdown: [140, 78],
+        weather: [146, 84],
+        bookmarks: [140, 72],
+        series: [160, 88],
+      };
+      const [minW, minH] = MIN_SIZES[w.type] || [140, 90];
+      const sc = (typeof cam !== "undefined" && cam && cam.scale) ? cam.scale : 1;
+      const narrowTbThresh = (w.type === "today" || w.type === "sticky") ? 330 : 270;
       el.classList.add("is-resizing");
+      document.body.classList.add("is-widget-resizing");
       resizeHandle.setPointerCapture(e.pointerId);
 
-      function onMove(ev) {
-        if (!pushedResizeUndo && Math.hypot(ev.clientX - startX, ev.clientY - startY) > 2) {
+      function applyResizeAt(clientX, clientY) {
+        if (!pushedResizeUndo && Math.hypot(clientX - startX, clientY - startY) > 2) {
           pushedResizeUndo = true;
           if (typeof pushUndoSnapshot === "function") pushUndoSnapshot();
         }
         const prevW = w.w, prevH = w.h;
-        const sc = (typeof cam !== "undefined" && cam && cam.scale) ? cam.scale : 1;
-        const dx = (ev.clientX - startX) / sc;
-        const dy = (ev.clientY - startY) / sc;
-        const MIN_SIZES = {
-          spotify: [148, 58],
-          calendar: [116, 86],
-          clock: [124, 76],
-          countdown: [140, 78],
-          weather: [146, 84],
-          bookmarks: [140, 72],
-          series: [160, 88],
-        };
-        const [minW, minH] = MIN_SIZES[w.type] || [140, 90];
+        const dx = (clientX - startX) / sc;
+        const dy = (clientY - startY) / sc;
         w.w = Math.round(Math.max(minW, originW + dx));
         w.h = Math.round(Math.max(minH, originH + dy));
         el.style.width = w.w + "px";
         el.style.height = w.h + "px";
         el.classList.toggle("narrow", w.w < 190);
-        el.classList.toggle("narrow-tb", w.w < ((w.type === "today" || w.type === "sticky") ? 330 : 270));
+        el.classList.toggle("narrow-tb", w.w < narrowTbThresh);
         if (typeof syncImageOverlaysOnResize === "function") {
           syncImageOverlaysOnResize(w, el, prevW, prevH);
         }
-        if (typeof renderConnections === "function") renderConnections();
+        if (state.connections && state.connections.length && typeof renderConnections === "function") renderConnections();
+      }
+      function onMove(ev) {
+        const nowTs = performance.now();
+        if (!resizeRafId && (nowTs - lastResizeFrameAt) >= 4.5) {
+          lastResizeFrameAt = nowTs;
+          applyResizeAt(ev.clientX, ev.clientY);
+          return;
+        }
+        pendingResize = { x: ev.clientX, y: ev.clientY };
+        if (resizeRafId) return;
+        resizeRafId = requestAnimationFrame(() => {
+          resizeRafId = 0;
+          if (!pendingResize) return;
+          lastResizeFrameAt = performance.now();
+          const pr = pendingResize;
+          pendingResize = null;
+          applyResizeAt(pr.x, pr.y);
+        });
       }
       function onUp() {
         resizeHandle.removeEventListener("pointermove", onMove);
         resizeHandle.removeEventListener("pointerup", onUp);
         resizeHandle.removeEventListener("pointercancel", onUp);
+        if (resizeRafId) {
+          cancelAnimationFrame(resizeRafId);
+          resizeRafId = 0;
+        }
+        if (pendingResize) {
+          const pr = pendingResize;
+          pendingResize = null;
+          applyResizeAt(pr.x, pr.y);
+        }
+        document.body.classList.remove("is-widget-resizing");
         el.classList.remove("is-resizing");
         el.dataset.justResized = "1";
         setTimeout(() => { delete el.dataset.justResized; }, 240);

@@ -29,10 +29,46 @@
   function stripHtml(html) {
     return String(html || "")
       .replace(/<br\s*\/?>/gi, " ")
+      .replace(/<\/(p|div|li|h[1-6])>/gi, " ")
       .replace(/<[^>]+>/g, "")
       .replace(/&nbsp;/gi, " ")
+      .replace(/&amp;/gi, "&")
+      .replace(/&lt;/gi, "<")
+      .replace(/&gt;/gi, ">")
+      .replace(/&quot;/gi, '"')
+      .replace(/&#39;/gi, "'")
       .replace(/\s+/g, " ")
       .trim();
+  }
+
+  function parseBridgeHHMM(str) {
+    const m = /^(\d{1,2}):(\d{2})$/.exec(String(str || "").trim());
+    if (!m) return null;
+    const hh = parseInt(m[1], 10);
+    const mm = parseInt(m[2], 10);
+    if (hh < 0 || hh > 24 || mm < 0 || mm > 59 || (hh === 24 && mm > 0)) return null;
+    return hh * 60 + mm;
+  }
+
+  function isWidgetPrivacyLocked(w) {
+    return !!(w && (w.password || w.passwordHash || w.lockedNote));
+  }
+
+  function resolveActiveOSThemeId(rawPack, st) {
+    const s = st || (typeof state !== "undefined" && state ? state : {});
+    const ds = (typeof document !== "undefined" && document.documentElement && document.documentElement.dataset)
+      ? document.documentElement.dataset
+      : {};
+    const pack = String(rawPack || ds.stylePack || s.activeStylePack || s.stylePack || "").toLowerCase();
+    const tone = String(ds.linearTone || s.linearColorPreset || s.linearPreset || "").toLowerCase();
+    const appleVar = String(s.appleVariant || "").toLowerCase();
+
+    if (pack === "apple-classic" || (pack === "apple" && appleVar === "classic")) return "apple-classic";
+    if (pack === "apple-glass" || pack === "apple") return "apple-glass";
+    if (pack === "linear-arctic" || ((pack === "linear-minimal" || pack === "linear") && tone === "arctic")) return "linear-arctic";
+    if (pack === "linear-minimal" || pack === "linear-dark" || pack === "linear") return "linear-dark";
+    if (pack === "cyber-hud" || pack === "cyberpunk" || pack === "neon-terminal") return "cyberpunk";
+    return "apple-glass";
   }
 
   function buildSnapshot() {
@@ -41,25 +77,72 @@
     const now = new Date();
     const todayKey = safeDateKey(now);
 
-    // 1. Tema renkleri (OS widget'ları aktif Pantheon temasına otomatik uysun)
-    const pack = st.stylePack || st.activeStylePack || "linear-minimal";
-    const isLight = pack === "linear-minimal" && st.linearPreset === "arctic";
+    // 1. Tema renkleri (gerçek DOM dataset + state pack + varyant algılama)
+    const pack = resolveActiveOSThemeId(null, st);
+    const activeCustomPack = (st && st.activeStylePack && Array.isArray(st.customStylePacks))
+      ? st.customStylePacks.find((p) => p && p.id === st.activeStylePack)
+      : null;
+    const isSkinLight = (typeof document !== "undefined" && document.documentElement && document.documentElement.dataset && document.documentElement.dataset.skinTone === "light")
+      || !!(activeCustomPack && ((activeCustomPack.design && activeCustomPack.design.skinTone === "light") || activeCustomPack.skinTone === "light"));
+    const isLight = pack === "linear-arctic" || isSkinLight;
+    const defaultPalette = {
+      "apple-glass":   { bg: "rgba(24,28,40,0.44)", accent: "#0A84FF", accent2: "#38BDF8", text: "#F8FAFC" },
+      "apple-classic": { bg: "rgba(28,31,38,0.88)", accent: "#007AFF", accent2: "#64D2FF", text: "#F5F7FA" },
+      "linear-dark":   { bg: "#111318",            accent: "#5E6AD2", accent2: "#818CF8", text: "#F4F5F8" },
+      "linear-arctic": { bg: "#FFFFFF",            accent: "#4F46E5", accent2: "#0284C7", text: "#0F172A" },
+      "cyberpunk":     { bg: "rgba(10,12,20,0.92)", accent: "#FF2A54", accent2: "#00F5D4", text: "#F8FAFC" },
+    }[pack] || { bg: "#141620", accent: "#0A84FF", accent2: "#38BDF8", text: "#F8FAFC" };
+
+    const cssBg = rootStyle ? (rootStyle.getPropertyValue("--bg-widget") || "").trim() : "";
+    const cssAcc = rootStyle ? (rootStyle.getPropertyValue("--accent") || "").trim() : "";
+    const cssAcc2 = rootStyle ? (rootStyle.getPropertyValue("--accent-2") || "").trim() : "";
+    const cssTxt = rootStyle ? (rootStyle.getPropertyValue("--text-primary") || "").trim() : "";
+
     const theme = {
       pack: pack,
       isLight: isLight,
-      bg: rootStyle ? (rootStyle.getPropertyValue("--bg-widget") || "#141620").trim() : "#141620",
-      accent: rootStyle ? (rootStyle.getPropertyValue("--accent") || "#6366F1").trim() : "#6366F1",
-      accent2: rootStyle ? (rootStyle.getPropertyValue("--accent-2") || "#38BDF8").trim() : "#38BDF8",
-      text: rootStyle ? (rootStyle.getPropertyValue("--text-primary") || "#F8FAFC").trim() : "#F8FAFC",
+      bg: isLight ? "#FFFFFF" : (cssBg || defaultPalette.bg),
+      accent: cssAcc || defaultPalette.accent,
+      accent2: cssAcc2 || defaultPalette.accent2,
+      text: isLight ? "#0F172A" : (cssTxt || defaultPalette.text),
     };
 
-    // 2. Bugünün takvim görevleri + içinde bulunulan ayın mini takvim özeti
-    const rawDayTasks = (st.calendar && Array.isArray(st.calendar[todayKey])) ? st.calendar[todayKey] : [];
-    const tasks = rawDayTasks.slice(0, 12).map((t) => ({
-      id: String(t.id || ""),
-      text: String(t.text || "").slice(0, 100),
-      done: !!t.done,
-    }));
+    // 2. Bugünün takvim görevleri + içinde bulunulan ayın mini takvim özeti (gerçek takvim widget'ı + eski state.calendar yedek)
+    const calW = typeof getPrimaryCalendarWidget === "function" ? getPrimaryCalendarWidget() : null;
+    const readDayTasksRaw = (k) => {
+      const merged = [];
+      const seen = new Set();
+      const pushList = (arr) => {
+        if (!Array.isArray(arr)) return;
+        for (const it of arr) {
+          if (!it) continue;
+          const id = String(it.id || "");
+          if (id && seen.has(id)) continue;
+          if (id) seen.add(id);
+          const txt = String(it.text || it.title || "").trim();
+          if (!txt) continue;
+          merged.push({
+            id: id || ("t_" + merged.length),
+            text: txt.slice(0, 100),
+            done: !!it.done,
+          });
+        }
+      };
+      if (calW) {
+        try {
+          const items = typeof getCalDayItems === "function"
+            ? getCalDayItems(calW, k)
+            : (calW.calNoteItems && Array.isArray(calW.calNoteItems[k]) ? calW.calNoteItems[k] : []);
+          pushList(items);
+        } catch (_) {}
+      }
+      if (st.calendar && Array.isArray(st.calendar[k])) {
+        pushList(st.calendar[k]);
+      }
+      return merged;
+    };
+
+    const tasks = readDayTasksRaw(todayKey).slice(0, 12);
     const doneCount = tasks.filter((t) => t.done).length;
 
     const TR_MONTHS_FULL = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
@@ -72,14 +155,10 @@
     const tasksByDay = {};
     for (let d = 1; d <= daysInMonth; d++) {
       const k = calY + "-" + calM + "-" + d;
-      const arr = st.calendar && Array.isArray(st.calendar[k]) ? st.calendar[k] : null;
+      const arr = readDayTasksRaw(k);
       if (arr && arr.length) {
         daysWithEvents.push(d);
-        tasksByDay[d] = arr.slice(0, 8).map((t) => ({
-          id: String(t.id || ""),
-          text: String(t.text || "").slice(0, 90),
-          done: !!t.done,
-        }));
+        tasksByDay[d] = arr.slice(0, 8);
       }
     }
     const calendarMonth = {
@@ -107,16 +186,20 @@
         doneToday: !!(h.habitDone && h.habitDone[todayKey]),
       }));
 
-    // 4. Aktif 24 Saat zaman bloğu (V2 dikey zaman akışı: önceki · şu an · sıradaki)
+    // 4. Aktif 24 Saat zaman bloğu (gerçek alan w.timeEntries + eski w.timeSlices yedeği)
     let timeBlockNow = null;
-    const tpW = widgets.find((w) => w && w.type === "timepie" && Array.isArray(w.timeSlices) && w.timeSlices.length);
+    const tpW = widgets.find((w) =>
+      w && w.type === "timepie" &&
+      ((Array.isArray(w.timeEntries) && w.timeEntries.length) || (Array.isArray(w.timeSlices) && w.timeSlices.length))
+    );
     if (tpW) {
+      const rawSlices = (Array.isArray(tpW.timeEntries) && tpW.timeEntries.length) ? tpW.timeEntries : tpW.timeSlices;
       const fmtClock = (totalMin) => {
         const m = ((Math.round(totalMin) % 1440) + 1440) % 1440;
         return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
       };
-      const startParts = String(tpW.timeDayStart || "08:00").split(":");
-      const dayStartMin = (parseInt(startParts[0], 10) || 8) * 60 + (parseInt(startParts[1], 10) || 0);
+      const parsedStart = parseBridgeHHMM(tpW.timeDayStart);
+      const dayStartMin = parsedStart !== null ? parsedStart : 480;
       const nowMin = now.getHours() * 60 + now.getMinutes();
       let rel = nowMin - dayStartMin;
       if (rel < 0) rel += 1440;
@@ -124,25 +207,36 @@
       const built = [];
       let cursor = 0;
       let activeIdx = -1;
-      for (let idx = 0; idx < tpW.timeSlices.length; idx++) {
-        const s = tpW.timeSlices[idx];
-        const dur = Math.max(0, (Number(s.hours) || 0) * 60);
-        const startClock = fmtClock(dayStartMin + cursor);
-        const isNow = dur > 0 && rel >= cursor && rel < cursor + dur;
-        const elapsed = isNow ? (rel - cursor) : 0;
-        const leftMin = isNow ? Math.max(1, Math.round(cursor + dur - rel)) : 0;
+      for (let idx = 0; idx < rawSlices.length; idx++) {
+        const s = rawSlices[idx];
+        if (!s) continue;
+        const cStart = parseBridgeHHMM(s.startTime);
+        const cEnd = parseBridgeHHMM(s.endTime);
+        let sRel, dur;
+        if (cStart !== null && cEnd !== null) {
+          sRel = ((cStart - dayStartMin) % 1440 + 1440) % 1440;
+          dur = cEnd > cStart ? (cEnd - cStart) : (1440 - cStart + cEnd);
+          cursor = sRel + dur;
+        } else {
+          sRel = cursor;
+          dur = Math.max(0, (Number(s.hours) || 0) * 60);
+          cursor += dur;
+        }
+        const startClock = s.startTime && cStart !== null ? s.startTime : fmtClock(dayStartMin + sRel);
+        const isNow = dur > 0 && rel >= sRel && rel < sRel + dur;
+        const elapsed = isNow ? (rel - sRel) : 0;
+        const leftMin = isNow ? Math.max(1, Math.round(sRel + dur - rel)) : 0;
         const progressPct = isNow ? Math.max(2, Math.min(100, Math.round((elapsed / dur) * 100))) : 0;
-        if (isNow) activeIdx = idx;
+        if (isNow && activeIdx < 0) activeIdx = built.length;
         built.push({
           label: String(s.label || "Blok").slice(0, 40),
           color: s.color || theme.accent,
           startText: startClock,
           isNow: isNow,
-          isPast: !isNow && (cursor + dur <= rel),
+          isPast: !isNow && (sRel + dur <= rel),
           leftMin: leftMin,
           progressPct: progressPct,
         });
-        cursor += dur;
       }
 
       if (activeIdx >= 0) {
@@ -165,19 +259,39 @@
           nextLabel: nextSlice && nextSlice !== cur ? nextSlice.label : "",
           timelineBlocks: timelineBlocks,
         };
+      } else if (built.length) {
+        const nextIdx = Math.max(0, built.findIndex((it) => !it.isPast));
+        const cur = built[nextIdx];
+        const sliceStart = Math.max(0, Math.min(nextIdx, Math.max(0, built.length - 3)));
+        timeBlockNow = {
+          label: cur.label,
+          color: cur.color,
+          leftMin: 0,
+          progressPct: 0,
+          nextLabel: cur.label,
+          timelineBlocks: built.slice(sliceStart, sliceStart + 3).map((it) => ({
+            label: it.label,
+            color: it.color,
+            startText: it.startText,
+            state: it.isPast ? "past" : "next",
+            leftMin: 0,
+            progressPct: 0,
+          })),
+        };
       }
     }
 
-    // 5. Geri sayımlar (en yakın 3)
+    // 5. Geri sayımlar (en yakın 3 · gerçek alan w.countdownTarget + eski w.countdownDate)
     const countdowns = widgets
-      .filter((w) => w && w.type === "countdown" && w.countdownDate)
+      .filter((w) => w && w.type === "countdown" && (w.countdownTarget || w.countdownDate))
       .map((w) => {
-        const targetMs = new Date(w.countdownDate + "T00:00:00").getTime();
+        const rawDt = String(w.countdownTarget || w.countdownDate);
+        const targetMs = new Date(rawDt.includes("T") ? rawDt : rawDt + "T00:00:00").getTime();
         const diffDays = isNaN(targetMs) ? null : Math.ceil((targetMs - now.getTime()) / 86400000);
         return {
           id: w.id,
-          title: String(w.title || "Geri Sayım").slice(0, 40),
-          targetDate: w.countdownDate,
+          title: String(w.countdownLabel || w.title || "Geri Sayım").slice(0, 40),
+          targetDate: rawDt.slice(0, 10),
           daysLeft: diffDays,
         };
       })
@@ -198,25 +312,24 @@
       }
     } catch (_) {}
 
-    // 7. İlk kilitli olmayan yapışkan not (yoksa ilk kilitli olmayan normal not)
+    // 7. İlk kilitli olmayan yapışkan not (gizlilik: w.password dahil kilitli notları kesinlikle hariç tut)
     let stickyNote = null;
-    const unlockedSticky = widgets.find((w) => w && w.type === "sticky" && !w.passwordHash && !w.lockedNote);
+    const unlockedStickies = widgets.filter((w) => w && w.type === "sticky" && !isWidgetPrivacyLocked(w));
+    const unlockedSticky = unlockedStickies.find((w) => stripHtml(w.content || w.stickyText || w.text || "").length > 0) || unlockedStickies[0] || null;
     if (unlockedSticky) {
       stickyNote = {
         id: unlockedSticky.id,
         title: String(unlockedSticky.title || "Yapışkan Not").slice(0, 40),
-        text: String(unlockedSticky.stickyText || "").trim().slice(0, 260),
+        text: stripHtml(unlockedSticky.content || unlockedSticky.stickyText || unlockedSticky.text || "").slice(0, 260),
       };
     }
 
     let pinnedNote = null;
-    const unlockedText = widgets.find((w) => w && w.type === "text" && !w.passwordHash && !w.lockedNote);
-    if (unlockedText && Array.isArray(unlockedText.blocks)) {
-      const preview = unlockedText.blocks
-        .map((b) => stripHtml(b && b.html))
-        .filter(Boolean)
-        .join(" · ")
-        .slice(0, 180);
+    const unlockedText = widgets.find((w) => w && w.type === "text" && !isWidgetPrivacyLocked(w));
+    if (unlockedText) {
+      const preview = Array.isArray(unlockedText.blocks)
+        ? unlockedText.blocks.map((b) => stripHtml(b && b.html)).filter(Boolean).join(" · ").slice(0, 180)
+        : stripHtml(unlockedText.content || "").slice(0, 180);
       pinnedNote = {
         id: unlockedText.id,
         title: String(unlockedText.title || "Not").slice(0, 40),
@@ -315,17 +428,15 @@
   }
 
   function resolveOSWidgetTheme(rawPack) {
-    if (rawPack === "apple-classic") return "apple-classic";
-    if (rawPack === "cyberpunk") return "cyberpunk";
-    return "apple-glass";
+    return resolveActiveOSThemeId(rawPack, null);
   }
 
   function renderWidgetHtml(kind, snap, showClose) {
     const s = snap || {};
     const th = s.theme || {};
     const oswTheme = resolveOSWidgetTheme(th.pack);
-    const accent = th.accent || (oswTheme === "cyberpunk" ? "#FF2A54" : "#0A84FF");
-    const text = th.text || "#F8FAFC";
+    const accent = th.accent || (oswTheme === "cyberpunk" ? "#FF2A54" : (oswTheme.startsWith("linear") ? "#5E6AD2" : "#0A84FF"));
+    const text = th.text || (oswTheme === "linear-arctic" ? "#0F172A" : "#F8FAFC");
     const styleVars =
       "--osw-accent:" + esc(accent) +
       ";--osw-text:" + esc(text);
@@ -352,11 +463,11 @@
         bodyHtml = '<div class="osw-empty">Henüz geri sayım eklenmedi.</div>';
       }
     } else if (kind === "sticky") {
-      kicker = "Yapışkan Not";
       const note = s.stickyNote || (s.pinnedNote ? { title: s.pinnedNote.title, text: s.pinnedNote.preview } : null);
+      const customTitle = note && note.title && note.title !== "Not" ? note.title : "Yapışkan Not";
+      kicker = customTitle;
       if (note && (note.text || note.title)) {
         bodyHtml =
-          '<div class="osw-sticky-title">' + esc(note.title || "Not") + '</div>' +
           '<div class="osw-sticky-text">' + esc(note.text || "İçerik boş…") + '</div>';
       } else {
         bodyHtml = '<div class="osw-empty">Kilitli olmayan yapışkan not yok.</div>';
@@ -480,7 +591,9 @@
         '<div class="osw-card" data-osw-theme="' + esc(oswTheme) + '" data-osw-kind="quickcapture" style="' + styleVars + '" data-tauri-drag-region>' +
           (showClose ? '<button type="button" class="osw-close-btn" title="Kapat">×</button>' : '') +
           '<form class="osw-qc-form">' +
-            '<span class="osw-dot"></span>' +
+            '<span class="osw-qc-ico" aria-hidden="true">' +
+              '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>' +
+            '</span>' +
             '<input type="text" class="osw-qc-inp" placeholder="Hızlı not veya görev yaz…" autocomplete="off" />' +
             '<button type="submit" class="osw-qc-btn" title="Kaydet">+</button>' +
           '</form>' +
@@ -656,26 +769,50 @@
       const act = typeof rawPayload === "string" ? JSON.parse(rawPayload) : rawPayload;
       if (!act || !act.type || typeof state === "undefined" || !state) return;
       state.calendar = state.calendar || {};
+      const calW = typeof getPrimaryCalendarWidget === "function" ? getPrimaryCalendarWidget() : null;
+      const appendCalTask = (dk, text) => {
+        const newId = "osw_" + Date.now().toString(36);
+        const cleanTxt = String(text).slice(0, 140);
+        if (calW && typeof getCalDayItems === "function" && typeof saveCalDayItems === "function") {
+          const items = getCalDayItems(calW, dk).slice();
+          items.push({ id: newId, text: cleanTxt, done: false });
+          saveCalDayItems(calW, dk, items);
+        } else {
+          const list = Array.isArray(state.calendar[dk]) ? state.calendar[dk] : [];
+          list.push({ id: newId, text: cleanTxt, done: false });
+          state.calendar[dk] = list;
+        }
+      };
       if (act.type === "quick-capture" && act.text) {
-        const dk = safeDateKey(new Date());
-        const list = Array.isArray(state.calendar[dk]) ? state.calendar[dk] : [];
-        list.push({ id: "osw_" + Date.now().toString(36), text: String(act.text).slice(0, 140), done: false });
-        state.calendar[dk] = list;
+        appendCalTask(safeDateKey(new Date()), act.text);
         if (typeof scheduleSave === "function") scheduleSave();
         if (typeof renderAll === "function") renderAll();
         pushSnapshot(true);
       } else if (act.type === "cal-add" && act.dateKey && act.text) {
-        const list = Array.isArray(state.calendar[act.dateKey]) ? state.calendar[act.dateKey] : [];
-        list.push({ id: "osw_" + Date.now().toString(36), text: String(act.text).slice(0, 120), done: false });
-        state.calendar[act.dateKey] = list;
+        appendCalTask(act.dateKey, act.text);
         if (typeof scheduleSave === "function") scheduleSave();
         if (typeof renderAll === "function") renderAll();
         pushSnapshot(true);
       } else if (act.type === "cal-toggle" && act.dateKey && act.taskId) {
-        const list = Array.isArray(state.calendar[act.dateKey]) ? state.calendar[act.dateKey] : [];
-        const item = list.find((t) => String(t.id) === String(act.taskId));
-        if (item) {
-          item.done = !item.done;
+        let toggled = false;
+        if (calW && typeof getCalDayItems === "function" && typeof saveCalDayItems === "function") {
+          const items = getCalDayItems(calW, act.dateKey).slice();
+          const item = items.find((t) => String(t.id) === String(act.taskId));
+          if (item) {
+            item.done = !item.done;
+            saveCalDayItems(calW, act.dateKey, items);
+            toggled = true;
+          }
+        }
+        if (!toggled) {
+          const list = Array.isArray(state.calendar[act.dateKey]) ? state.calendar[act.dateKey] : [];
+          const item = list.find((t) => String(t.id) === String(act.taskId));
+          if (item) {
+            item.done = !item.done;
+            toggled = true;
+          }
+        }
+        if (toggled) {
           if (typeof scheduleSave === "function") scheduleSave();
           if (typeof renderAll === "function") renderAll();
           pushSnapshot(true);

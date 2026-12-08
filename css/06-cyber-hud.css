@@ -86,8 +86,12 @@
 
   & .ps-tab {
     position: relative;
-    width: 24px;
-    height: 92px;
+    width: 26px;
+    height: auto;
+    min-height: 108px;
+    padding: 14px 0 18px;
+    flex: 0 0 auto;
+    box-sizing: border-box;
     background: var(--cy-surface);
     backdrop-filter: blur(24px);
     -webkit-backdrop-filter: blur(24px);
@@ -98,7 +102,12 @@
     clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
     opacity: 0.58;
     box-shadow: none;
-    transition: all 0.16s ease;
+    transition: opacity 0.16s ease, background 0.16s ease, border-color 0.16s ease !important;
+  }
+
+  & .ps-tab.ps-add-tab {
+    min-height: 30px !important;
+    padding: 0 !important;
   }
 
   & .ps-tab::before {
@@ -429,7 +438,7 @@
     clip-path: var(--poly);
   }
 
-  & .widget:hover {
+  & .widget:not(.dragging):not(.dropped):not(.dragging-peer):not(.drag-committing):hover {
     transform: translateY(-2px);
     box-shadow: none !important;
   }
@@ -441,9 +450,10 @@
   }
 
   & .widget.dragging {
-    transform: scale(1.015) !important;
     opacity: 0.98;
     box-shadow: none !important;
+    will-change: transform;
+    transition: opacity 0.12s ease !important;
   }
 
   & .widget.dropped::before {
@@ -522,7 +532,7 @@
     align-items: center;
     justify-content: center;
     gap: 4px;
-    max-width: calc(100% - 210px);
+    max-width: calc(100% - 180px);
     overflow: hidden;
     white-space: nowrap;
     z-index: 2;
@@ -562,22 +572,31 @@
     box-shadow: none !important;
   }
 
-  /* Ayrı Çerçeveli Başlık İkon Butonları (3D dudak YOK, düz ve net) */
+  /* Sakin Başlık İkon Butonları — dururken sade, hover'da siber çerçeve */
   & .widget-titlebar .tb-icon-btn {
-    width: 23px;
-    height: 23px;
-    background: var(--cy-elevated);
-    border: 1px solid var(--border-subtle);
+    width: 22px;
+    height: 22px;
+    background: transparent;
+    border: 1px solid transparent;
     border-radius: 6px !important;
     color: var(--text-secondary);
-    opacity: 1;
-    transition: all 0.14s ease;
+    opacity: 0.78;
+    transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, opacity 0.14s ease;
   }
 
   & .widget-titlebar .tb-icon-btn:hover {
+    opacity: 1;
     background: var(--cy-tint-mid);
     border-color: var(--cy-border-hi);
     color: #ffffff;
+  }
+
+  & .widget[data-type="timepie"] .tp-blocks-stage {
+    padding-bottom: 14px;
+  }
+
+  & .widget[data-type="timepie"] .tp-blocks-now-tag {
+    right: 12px;
   }
 
   & .widget-titlebar .tb-icon-btn.close-btn:hover {
@@ -630,7 +649,7 @@
   }
 
   /* Ana Eylem (Primary) Butonları */
-  & :is(button.money-add-btn, button.tp-add-btn, button.cfp-today-btn, button.habit-mark-btn:not(.done), button.style-pack-save-btn, button.preset-builder-save-btn, button.snap-take-btn, button.od-set-btn, button.sl-set-btn, button.pw-unlock-btn, button.sub-option-chip.active, button.sub-option-chip.linear-preset-btn.active, .nh-btn.primary) {
+  & :is(button.money-add-btn, button.tp-add-btn, button.cfp-today-btn, button.style-pack-save-btn, button.preset-builder-save-btn, button.snap-take-btn, button.od-set-btn, button.sl-set-btn, button.pw-unlock-btn, button.sub-option-chip.active, button.sub-option-chip.linear-preset-btn.active, .nh-btn.primary) {
     --edge: color-mix(in srgb, var(--accent) 80%, #ffffff);
     background: var(--accent);
     border: 1px solid color-mix(in srgb, var(--accent) 80%, #ffffff);
@@ -677,7 +696,7 @@
   /* =====================================================================
      GİRİŞ ALANLARI (.cy-input — Koyu zemin, 2px neon alt vurgu çizgisi)
      ===================================================================== */
-  & :is(input[type="text"], input[type="password"], input[type="number"], input[type="search"], input[type="datetime-local"], input[type="time"], input:not([type]), textarea, select):not(.tb-name):not(.cd-label-input):not(.image-card-caption):not(.anp-folder-name-input):not(.disc-quicknote):not(.slb-input):not(.cfp-extra-textarea):not(.block-image-caption):not(.note-find-input):not(.ddi-text-input):not(.mob-quick-input):not(.mob-home-search):not(.mob-rem-time-inp):not(.nh-cp-input) {
+  & :is(input[type="text"], input[type="password"], input[type="number"], input[type="search"], input[type="datetime-local"], input[type="time"], input:not([type]), textarea, select):not(.tb-name):not(.cd-label-input):not(.image-card-caption):not(.anp-folder-name-input):not(.disc-quicknote):not(.slb-input):not(.cfp-extra-textarea):not(.block-image-caption):not(.note-find-input):not(.ddi-text-input):not(.mob-quick-input):not(.mob-home-search):not(.mob-rem-time-inp):not(.nh-cp-input):not(.osw-qc-inp):not(.osw-cal-add-inp) {
     font-family: var(--cy-sans);
     font-size: 12px;
     color: var(--text-primary);
@@ -692,7 +711,7 @@
     transition: all 0.15s ease;
   }
 
-  & :is(input[type="text"], input[type="password"], input[type="number"], input[type="search"], input[type="datetime-local"], input[type="time"], input:not([type]), textarea, select):not(.tb-name):not(.cd-label-input):not(.image-card-caption):not(.anp-folder-name-input):not(.disc-quicknote):not(.slb-input):not(.cfp-extra-textarea):not(.block-image-caption):not(.note-find-input):not(.ddi-text-input):not(.mob-quick-input):not(.mob-home-search):not(.mob-rem-time-inp):not(.nh-cp-input):focus {
+  & :is(input[type="text"], input[type="password"], input[type="number"], input[type="search"], input[type="datetime-local"], input[type="time"], input:not([type]), textarea, select):not(.tb-name):not(.cd-label-input):not(.image-card-caption):not(.anp-folder-name-input):not(.disc-quicknote):not(.slb-input):not(.cfp-extra-textarea):not(.block-image-caption):not(.note-find-input):not(.ddi-text-input):not(.mob-quick-input):not(.mob-home-search):not(.mob-rem-time-inp):not(.nh-cp-input):not(.osw-qc-inp):not(.osw-cal-add-inp):focus {
     background: rgba(0, 0, 0, 0.52) !important;
     border-color: var(--cy-border-hi) !important;
     border-bottom-color: var(--accent) !important;
@@ -905,6 +924,26 @@
     border-color: var(--cy-border-hi);
     background: rgba(12, 8, 12, 0.96);
     box-shadow: 0 10px 28px rgba(0, 0, 0, 0.8), 0 0 14px color-mix(in srgb, var(--accent) 28%, transparent);
+  }
+
+  & .backup-reminder {
+    border-radius: 4px;
+    border-color: var(--accent);
+    background: rgba(12, 8, 12, 0.95);
+    box-shadow: 0 0 14px -4px var(--accent), 0 12px 28px rgba(0, 0, 0, 0.75);
+  }
+
+  & .backup-reminder .br-text::before {
+    content: "> ";
+    color: var(--accent);
+    font-family: var(--cy-mono);
+  }
+
+  & .missed-reminders-panel {
+    border-radius: 4px;
+    border-color: var(--cy-border-hi);
+    background: rgba(12, 8, 12, 0.96);
+    box-shadow: 0 16px 42px rgba(0, 0, 0, 0.82), 0 0 16px color-mix(in srgb, var(--accent) 24%, transparent);
   }
 
   /* ---------- Kaydırma Çubuğu ---------- */

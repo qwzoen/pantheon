@@ -103,7 +103,7 @@
     ["pointerdown", "mousedown", "click"].forEach((ev) => banner.addEventListener(ev, (e) => e.stopPropagation()));
     document.body.appendChild(banner);
     if (typeof sendNativeReminderNotification === "function") {
-      sendNativeReminderNotification("Pantheon · " + noteTitle, subText);
+      sendNativeReminderNotification(noteTitle, subText);
     }
 
     banner.querySelector(".aab-goto-btn").addEventListener("click", (e) => {
@@ -452,7 +452,10 @@
     panel.innerHTML =
       '<div class="mrp-head">' +
         '<span>Kaçırılan Hatırlatıcılar (' + missedList.length + ')</span>' +
-        '<button type="button" class="mrp-close" title="Kapat">' + ICON.close + '</button>' +
+        '<div class="mrp-head-acts">' +
+          '<button type="button" class="mrp-clear-all" title="Tümünü temizle">Tümünü Temizle</button>' +
+          '<button type="button" class="mrp-close" title="Kapat">' + ICON.close + '</button>' +
+        '</div>' +
       '</div>' +
       '<div class="mrp-list">' + itemsHtml + '</div>';
 
@@ -460,6 +463,26 @@
     document.body.appendChild(panel);
 
     panel.querySelector(".mrp-close").addEventListener("click", () => panel.remove());
+    const clearAllBtn = panel.querySelector(".mrp-clear-all");
+    if (clearAllBtn) {
+      clearAllBtn.addEventListener("click", () => {
+        let dirty = false;
+        missedList.forEach((entry) => {
+          if (entry && entry.rem) {
+            entry.rem.fired = true;
+            entry.rem.enabled = false;
+            dirty = true;
+          }
+          if (entry && entry.w && typeof refreshNoteReminderBtn === "function") {
+            const wEl = getWidgetEl(entry.w.id);
+            if (wEl) refreshNoteReminderBtn(wEl, entry.w);
+          }
+        });
+        if (dirty && typeof scheduleSave === "function") scheduleSave();
+        panel.remove();
+        if (typeof showToast === "function") showToast("Kaçırılan hatırlatıcılar temizlendi");
+      });
+    }
     panel.querySelectorAll(".mrp-go").forEach((btn) => {
       btn.addEventListener("click", () => {
         const entry = missedList[parseInt(btn.dataset.idx, 10)];

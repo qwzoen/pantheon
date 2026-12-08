@@ -28,9 +28,9 @@
     el.id = "backup-reminder";
     el.innerHTML =
       '<span class="br-icon">' + ICON.save + '</span>' +
-      '<span class="br-text"><span class="br-prompt">&gt;</span> yedek almayı unutma</span>' +
-      '<button class="backup-reminder-btn" id="backup-reminder-btn">[ yedek al ]</button>' +
-      '<button class="backup-reminder-close" id="backup-reminder-close">' + ICON.close + '</button>';
+      '<span class="br-text">Yedek almayı unutma</span>' +
+      '<button class="backup-reminder-btn" id="backup-reminder-btn">Yedek Al</button>' +
+      '<button class="backup-reminder-close" id="backup-reminder-close" title="Kapat" aria-label="Kapat">' + ICON.close + '</button>';
     document.body.appendChild(el);
     document.getElementById("backup-reminder-btn").addEventListener("click", async () => {
       const ok = await exportData();

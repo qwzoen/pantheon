@@ -32,13 +32,13 @@
     position: relative;
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    padding: 4px 8px;
-    border-radius: 8px;
-    background: color-mix(in srgb, var(--text-primary) 5%, transparent);
-    border: 1px solid color-mix(in srgb, var(--border-widget) 85%, transparent);
+    gap: 5px;
+    padding: 5px 9px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--text-primary) 4.5%, transparent);
+    border: 1px solid color-mix(in srgb, var(--border-subtle) 85%, transparent);
     transition: background 0.14s ease, border-color 0.14s ease, transform 0.14s ease;
-    max-width: 190px;
+    max-width: 210px;
   }
 
   .bm-chip:hover {
@@ -79,13 +79,14 @@
   }
 
   .bm-fav-wrap {
-    width: 15px;
-    height: 15px;
+    width: 16px;
+    height: 16px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     flex: 0 0 auto;
-    border-radius: 3px;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--text-primary) 5%, transparent);
     overflow: hidden;
   }
 
@@ -119,8 +120,10 @@
   .bm-chip-acts {
     display: none;
     align-items: center;
-    gap: 2px;
-    margin-left: 2px;
+    gap: 3px;
+    margin-left: 4px;
+    padding-left: 5px;
+    border-left: 1px solid color-mix(in srgb, var(--border-subtle) 85%, transparent);
   }
 
   .bm-chip:hover .bm-chip-acts,
@@ -130,6 +133,11 @@
   @media (hover: none), (pointer: coarse) {
     .bm-chip-acts {
       display: inline-flex;
+    }
+    .bm-act-btn {
+      width: 22px;
+      height: 22px;
+      opacity: 0.6;
     }
   }
 

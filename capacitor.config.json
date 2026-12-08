@@ -1,0 +1,18 @@
+{
+  "appId": "com.pantheon.workspace",
+  "appName": "Pantheon",
+  "webDir": "dist",
+  "android": {
+    "backgroundColor": "#08090d",
+    "allowMixedContent": true
+  },
+  "plugins": {
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#08090d"
+    },
+    "CapacitorUpdater": {
+      "autoUpdate": false
+    }
+  }
+}

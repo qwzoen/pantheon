@@ -446,8 +446,19 @@
     }
   }
 
+  let _drawCanvasHasContent = true;
+
   function redrawStrokes(liveStroke) {
     if (!drawCtx) return;
+    const hasStrokes = !!(state && Array.isArray(state.strokes) && state.strokes.length);
+    const hasSelBox = !!(state && state.drawingMode && selectedStrokeIds && selectedStrokeIds.size > 0);
+    if (!liveStroke && !hasStrokes && !hasSelBox) {
+      if (!_drawCanvasHasContent) return;
+      drawCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      _drawCanvasHasContent = false;
+      return;
+    }
+    _drawCanvasHasContent = true;
     drawCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
     const activeWs = getCurrentDrawScope();
     (state.strokes || []).forEach((s) => {

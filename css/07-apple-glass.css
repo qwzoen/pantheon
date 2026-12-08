@@ -28,10 +28,21 @@
 /* ---- Liquid Glass: yüzeyler ---- */
 
 
+[data-style-pack="apple-glass"] body {
+    background-color: #060913;
+    background-image:
+      radial-gradient(62% 52% at 18% 16%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 65%),
+      radial-gradient(54% 48% at 84% 22%, color-mix(in srgb, var(--accent-2, #64D2FF) 18%, rgba(88, 28, 135, 0.24)), transparent 68%),
+      radial-gradient(65% 55% at 52% 88%, color-mix(in srgb, var(--accent) 16%, rgba(14, 116, 144, 0.2)), transparent 70%),
+      linear-gradient(160deg, #070a14 0%, #0b1021 55%, #070811 100%);
+  }
+
+
 [data-style-pack="apple-glass"] .glow-layer { display: none; }
 
 
 [data-style-pack="apple-glass"] .grid-floor {
+    opacity: 0.22;
     background-size: 24px 24px;
     -webkit-mask-image: radial-gradient(ellipse at center, black 25%, transparent 92%); mask-image: radial-gradient(ellipse at center, black 25%, transparent 92%);
   }
@@ -150,7 +161,7 @@
   & :is(button.cfp-nav, button.cfp-today-btn, button.habit-mark-btn, button.money-add-btn, button.tp-add-btn, button.snap-take-btn, button.snap-restore-btn, button.snap-del-btn, button.export-btn, button.sl-set-btn, button.od-on-btn, button.od-set-btn, button.pw-unlock-btn, button.nh-select-btn, button.sub-option-chip, button.style-pack-save-btn, label.file-btn, .nh-btn):hover { background: var(--gl-fill-hi); }
   & :is(button.cfp-nav, button.cfp-today-btn, button.habit-mark-btn, button.money-add-btn, button.tp-add-btn, button.snap-take-btn, button.snap-restore-btn, button.snap-del-btn, button.export-btn, button.sl-set-btn, button.od-on-btn, button.od-set-btn, button.pw-unlock-btn, button.nh-select-btn, button.sub-option-chip, button.style-pack-save-btn, label.file-btn, .nh-btn):active { transform: scale(0.95); }
   /* ana eylem: düz vurgu rengi */
-  & :is(button.money-add-btn, button.tp-add-btn, button.cfp-today-btn, button.habit-mark-btn:not(.done), button.style-pack-save-btn, button.preset-builder-save-btn, button.snap-take-btn, button.od-set-btn, button.sl-set-btn, button.pw-unlock-btn, button.sub-option-chip.active, button.sub-option-chip.linear-preset-btn.active, .nh-btn.primary) {
+  & :is(button.money-add-btn, button.tp-add-btn, button.cfp-today-btn, button.style-pack-save-btn, button.preset-builder-save-btn, button.snap-take-btn, button.od-set-btn, button.sl-set-btn, button.pw-unlock-btn, button.sub-option-chip.active, button.sub-option-chip.linear-preset-btn.active, .nh-btn.primary) {
     color: var(--accent-ink, #fff); background: var(--accent); box-shadow: inset 0 0.5px 0.5px rgba(255,255,255,0.5);
   }
   & button.habit-mark-btn.done { color: var(--success); background: color-mix(in srgb, var(--success) 20%, transparent); }
@@ -158,7 +169,7 @@
   & :is(button.snap-del-btn.danger, .nh-btn.danger) { color: var(--danger); }
 
   /* ---------- metin alanı: tek satır kapsül, çok satır yumuşak kart ---------- */
-  & :is(input[type="text"], input[type="password"], input[type="number"], input[type="search"], input[type="datetime-local"], input[type="time"], input:not([type]), select):not(.tb-name):not(.cd-label-input):not(.image-card-caption):not(.anp-folder-name-input):not(.disc-quicknote):not(.slb-input):not(.block-image-caption):not(.note-find-input):not(.ddi-text-input):not(.mob-quick-input):not(.mob-home-search):not(.mob-rem-time-inp):not(.nh-cp-input) {
+  & :is(input[type="text"], input[type="password"], input[type="number"], input[type="search"], input[type="datetime-local"], input[type="time"], input:not([type]), select):not(.tb-name):not(.cd-label-input):not(.image-card-caption):not(.anp-folder-name-input):not(.disc-quicknote):not(.slb-input):not(.block-image-caption):not(.note-find-input):not(.ddi-text-input):not(.mob-quick-input):not(.mob-home-search):not(.mob-rem-time-inp):not(.nh-cp-input):not(.osw-qc-inp):not(.osw-cal-add-inp) {
     font-family: var(--gl-font); font-size: 13px; color: var(--text-primary); background: rgba(255,255,255,0.07);
     border: 0 !important; border-radius: 999px !important; padding: 5px 14px; min-height: 28px;
     box-shadow: inset 0 0.5px 2px rgba(0,0,0,0.3); outline: none;
@@ -171,7 +182,7 @@
     border: 1px solid rgba(255,255,255,0.12) !important; border-radius: 16px !important; padding: 10px 12px;
     box-shadow: inset 0 0.5px 2px rgba(0,0,0,0.28); outline: none;
   }
-  & :is(input[type="text"], input[type="password"], input[type="number"], input[type="search"], input[type="datetime-local"], input[type="time"], input:not([type]), textarea, select):not(.tb-name):not(.cd-label-input):not(.image-card-caption):not(.anp-folder-name-input):not(.disc-quicknote):not(.slb-input):not(.cfp-extra-textarea):not(.block-image-caption):not(.note-find-input):not(.ddi-text-input):not(.mob-quick-input):not(.mob-home-search):not(.mob-rem-time-inp):not(.nh-cp-input):focus {
+  & :is(input[type="text"], input[type="password"], input[type="number"], input[type="search"], input[type="datetime-local"], input[type="time"], input:not([type]), textarea, select):not(.tb-name):not(.cd-label-input):not(.image-card-caption):not(.anp-folder-name-input):not(.disc-quicknote):not(.slb-input):not(.cfp-extra-textarea):not(.block-image-caption):not(.note-find-input):not(.ddi-text-input):not(.mob-quick-input):not(.mob-home-search):not(.mob-rem-time-inp):not(.nh-cp-input):not(.osw-qc-inp):not(.osw-cal-add-inp):focus {
     background: rgba(255,255,255,0.11); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 70%, transparent);
   }
   & input.tb-name { background: transparent; box-shadow: none; text-align: center; }

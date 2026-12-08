@@ -50,6 +50,8 @@
     font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.01em;
+    text-transform: none;
+    color: inherit;
     gap: 3px;
   }
 
