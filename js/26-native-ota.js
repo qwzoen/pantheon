@@ -82,6 +82,23 @@
     } catch (_) {}
   }
 
+  async function fetchOtaJson(url) {
+    const capHttp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.CapacitorHttp;
+    if (isCapacitorEnv() && capHttp && typeof capHttp.get === "function") {
+      const resp = await capHttp.get({
+        url: url,
+        headers: { "Cache-Control": "no-cache" },
+      });
+      if (!resp || (resp.status && (resp.status < 200 || resp.status >= 300))) {
+        throw new Error("HTTP " + (resp ? resp.status : "ERR"));
+      }
+      return typeof resp.data === "string" ? JSON.parse(resp.data) : resp.data;
+    }
+    const res = await fetch(url, { cache: "no-store" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    return await res.json();
+  }
+
   async function checkAndroidOta(manual) {
     const updater = getCapacitorUpdater();
     const manifestUrl = getOtaManifestUrl();
@@ -93,12 +110,11 @@
     }
     try {
       const sep = manifestUrl.includes("?") ? "&" : "?";
-      const res = await fetch(manifestUrl + sep + "t=" + Date.now(), { cache: "no-store" });
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      const data = await res.json();
+      const data = await fetchOtaJson(manifestUrl + sep + "t=" + Date.now());
       const remoteVer = String(data && data.version || "").trim();
-      const zipUrl = String(data && data.url || "").trim();
-      if (!remoteVer || !zipUrl) throw new Error("Geçersiz manifest");
+      const rawZipUrl = String(data && data.url || "").trim();
+      if (!remoteVer || !rawZipUrl) throw new Error("Geçersiz manifest");
+      const zipUrl = new URL(rawZipUrl, manifestUrl).href;
       if (!isNewerVersion(remoteVer, APP_VERSION)) {
         if (manual && typeof showToast === "function") {
           showToast("Pantheon güncel (v" + APP_VERSION + ").");

@@ -15,6 +15,9 @@ on:
     tags:
       - "v*"
 
+permissions:
+  contents: write
+
 jobs:
   build-ota-bundle:
     name: Web OTA Paketi (.zip + version.json)
@@ -30,13 +33,35 @@ jobs:
 
       - name: Web paketini hazırla
         env:
-          PANTHEON_VERSION: ${{ github.event.inputs.version || '1.0.0' }}
-          OTA_MANIFEST_URL: ${{ github.event.inputs.ota_manifest_url || '' }}
+          INPUT_VERSION: ${{ github.event.inputs.version || '' }}
+          REF_NAME: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          OTA_MANIFEST_URL: ${{ github.event.inputs.ota_manifest_url || format('https://github.com/{0}/releases/download/ota-latest/version.json', github.repository) }}
+          OTA_ZIP_URL: ${{ format('https://github.com/{0}/releases/download/ota-latest/pantheon-web.zip', github.repository) }}
         run: |
-          node scripts/prepare-dist.mjs
+          if [ -n "$INPUT_VERSION" ]; then
+            VER="$INPUT_VERSION"
+          elif [ "$REF_TYPE" = "tag" ]; then
+            VER="${REF_NAME#v}"
+          else
+            VER="1.0.2"
+          fi
+          echo "PANTHEON_VERSION=$VER" >> "$GITHUB_ENV"
+          PANTHEON_VERSION="$VER" node scripts/prepare-dist.mjs
           mkdir -p ota-out
           (cd dist && zip -r ../ota-out/pantheon-web.zip .)
-          printf '{"version":"%s","url":"pantheon-web.zip","notes":"Pantheon %s web güncellemesi"}\n' "$PANTHEON_VERSION" "$PANTHEON_VERSION" > ota-out/version.json
+          printf '{"version":"%s","url":"%s","notes":"Pantheon %s web güncellemesi"}\n' "$VER" "$OTA_ZIP_URL" "$VER" > ota-out/version.json
+
+      - name: OTA paketini GitHub Release (ota-latest) olarak yayınla
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view ota-latest >/dev/null 2>&1; then
+            gh release upload ota-latest ota-out/version.json ota-out/pantheon-web.zip --clobber
+            gh release edit ota-latest --title "Pantheon OTA (v$PANTHEON_VERSION)" --notes "Otomatik Web OTA paketi — v$PANTHEON_VERSION"
+          else
+            gh release create ota-latest ota-out/version.json ota-out/pantheon-web.zip --title "Pantheon OTA (v$PANTHEON_VERSION)" --notes "Otomatik Web OTA paketi — v$PANTHEON_VERSION"
+          fi
 
       - name: OTA paketini yükle
         uses: actions/upload-artifact@v4
@@ -96,11 +121,20 @@ jobs:
 
       - name: Bağımlılıkları kur ve dist hazırla
         env:
-          PANTHEON_VERSION: ${{ github.event.inputs.version || '1.0.0' }}
-          OTA_MANIFEST_URL: ${{ github.event.inputs.ota_manifest_url || '' }}
+          INPUT_VERSION: ${{ github.event.inputs.version || '' }}
+          REF_NAME: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          OTA_MANIFEST_URL: ${{ github.event.inputs.ota_manifest_url || format('https://github.com/{0}/releases/download/ota-latest/version.json', github.repository) }}
         run: |
+          if [ -n "$INPUT_VERSION" ]; then
+            VER="$INPUT_VERSION"
+          elif [ "$REF_TYPE" = "tag" ]; then
+            VER="${REF_NAME#v}"
+          else
+            VER="1.0.2"
+          fi
           npm install
-          node scripts/prepare-dist.mjs
+          PANTHEON_VERSION="$VER" node scripts/prepare-dist.mjs
 
       - name: Android projesini oluştur ve ikonları uygula
         run: |
@@ -109,7 +143,11 @@ jobs:
           cp assets/logo-900.png assets/icon-foreground.png
           cp assets/logo-900.png assets/splash.png
           cp assets/logo-900.png assets/splash-dark.png
+          if [ ! -f assets/icon-background.png ]; then
+            cp assets/logo-900.png assets/icon-background.png
+          fi
           npx capacitor-assets generate --android --assetPath assets --iconBackgroundColor '#ffffff' --iconBackgroundColorDark '#f4f5f7' --splashBackgroundColor '#ffffff' --splashBackgroundColorDark '#f4f5f7'
+          ls -la android/app/src/main/res/mipmap-anydpi-v26 android/app/src/main/res/mipmap-hdpi || true
           npx cap sync android
           node scripts/inject-android-widgets.mjs
 
