@@ -744,13 +744,20 @@
   }
 
   async function closeDesktopWidget(kind) {
-    if (!isTauri() || !window.__TAURI__ || !window.__TAURI__.core) return false;
     try {
-      await window.__TAURI__.core.invoke("close_desktop_widget", { kind: String(kind || "countdown") });
-      return true;
-    } catch (_) {
-      return false;
-    }
+      if (isTauri() && window.__TAURI__ && window.__TAURI__.core) {
+        await window.__TAURI__.core.invoke("close_desktop_widget", { kind: String(kind || "countdown") });
+        return true;
+      }
+    } catch (_) {}
+    try {
+      if (window.__TAURI__ && window.__TAURI__.window && typeof window.__TAURI__.window.getCurrentWindow === "function") {
+        await window.__TAURI__.window.getCurrentWindow().close();
+        return true;
+      }
+    } catch (_) {}
+    try { window.close(); } catch (_) {}
+    return false;
   }
 
   window.NHOSWidgets = {

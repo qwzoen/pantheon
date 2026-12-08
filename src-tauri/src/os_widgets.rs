@@ -71,6 +71,8 @@ pub fn open_desktop_widget(
         .inner_size(w, h)
         .min_inner_size(160.0, 100.0)
         .decorations(false)
+        .transparent(true)
+        .shadow(false)
         .skip_taskbar(true)
         .resizable(true)
         .build()

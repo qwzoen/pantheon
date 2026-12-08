@@ -1,11 +1,13 @@
 /* css/components/os-widgets.css — Windows (Tauri 2) & Önizleme Ana Ekran Widget Kartları
    5 Tema: Apple Liquid Glass · Apple Classic · Linear Dark · Linear Arctic · Cyberpunk HUD */
 
+html:has(body.os-widget-mode),
 body.os-widget-mode {
   margin: 0 !important;
   padding: 0 !important;
   overflow: hidden !important;
   background: transparent !important;
+  background-image: none !important;
   width: 100vw !important;
   height: 100vh !important;
   user-select: none;
@@ -406,7 +408,7 @@ body.os-widget-mode > :not(#os-widget-root) {
   font-size: 13px;
   line-height: 1;
   cursor: pointer;
-  opacity: 0;
+  opacity: 0.45;
   transition: opacity 0.14s ease, background 0.14s ease;
   display: inline-flex;
   align-items: center;
@@ -414,7 +416,7 @@ body.os-widget-mode > :not(#os-widget-root) {
 }
 
 .osw-card:hover .osw-close-btn {
-  opacity: 0.82;
+  opacity: 0.92;
 }
 
 .osw-close-btn:hover {
