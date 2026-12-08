@@ -37,7 +37,7 @@
             android:textSize="9.5sp"
             android:textColor="#99F8FAFC" />
     </LinearLayout>
-    <View
+    <FrameLayout
         android:layout_width="1dp"
         android:layout_height="match_parent"
         android:layout_marginTop="4dp"
