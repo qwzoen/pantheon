@@ -483,6 +483,44 @@
 
     const glowOpVal = state.glow ? state.glow.opacity : 0.35;
     const borderBrVal = state.borderBrightness != null ? state.borderBrightness : 0.7;
+    const isAppleGlassActive = activeStructural === "apple-glass" || (state.activeStylePack === "apple" && state.appleVariant === "glass");
+    const lgAmb = Object.assign({ enabled: true, brightness: 1, c1: "#0ea5e9", c2: "#8b5cf6", c3: "#38bdf8" }, (state && state.lgAmbientLights) || {});
+    const lgBrPct = Math.round((lgAmb.brightness != null ? Number(lgAmb.brightness) : 1) * 100);
+    const appleLightsGroupHtml = isAppleGlassActive
+      ? '<details class="set-group set-accordion" data-search="arka plan ışıkları renk parlaklık aç kapat atmosferik liquid glass">' +
+          '<summary class="set-acc-summary"><span>Arka Plan Işıkları</span><span class="set-acc-right"><span class="set-acc-pill">' + (lgAmb.enabled !== false ? ('%' + lgBrPct) : 'Kapalı') + '</span><span class="set-acc-chev">▸</span></span></summary>' +
+          '<div class="set-acc-body">' +
+            '<div class="set-row set-row-action" data-search="arka plan ışıkları aç kapat">' +
+              '<span style="flex:1">Renkli Arka Plan Işıkları</span>' +
+              '<button type="button" class="lg-lights-toggle' + (lgAmb.enabled !== false ? " is-on" : "") + '">' +
+                (lgAmb.enabled !== false ? "Açık" : "Kapalı") +
+              '</button>' +
+            '</div>' +
+            '<div class="set-row" data-search="arka plan ışıkları parlaklık yoğunluk">' +
+              '<div class="set-row-label"><span>Işık Parlaklığı</span><span class="set-val-badge lg-lights-br-val">%' + lgBrPct + '</span></div>' +
+              '<input type="range" class="lg-lights-brightness" min="0" max="2" step="0.05" value="' + (lgAmb.brightness != null ? lgAmb.brightness : 1) + '">' +
+            '</div>' +
+            '<div class="set-row" data-search="arka plan ışıkları hazır palet okyanus gün batımı zümrüt kızıl">' +
+              '<div class="set-row-label"><span>Hazır Işık Paletleri</span></div>' +
+              '<div class="sub-options-row">' +
+                '<button type="button" class="sub-option-chip lg-light-preset" data-c1="#0ea5e9" data-c2="#8b5cf6" data-c3="#38bdf8">Okyanus</button>' +
+                '<button type="button" class="sub-option-chip lg-light-preset" data-c1="#f97316" data-c2="#ec4899" data-c3="#a855f7">Gün Batımı</button>' +
+                '<button type="button" class="sub-option-chip lg-light-preset" data-c1="#10b981" data-c2="#06b6d4" data-c3="#3b82f6">Zümrüt</button>' +
+                '<button type="button" class="sub-option-chip lg-light-preset" data-c1="#ef4444" data-c2="#f59e0b" data-c3="#ec4899">Kızıl</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="set-row" data-search="arka plan ışıkları renk seçici sol üst sağ üst alt">' +
+              '<div class="set-row-label"><span>Özel Işık Renkleri</span></div>' +
+              '<div class="lg-lights-colors-row" style="display:flex;gap:8px;align-items:center;width:100%;margin-top:4px;">' +
+                '<label style="flex:1;display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-secondary);"><input type="color" class="lg-light-color" data-slot="c1" value="' + escapeHtml(lgAmb.c1) + '" style="width:24px;height:22px;padding:0;border:none;background:none;cursor:pointer;"><span>Sol Üst</span></label>' +
+                '<label style="flex:1;display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-secondary);"><input type="color" class="lg-light-color" data-slot="c2" value="' + escapeHtml(lgAmb.c2) + '" style="width:24px;height:22px;padding:0;border:none;background:none;cursor:pointer;"><span>Sağ Üst</span></label>' +
+                '<label style="flex:1;display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-secondary);"><input type="color" class="lg-light-color" data-slot="c3" value="' + escapeHtml(lgAmb.c3) + '" style="width:24px;height:22px;padding:0;border:none;background:none;cursor:pointer;"><span>Alt</span></label>' +
+              '</div>' +
+            '</div>' +
+            '<div class="set-row set-row-action"><button type="button" class="lg-lights-reset-btn">Varsayılana Dön</button></div>' +
+          '</div>' +
+        '</details>'
+      : "";
     const glowGroupHtml = showGlowGroup
       ? '<details class="set-group set-accordion" data-search="parıltı ışık neon kenarlık parlaklık border">' +
           '<summary class="set-acc-summary"><span>Parıltı & Kenarlık</span><span class="set-acc-right"><span class="set-acc-chev">▸</span></span></summary>' +
@@ -497,7 +535,7 @@
             '<div class="set-row" data-search="kenarlık parlaklığı kenar parlama border"><div class="set-row-label"><span>Kenarlık Parlaklığı</span><span class="set-val-badge border-br-val">' + Math.round(borderBrVal * 100) + '%</span></div><input type="range" class="border-brightness" min="0.1" max="1" step="0.05" value="' + borderBrVal + '"></div>' +
           '</div>' +
         '</details>'
-      : "";
+      : appleLightsGroupHtml;
 
     const bgScaleVal = bg.scale || 100;
     const bgPosXVal = bg.posX != null ? bg.posX : 50;
@@ -734,23 +772,11 @@
         ((window.NHNative && window.NHNative.isTauri && window.NHNative.isTauri())
           ? '<div class="set-row" data-search="autostart otomatik başlatma windows açılış tepsi">' +
               '<label class="set-check-lbl"><input type="checkbox" class="tauri-autostart-chk"> <span>Windows açılışında tepside sessiz başlat</span></label>' +
-            '</div>' +
-            '<div class="set-row" data-search="masaüstü widget geri sayım yapışkan not alışkanlık 24 saat">' +
-              '<div class="set-row-label"><span>Windows Masaüstü Widget\'ları</span></div>' +
-              '<div class="osw-launcher-grid">' +
-                '<button type="button" class="osw-launch-btn" data-osw-kind="countdown">Geri Sayım</button>' +
-                '<button type="button" class="osw-launch-btn" data-osw-kind="sticky">Yapışkan Not</button>' +
-                '<button type="button" class="osw-launch-btn" data-osw-kind="habits">Alışkanlık</button>' +
-                '<button type="button" class="osw-launch-btn" data-osw-kind="timeblock">24 Saat Bloğu</button>' +
-                '<button type="button" class="osw-launch-btn" data-osw-kind="calendar">Takvim (Küçük)</button>' +
-                '<button type="button" class="osw-launch-btn" data-osw-kind="calendar_lg">Takvim (Büyük)</button>' +
-                '<button type="button" class="osw-launch-btn" data-osw-kind="quickcapture">Hızlı Yakalama</button>' +
-              '</div>' +
             '</div>'
           : '') +
         '<div class="set-row" data-search="ota manifest url version.json">' +
           '<div class="sync-field-stack">' +
-            '<div class="sync-field-item"><label>OTA Güncelleme Adresi (Android version.json)</label><input type="text" class="ota-url-inp" placeholder="https://.../version.json" value="' + escapeHtml((window.NHNative && window.NHNative.getOtaManifestUrl()) || "") + '"></div>' +
+            '<div class="sync-field-item"><label>Güncelleme Adresi (PC &amp; Android version.json)</label><input type="text" class="ota-url-inp" placeholder="https://.../version.json" value="' + escapeHtml((window.NHNative && window.NHNative.getOtaManifestUrl()) || "") + '"></div>' +
           '</div>' +
         '</div>' +
         '<div class="set-row set-row-action" data-search="güncelleme kontrol et indir bildirim test">' +
@@ -827,8 +853,11 @@
           '<div class="set-row" data-search="yedekleme içe aktar şifreli"><div class="set-row-label"><span>İçe Aktar</span></div>' + fileBtnHtml("import-input", ".txt") + "</div>" +
         "</div>" +
         (trashItems.length > 0
-          ? '<div class="set-group" data-search="çöp kutusu silinen notlar geri yükle">' +
-              '<div class="set-section-title">Çöp Kutusu (' + trashItems.length + ')</div>' +
+          ? '<div class="set-group" data-search="çöp kutusu silinen notlar geri yükle temizle">' +
+              '<div class="set-section-title snap-header-title">' +
+                '<span>Çöp Kutusu (' + trashItems.length + ')</span>' +
+                '<button type="button" class="trash-clear-all-btn danger" title="Çöp kutusundaki tüm öğeleri kalıcı sil">Çöp Kutusunu Temizle</button>' +
+              '</div>' +
               trashItems.map((tw) =>
                 '<div class="set-row trash-row" data-search="çöp kutusu ' + escapeHtml(tw.title || "Not") + '"><span style="display:inline-flex;align-items:center;gap:6px;min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + getWidgetIconHtml(tw.emoji, tw.type) + " " + escapeHtml(tw.title || "Not") + "</span>" +
                 '<button class="trash-restore-btn" data-id="' + tw.id + '" title="Geri Yükle">' + ICON.undo + '</button>' +
@@ -874,9 +903,31 @@
       );
     }).join("");
 
+    const notifPrefs = (window.NHNative && typeof window.NHNative.getNotificationPrefs === "function")
+      ? window.NHNative.getNotificationPrefs()
+      : { sound: false, vibrate: true };
+    const notifSettingsGroupHtml =
+      '<div class="set-group" data-search="bildirim sesi titreşim ses aç kapat pc telefon sessiz mod">' +
+        '<div class="set-section-title">Bildirim Ayarları</div>' +
+        '<div class="set-row set-row-action" data-search="bildirim sesi aç kapat pc telefon">' +
+          '<span style="flex:1">Bildirim Sesi (PC &amp; Telefon)</span>' +
+          '<button type="button" class="notif-sound-toggle' + (notifPrefs.sound ? " is-on" : "") + '">' + (notifPrefs.sound ? "Açık" : "Kapalı") + '</button>' +
+        '</div>' +
+        '<div class="set-row set-row-action" data-search="bildirim titreşim telefon mobil">' +
+          '<span style="flex:1">Bildirim Titreşimi (Telefon)</span>' +
+          '<button type="button" class="notif-vibrate-toggle' + (notifPrefs.vibrate !== false ? " is-on" : "") + '">' + (notifPrefs.vibrate !== false ? "Açık" : "Kapalı") + '</button>' +
+        '</div>' +
+        '<div class="set-row"><div class="sync-hint-note">Telefonun sessiz, titreşim veya sesli modundan bağımsız olarak bu tercihlere göre çalışır.</div></div>' +
+        '<div class="set-row set-row-action" data-search="bildirim test et izin">' +
+          '<button type="button" class="notif-prefs-test-btn">Bildirimi Test Et</button>' +
+          '<button type="button" class="notif-perm-btn">Bildirim İzni İste</button>' +
+        '</div>' +
+      '</div>';
+
     const soundsHtml =
       '<div class="settings-cat-pane" data-cat="sounds">' +
-        '<div class="set-pane-label">Sesler</div>' +
+        '<div class="set-pane-label">Ses &amp; Bildirim</div>' +
+        notifSettingsGroupHtml +
         '<div class="set-group" data-search="mikro sesler ses efektleri aç kapat genel">' +
           '<div class="set-section-title">Opsiyonel Mikro-Sesler</div>' +
           '<div class="set-row set-row-action" data-search="mikro sesler genel aç kapat">' +
@@ -887,7 +938,46 @@
         soundRowsHtml +
       '</div>';
 
+    const isTauriApp = !!(window.NHNative && window.NHNative.isTauri && window.NHNative.isTauri());
+    const visibleWidgetsCount = (state.widgets || []).filter((w) => !w.hidden).length;
+    const widgetsHtml =
+      '<div class="settings-cat-pane" data-cat="widgets">' +
+        '<div class="set-pane-label">Widget\'lar</div>' +
+        '<div class="set-group" data-search="masaüstü widget windows tauri geri sayım yapışkan not alışkanlık 24 saat takvim hızlı yakalama">' +
+          '<div class="set-section-title">Masaüstü Widget\'ları <span class="set-val-badge' + (isTauriApp ? '' : ' is-default') + '">' + (isTauriApp ? 'Aktif · Windows' : 'Windows .exe') + '</span></div>' +
+          '<div class="set-row" data-search="masaüstü widget aç geri sayım yapışkan not alışkanlık 24 saat takvim hızlı yakalama">' +
+            '<div class="osw-launcher-grid">' +
+              '<button type="button" class="osw-launch-btn" data-osw-kind="countdown">Geri Sayım</button>' +
+              '<button type="button" class="osw-launch-btn" data-osw-kind="sticky">Yapışkan Not</button>' +
+              '<button type="button" class="osw-launch-btn" data-osw-kind="habits">Alışkanlık</button>' +
+              '<button type="button" class="osw-launch-btn" data-osw-kind="timeblock">24 Saat Bloğu</button>' +
+              '<button type="button" class="osw-launch-btn" data-osw-kind="calendar">Takvim (Küçük)</button>' +
+              '<button type="button" class="osw-launch-btn" data-osw-kind="calendar_lg">Takvim (Büyük)</button>' +
+              '<button type="button" class="osw-launch-btn" data-osw-kind="quickcapture">Hızlı Yakalama</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="set-row set-row-action" data-search="widget kapat eşitle senkronla">' +
+            '<button type="button" class="osw-sync-now-btn">Widget Verilerini Eşitle</button>' +
+            (isTauriApp ? '<button type="button" class="osw-close-all-btn danger">Tümünü Kapat</button>' : '') +
+          '</div>' +
+          (!isTauriApp ? '<div class="set-row"><div class="sync-hint-note">Masaüstü widget pencereleri Windows (.exe) uygulamasında şeffaf pencere olarak açılır; Android\'de ana ekrana uzun basıp Pantheon widget\'larını ekleyebilirsin.</div></div>' : '') +
+        '</div>' +
+        '<div class="set-group" data-search="tuval widget yönetim gizli ekle">' +
+          '<div class="set-section-title">Tuval Widget\'ları</div>' +
+          '<div class="widget-stats-grid">' +
+            '<div class="widget-stat-card"><span class="set-stat-val">' + visibleWidgetsCount + '</span><span class="set-stat-lbl">Aktif</span></div>' +
+            '<div class="widget-stat-card"><span class="set-stat-val">' + hiddenWidgets.length + '</span><span class="set-stat-lbl">Gizli</span></div>' +
+            '<div class="widget-stat-card"><span class="set-stat-val">' + trashItems.length + '</span><span class="set-stat-lbl">Çöp</span></div>' +
+          '</div>' +
+          '<div class="set-row set-row-action" data-search="yeni widget ekle gizli göster">' +
+            '<button type="button" class="widgets-open-add-btn">+ Yeni Widget Ekle</button>' +
+            (hiddenWidgets.length > 0 ? '<button type="button" class="widgets-show-all-hidden-btn">Gizlileri Göster (' + hiddenWidgets.length + ')</button>' : '') +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
     const soundIcoSvg = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 010 7.07"/><path d="M19.07 4.93a10 10 0 010 14.14"/></svg>';
+    const widgetsIcoSvg = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>';
 
     pop.innerHTML =
       '<div class="settings-head">' +
@@ -901,12 +991,13 @@
       '<div class="settings-body">' +
         '<div class="settings-sidebar">' +
           '<button class="set-cat active" data-cat="tasarim">' + ICON.palette + '<span>Tasarım</span></button>' +
-          '<button class="set-cat" data-cat="sounds">' + soundIcoSvg + '<span>Sesler</span></button>' +
+          '<button class="set-cat" data-cat="widgets">' + widgetsIcoSvg + '<span>Widget\'lar</span></button>' +
+          '<button class="set-cat" data-cat="sounds">' + soundIcoSvg + '<span>Ses &amp; Bildirim</span></button>' +
           '<button class="set-cat" data-cat="invisible">' + ICON.eye + '<span>Görünmez Mod</span></button>' +
           '<button class="set-cat" data-cat="security">' + ICON.lock + '<span>Güvenlik</span></button>' +
           '<button class="set-cat" data-cat="backup">' + ICON.save + '<span>Yedekleme</span></button>' +
         "</div>" +
-        '<div class="settings-content">' + tasarimHtml + soundsHtml + invisibleHtml + securityHtml + backupHtml + '<div class="set-empty settings-empty-search" style="display:none;padding:20px 8px;text-align:center;">Aramanızla eşleşen ayar bulunamadı.</div></div>' +
+        '<div class="settings-content">' + tasarimHtml + widgetsHtml + soundsHtml + invisibleHtml + securityHtml + backupHtml + '<div class="set-empty settings-empty-search" style="display:none;padding:20px 8px;text-align:center;">Aramanızla eşleşen ayar bulunamadı.</div></div>' +
       "</div>";
 
     document.body.appendChild(pop);
@@ -1163,6 +1254,71 @@
         scheduleSave();
         glowToggleBtn.classList.toggle("is-on", state.glowLayerEnabled !== false);
         glowToggleBtn.textContent = state.glowLayerEnabled !== false ? "Açık" : "Kapalı";
+      });
+    }
+
+    const ensureLgAmb = () => {
+      if (!state.lgAmbientLights || typeof state.lgAmbientLights !== "object") {
+        state.lgAmbientLights = { enabled: true, brightness: 1, c1: "#0ea5e9", c2: "#8b5cf6", c3: "#38bdf8" };
+      }
+      return state.lgAmbientLights;
+    };
+    const lgLightsToggle = pop.querySelector(".lg-lights-toggle");
+    if (lgLightsToggle) {
+      lgLightsToggle.addEventListener("click", () => {
+        const cfg = ensureLgAmb();
+        cfg.enabled = cfg.enabled === false ? true : false;
+        if (typeof applyAmbientLights === "function") applyAmbientLights();
+        scheduleSave();
+        lgLightsToggle.classList.toggle("is-on", cfg.enabled !== false);
+        lgLightsToggle.textContent = cfg.enabled !== false ? "Açık" : "Kapalı";
+      });
+    }
+    const lgLightsBr = pop.querySelector(".lg-lights-brightness");
+    if (lgLightsBr) {
+      lgLightsBr.addEventListener("input", () => {
+        const cfg = ensureLgAmb();
+        cfg.brightness = parseFloat(lgLightsBr.value) || 0;
+        if (typeof applyAmbientLights === "function") applyAmbientLights();
+        const badge = pop.querySelector(".lg-lights-br-val");
+        if (badge) badge.textContent = "%" + Math.round(cfg.brightness * 100);
+        scheduleSave();
+      });
+    }
+    pop.querySelectorAll(".lg-light-color").forEach((inp) => {
+      inp.addEventListener("input", () => {
+        const cfg = ensureLgAmb();
+        cfg[inp.dataset.slot] = inp.value;
+        cfg.enabled = true;
+        if (typeof applyAmbientLights === "function") applyAmbientLights();
+        scheduleSave();
+      });
+    });
+    pop.querySelectorAll(".lg-light-preset").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const cfg = ensureLgAmb();
+        cfg.enabled = true;
+        cfg.c1 = btn.dataset.c1;
+        cfg.c2 = btn.dataset.c2;
+        cfg.c3 = btn.dataset.c3;
+        if (typeof applyAmbientLights === "function") applyAmbientLights();
+        pop.querySelectorAll(".lg-light-color").forEach((inp) => {
+          if (cfg[inp.dataset.slot]) inp.value = cfg[inp.dataset.slot];
+        });
+        if (lgLightsToggle) {
+          lgLightsToggle.classList.add("is-on");
+          lgLightsToggle.textContent = "Açık";
+        }
+        scheduleSave();
+      });
+    });
+    const lgLightsReset = pop.querySelector(".lg-lights-reset-btn");
+    if (lgLightsReset) {
+      lgLightsReset.addEventListener("click", () => {
+        state.lgAmbientLights = { enabled: true, brightness: 1, c1: "#0ea5e9", c2: "#8b5cf6", c3: "#38bdf8" };
+        if (typeof applyAmbientLights === "function") applyAmbientLights();
+        scheduleSave();
+        reopenGlobalSettings(anchorEl, "tasarim");
       });
     }
 
@@ -1858,12 +2014,52 @@
     pop.querySelectorAll(".osw-launch-btn").forEach((btn) => {
       btn.addEventListener("click", async () => {
         const kind = btn.dataset.oswKind;
+        if (!(window.NHNative && window.NHNative.isTauri && window.NHNative.isTauri())) {
+          showToast("Masaüstü widget'ları yalnızca Windows (.exe) uygulamasında açılır.");
+          return;
+        }
         if (window.NHOSWidgets && typeof window.NHOSWidgets.openDesktopWidget === "function") {
           const ok = await window.NHOSWidgets.openDesktopWidget(kind);
-          if (ok) showToast("Masaüstü widget'ı açıldı ✓");
+          showToast(ok ? "Masaüstü widget'ı açıldı ✓" : "Masaüstü widget'ı açılamadı.", !ok);
         }
       });
     });
+    const oswCloseAllBtn = pop.querySelector(".osw-close-all-btn");
+    if (oswCloseAllBtn) {
+      oswCloseAllBtn.addEventListener("click", async () => {
+        if (window.NHOSWidgets && typeof window.NHOSWidgets.closeAllDesktopWidgets === "function") {
+          const count = await window.NHOSWidgets.closeAllDesktopWidgets();
+          showToast(count > 0 ? count + " masaüstü widget'ı kapatıldı." : "Açık masaüstü widget'ı yok.");
+        }
+      });
+    }
+    const oswSyncNowBtn = pop.querySelector(".osw-sync-now-btn");
+    if (oswSyncNowBtn) {
+      oswSyncNowBtn.addEventListener("click", async () => {
+        if (window.NHOSWidgets && typeof window.NHOSWidgets.pushSnapshot === "function") {
+          await window.NHOSWidgets.pushSnapshot(true);
+          showToast("Widget verileri eşitlendi ✓");
+        }
+      });
+    }
+    const widgetsOpenAddBtn = pop.querySelector(".widgets-open-add-btn");
+    if (widgetsOpenAddBtn) {
+      widgetsOpenAddBtn.addEventListener("click", () => {
+        closeSettingsPanel();
+        const addBtn = document.getElementById("cp-add");
+        if (addBtn) addBtn.click();
+      });
+    }
+    const widgetsShowAllHiddenBtn = pop.querySelector(".widgets-show-all-hidden-btn");
+    if (widgetsShowAllHiddenBtn) {
+      widgetsShowAllHiddenBtn.addEventListener("click", () => {
+        (state.widgets || []).forEach((w) => { if (w.hidden) w.hidden = false; });
+        renderAll();
+        scheduleSave();
+        showToast("Tüm gizli widget'lar geri getirildi.");
+        reopenGlobalSettings(anchorEl, "widgets");
+      });
+    }
     const otaUrlInp = pop.querySelector(".ota-url-inp");
     if (otaUrlInp && window.NHNative) {
       otaUrlInp.addEventListener("change", () => {
@@ -1883,6 +2079,47 @@
       notifTestBtn.addEventListener("click", async () => {
         const sent = await window.NHNative.notify("Pantheon Bildirim Testi", "Sistem bildirimleri sorunsuz çalışıyor ✓");
         showToast(sent ? "Test bildirimi gönderildi ✓" : "Bildirim izni kapalı görünüyor.");
+      });
+    }
+    const notifSoundToggle = pop.querySelector(".notif-sound-toggle");
+    if (notifSoundToggle && window.NHNative && typeof window.NHNative.setNotificationPrefs === "function") {
+      notifSoundToggle.addEventListener("click", () => {
+        const cur = window.NHNative.getNotificationPrefs();
+        const next = window.NHNative.setNotificationPrefs({ sound: !cur.sound });
+        notifSoundToggle.classList.toggle("is-on", !!next.sound);
+        notifSoundToggle.textContent = next.sound ? "Açık" : "Kapalı";
+        showToast(next.sound ? "Bildirim sesi açıldı" : "Bildirim sesi kapatıldı");
+      });
+    }
+    const notifVibrateToggle = pop.querySelector(".notif-vibrate-toggle");
+    if (notifVibrateToggle && window.NHNative && typeof window.NHNative.setNotificationPrefs === "function") {
+      notifVibrateToggle.addEventListener("click", () => {
+        const cur = window.NHNative.getNotificationPrefs();
+        const next = window.NHNative.setNotificationPrefs({ vibrate: !cur.vibrate });
+        notifVibrateToggle.classList.toggle("is-on", !!next.vibrate);
+        notifVibrateToggle.textContent = next.vibrate ? "Açık" : "Kapalı";
+        showToast(next.vibrate ? "Bildirim titreşimi açıldı" : "Bildirim titreşimi kapatıldı");
+      });
+    }
+    const notifPrefsTestBtn = pop.querySelector(".notif-prefs-test-btn");
+    if (notifPrefsTestBtn && window.NHNative && typeof window.NHNative.notify === "function") {
+      notifPrefsTestBtn.addEventListener("click", async () => {
+        const prefs = window.NHNative.getNotificationPrefs();
+        if (typeof window.NHNative.ensureNotificationPermission === "function") {
+          await window.NHNative.ensureNotificationPermission();
+        }
+        const sent = await window.NHNative.notify("Pantheon Bildirim Testi", "Ses: " + (prefs.sound ? "Açık" : "Kapalı") + " · Titreşim: " + (prefs.vibrate ? "Açık" : "Kapalı"));
+        if (!sent && typeof window.NHNative.triggerAlert === "function") {
+          await window.NHNative.triggerAlert(prefs);
+        }
+        showToast(sent ? "Test bildirimi gönderildi ✓" : "Önizleme oynatıldı (sistem izni kapalı olabilir)");
+      });
+    }
+    const notifPermBtn = pop.querySelector(".notif-perm-btn");
+    if (notifPermBtn && window.NHNative && typeof window.NHNative.ensureNotificationPermission === "function") {
+      notifPermBtn.addEventListener("click", async () => {
+        const granted = await window.NHNative.ensureNotificationPermission();
+        showToast(granted ? "Bildirim izni etkin ✓" : "Bildirim izni verilmedi / sistem ayarlarından açın.");
       });
     }
     pop.querySelector(".import-input").addEventListener("change", (e) => {
@@ -1942,6 +2179,24 @@
         reopenGlobalSettings(anchorEl, "backup");
       });
     });
+    const trashClearAllBtn = pop.querySelector(".trash-clear-all-btn");
+    if (trashClearAllBtn) {
+      trashClearAllBtn.addEventListener("click", async () => {
+        const count = (state.trash || []).length;
+        if (!count) return;
+        const ok = await nhConfirm({
+          title: "Çöp Kutusunu Temizle",
+          message: "Çöp kutusundaki tüm " + count + " öğe kalıcı olarak silinecek ve geri alınamayacak. Devam edilsin mi?",
+          confirmText: "Tümünü Temizle",
+          danger: true,
+        });
+        if (!ok) return;
+        state.trash = [];
+        scheduleSave();
+        showToast("Çöp kutusu temizlendi.");
+        reopenGlobalSettings(anchorEl, "backup");
+      });
+    }
     pop.querySelectorAll(".trash-purge-btn").forEach((btn) => {
       btn.addEventListener("click", async () => {
         const ok = await nhConfirm({

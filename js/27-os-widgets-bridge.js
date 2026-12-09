@@ -431,7 +431,19 @@
     return resolveActiveOSThemeId(rawPack, null);
   }
 
-  function renderWidgetHtml(kind, snap, showClose) {
+  function renderWidgetControlsHtml(showClose, isPinned) {
+    if (!showClose) return "";
+    const pinTitle = isPinned ? "Üstte Sabit (Kaldır)" : "Her Zaman Üstte (Sabitle)";
+    const pinIcon = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 01-1.11 1.79l-1.78.9A2 2 0 005 15.24V16h14v-.76a2 2 0 00-1.11-1.79l-1.78-.9A2 2 0 0115 10.76V6a1 1 0 011-1h.5a.5.5 0 00.5-.5v-1a.5.5 0 00-.5-.5h-9a.5.5 0 00-.5.5v1a.5.5 0 00.5.5H8a1 1 0 011 1v4.76z"/></svg>';
+    return (
+      '<div class="osw-win-ctrls">' +
+        '<button type="button" class="osw-pin-btn' + (isPinned ? " is-pinned" : "") + '" title="' + pinTitle + '" aria-label="' + pinTitle + '" aria-pressed="' + (isPinned ? "true" : "false") + '">' + pinIcon + '</button>' +
+        '<button type="button" class="osw-close-btn" title="Kapat" aria-label="Kapat">×</button>' +
+      '</div>'
+    );
+  }
+
+  function renderWidgetHtml(kind, snap, showClose, isPinned) {
     const s = snap || {};
     const th = s.theme || {};
     const oswTheme = resolveOSWidgetTheme(th.pack);
@@ -589,7 +601,7 @@
     } else if (kind === "quickcapture") {
       return (
         '<div class="osw-card" data-osw-theme="' + esc(oswTheme) + '" data-osw-kind="quickcapture" style="' + styleVars + '" data-tauri-drag-region>' +
-          (showClose ? '<button type="button" class="osw-close-btn" title="Kapat">×</button>' : '') +
+          renderWidgetControlsHtml(showClose, isPinned) +
           '<form class="osw-qc-form">' +
             '<span class="osw-qc-ico" aria-hidden="true">' +
               '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>' +
@@ -603,7 +615,7 @@
 
     return (
       '<div class="osw-card" data-osw-theme="' + esc(oswTheme) + '" data-osw-kind="' + esc(kind) + '" style="' + styleVars + '" data-tauri-drag-region>' +
-        (showClose ? '<button type="button" class="osw-close-btn" title="Kapat">×</button>' : '') +
+        renderWidgetControlsHtml(showClose, isPinned) +
         '<div class="osw-head" data-tauri-drag-region>' +
           '<span class="osw-kicker"><span class="osw-dot"></span>' + esc(kicker) + '</span>' +
           (badge ? '<span class="osw-badge">' + esc(badge) + '</span>' : '') +
@@ -627,6 +639,7 @@
 
     let currentSnap = null;
     let selectedCalDay = null;
+    let isPinned = !!window.__PANTHEON_OS_WIDGET_PINNED__;
 
     async function sendWidgetAction(actionObj) {
       const actionJson = JSON.stringify(actionObj);
@@ -640,7 +653,16 @@
     const paint = (snap) => {
       currentSnap = snap || {};
       if (selectedCalDay != null) currentSnap._selectedDay = selectedCalDay;
-      root.innerHTML = renderWidgetHtml(kind, currentSnap, true);
+      root.innerHTML = renderWidgetHtml(kind, currentSnap, true, isPinned);
+      const pinBtn = root.querySelector(".osw-pin-btn");
+      if (pinBtn) {
+        pinBtn.addEventListener("click", async () => {
+          const nextPin = !isPinned;
+          isPinned = nextPin;
+          paint(currentSnap);
+          await setDesktopWidgetPin(kind, nextPin);
+        });
+      }
       const closeBtn = root.querySelector(".osw-close-btn");
       if (closeBtn) {
         closeBtn.addEventListener("click", () => {
@@ -692,6 +714,10 @@
       }
     };
 
+    window.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape") closeDesktopWidget(kind);
+    });
+
     // İlk veri: Tauri diskten oku, yoksa localStorage
     let initialSnap = null;
     try {
@@ -708,7 +734,7 @@
     }
     paint(initialSnap || buildSnapshot());
 
-    // Canlı güncelleme: Tauri event + storage event
+    // Canlı güncelleme: Tauri event + pin değişikliği + storage event
     try {
       if (isTauri() && window.__TAURI__ && window.__TAURI__.event && typeof window.__TAURI__.event.listen === "function") {
         window.__TAURI__.event.listen("pantheon:widget-snapshot", (ev) => {
@@ -717,6 +743,24 @@
             if (parsed) paint(parsed);
           } catch (_) {}
         });
+        window.__TAURI__.event.listen("pantheon:widget-pin-changed", (ev) => {
+          try {
+            const data = typeof ev.payload === "string" ? JSON.parse(ev.payload) : ev.payload;
+            if (data && data.kind === kind) {
+              isPinned = !!data.alwaysOnTop;
+              paint(currentSnap);
+            }
+          } catch (_) {}
+        });
+      }
+      if (isTauri() && window.__TAURI__ && window.__TAURI__.core) {
+        const states = await getDesktopWidgetStates();
+        if (states && states[kind] && typeof states[kind].alwaysOnTop === "boolean") {
+          if (isPinned !== states[kind].alwaysOnTop) {
+            isPinned = states[kind].alwaysOnTop;
+            paint(currentSnap);
+          }
+        }
       }
     } catch (_) {}
     window.addEventListener("storage", (ev) => {
@@ -760,6 +804,37 @@
     return false;
   }
 
+  async function closeAllDesktopWidgets() {
+    if (!isTauri() || !window.__TAURI__ || !window.__TAURI__.core) return 0;
+    try {
+      return await window.__TAURI__.core.invoke("close_all_desktop_widgets");
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  async function setDesktopWidgetPin(kind, alwaysOnTop) {
+    if (!isTauri() || !window.__TAURI__ || !window.__TAURI__.core) return !!alwaysOnTop;
+    try {
+      return await window.__TAURI__.core.invoke("set_desktop_widget_pin", {
+        kind: String(kind || "countdown"),
+        alwaysOnTop: !!alwaysOnTop,
+      });
+    } catch (_) {
+      return !!alwaysOnTop;
+    }
+  }
+
+  async function getDesktopWidgetStates() {
+    if (!isTauri() || !window.__TAURI__ || !window.__TAURI__.core) return {};
+    try {
+      const raw = await window.__TAURI__.core.invoke("get_desktop_widget_states");
+      return raw ? JSON.parse(raw) : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
   window.NHOSWidgets = {
     schemaVersion: 1,
     presets: WIDGET_PRESETS,
@@ -769,6 +844,9 @@
     renderWidgetHtml: renderWidgetHtml,
     openDesktopWidget: openDesktopWidget,
     closeDesktopWidget: closeDesktopWidget,
+    closeAllDesktopWidgets: closeAllDesktopWidgets,
+    setDesktopWidgetPin: setDesktopWidgetPin,
+    getDesktopWidgetStates: getDesktopWidgetStates,
   };
 
   function handleIncomingWidgetAction(rawPayload) {
@@ -828,9 +906,9 @@
     } catch (_) {}
   }
 
-  window.addEventListener("DOMContentLoaded", () => {
+  function bootOSWidgetsBridge() {
     const params = new URLSearchParams(window.location.search || "");
-    const osWidgetKind = params.get("osWidget");
+    const osWidgetKind = window.__PANTHEON_OS_WIDGET__ || params.get("osWidget");
     if (osWidgetKind && WIDGET_PRESETS[osWidgetKind]) {
       mountStandaloneOSWidget(osWidgetKind);
       return;
@@ -840,11 +918,26 @@
       if (document.hidden) pushSnapshot(false);
     });
     try {
+      if (typeof MutationObserver !== "undefined" && document.documentElement) {
+        const themeMo = new MutationObserver(() => scheduleSnapshotPush(180));
+        themeMo.observe(document.documentElement, {
+          attributes: true,
+          attributeFilter: ["data-style-pack", "data-linear-tone", "data-skin-tone"],
+        });
+      }
+    } catch (_) {}
+    try {
       if (isTauri() && window.__TAURI__ && window.__TAURI__.event && typeof window.__TAURI__.event.listen === "function") {
         window.__TAURI__.event.listen("pantheon:widget-action", (ev) => {
           handleIncomingWidgetAction(ev.payload);
         });
       }
     } catch (_) {}
-  });
+  }
+
+  if (document.readyState === "loading") {
+    window.addEventListener("DOMContentLoaded", bootOSWidgetsBridge);
+  } else {
+    bootOSWidgetsBridge();
+  }
 })();

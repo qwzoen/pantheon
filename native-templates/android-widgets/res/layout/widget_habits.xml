@@ -13,6 +13,7 @@
         android:orientation="horizontal"
         android:gravity="center_vertical">
         <TextView
+            android:id="@+id/w_hb_kicker"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -36,6 +37,7 @@
             android:textColor="#34D399" />
     </LinearLayout>
     <FrameLayout
+        android:id="@+id/w_hb_div"
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:layout_marginTop="7dp"

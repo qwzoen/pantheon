@@ -372,4 +372,9 @@
   window.getState = () => state;
   window.setState = (s) => { state = s; };
 
-  window.addEventListener("DOMContentLoaded", init);
+  window.addEventListener("DOMContentLoaded", () => {
+    try {
+      if (window.__PANTHEON_OS_WIDGET__ || new URLSearchParams(window.location.search || "").get("osWidget")) return;
+    } catch (_) {}
+    init();
+  });

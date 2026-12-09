@@ -320,7 +320,9 @@
     color: var(--accent-2, var(--accent));
   }
 
-  .global-settings-panel .sound-master-toggle.is-on {
+  .global-settings-panel .sound-master-toggle.is-on,
+  .global-settings-panel .notif-sound-toggle.is-on,
+  .global-settings-panel .notif-vibrate-toggle.is-on {
     background: var(--accent);
     border-color: var(--accent);
     color: var(--accent-ink, #ffffff);
@@ -534,4 +536,128 @@
     background: #ffffff;
     border-color: rgba(15, 23, 42, 0.16);
     color: #0f172a;
+  }
+
+  .global-settings-panel .widget-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .global-settings-panel .widget-stat-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 8px 6px;
+    border-radius: 9px;
+    border: 1px solid var(--border-subtle);
+    background: color-mix(in srgb, var(--text-primary) 4%, transparent);
+  }
+
+  .global-settings-panel .trash-clear-all-btn {
+    padding: 3px 9px;
+    border-radius: 7px;
+    border: 1px solid color-mix(in srgb, var(--danger, #f43f5e) 45%, transparent);
+    background: color-mix(in srgb, var(--danger, #f43f5e) 12%, transparent);
+    color: var(--danger, #fda4af);
+    font: inherit;
+    font-size: 10.5px;
+    font-weight: 600;
+    text-transform: none;
+    letter-spacing: 0;
+    cursor: pointer;
+    transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+  }
+
+  .global-settings-panel .trash-clear-all-btn:hover {
+    background: color-mix(in srgb, var(--danger, #f43f5e) 22%, transparent);
+    border-color: var(--danger, #f43f5e);
+    color: #ffffff;
+  }
+
+  /* ================= B7: PC Güncelleme Bildirim Şeridi ================= */
+  .pc-update-banner {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 125000;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    max-width: min(390px, calc(100vw - 32px));
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--bg-widget, #141824) 92%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent, #38bdf8) 42%, var(--border-widget, rgba(255, 255, 255, 0.14)));
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
+    backdrop-filter: blur(18px) saturate(160%);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    color: var(--text-primary, #f8fafc);
+    font-size: 12.5px;
+    animation: pcUpdateIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .pc-update-banner-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .pc-update-banner-title {
+    font-weight: 700;
+    font-size: 12.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .pc-update-banner-sub {
+    font-size: 11px;
+    color: var(--text-secondary, #94a3b8);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .pc-update-dl-btn {
+    padding: 5px 11px;
+    border-radius: 8px;
+    border: none;
+    background: var(--accent, #38bdf8);
+    color: var(--accent-ink, #ffffff);
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    flex: 0 0 auto;
+  }
+
+  .pc-update-close-btn {
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    border: none;
+    background: color-mix(in srgb, var(--text-primary, #fff) 8%, transparent);
+    color: var(--text-secondary, #94a3b8);
+    font-size: 15px;
+    line-height: 1;
+    cursor: pointer;
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .pc-update-close-btn:hover {
+    color: var(--text-primary, #ffffff);
+    background: color-mix(in srgb, var(--text-primary, #fff) 16%, transparent);
+  }
+
+  @keyframes pcUpdateIn {
+    from { opacity: 0; transform: translateY(10px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
   }

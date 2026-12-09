@@ -1,6 +1,6 @@
 [package]
 name = "pantheon"
-version = "1.0.1"
+version = "1.0.3"
 description = "Pantheon — Kişisel Çalışma Alanı"
 authors = ["Ege"]
 edition = "2021"

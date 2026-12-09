@@ -185,11 +185,38 @@
     return glow.color || getComputedStyle(document.documentElement).getPropertyValue("--glow-color").trim() || "#6366F1";
   }
 
+  const DEFAULT_LG_AMBIENT = {
+    enabled: true,
+    brightness: 1,
+    c1: "#0ea5e9",
+    c2: "#8b5cf6",
+    c3: "#38bdf8",
+  };
+
+  function applyAmbientLights() {
+    const raw = (state && state.lgAmbientLights) || {};
+    const enabled = raw.enabled !== false;
+    const bRaw = raw.brightness != null ? Number(raw.brightness) : 1;
+    const b = Math.max(0, Math.min(2, isNaN(bRaw) ? 1 : bRaw));
+    const c1 = raw.c1 || DEFAULT_LG_AMBIENT.c1;
+    const c2 = raw.c2 || DEFAULT_LG_AMBIENT.c2;
+    const c3 = raw.c3 || DEFAULT_LG_AMBIENT.c3;
+    const root = document.documentElement;
+    root.style.setProperty("--lg-light-1", c1);
+    root.style.setProperty("--lg-light-2", c2);
+    root.style.setProperty("--lg-light-3", c3);
+    root.style.setProperty("--lg-light-1-pct", Math.min(68, Math.round(22 * b)) + "%");
+    root.style.setProperty("--lg-light-2-pct", Math.min(62, Math.round(19 * b)) + "%");
+    root.style.setProperty("--lg-light-3-pct", Math.min(54, Math.round(15 * b)) + "%");
+    root.toggleAttribute("data-lg-lights-off", !enabled || b <= 0);
+  }
+
   function applyGlow() {
     const glow = state.glow || { color: "#B026FF", opacity: 0.35 };
     document.documentElement.style.setProperty("--glow-color", glow.color);
     document.documentElement.style.setProperty("--glow-opacity", glow.opacity);
     document.documentElement.toggleAttribute("data-glow-off", state.glowLayerEnabled === false);
+    applyAmbientLights();
   }
 
   function applyBorderBrightness() {
@@ -605,7 +632,11 @@
     if (appleIco) appleIco.href = src;
     const brandMark = document.getElementById("ll-brand-mark");
     if (brandMark) brandMark.src = src;
-    document.querySelectorAll(".app-icon-preview-img, .al-sb-logo, .al-sonoma-avatar img").forEach((img) => { img.src = src; });
+    const isCustom = !!(state && state.appIcon);
+    document.querySelectorAll(".app-icon-preview-img, .al-sb-logo, .al-sonoma-avatar img, .ttb-brand-ico").forEach((img) => {
+      img.src = src;
+      if (img.classList.contains("ttb-brand-ico")) img.classList.toggle("is-custom-icon", isCustom);
+    });
     try {
       if (state && state.appIcon) localStorage.setItem(APP_ICON_CACHE_KEY, state.appIcon);
       else if (!overrideSrc) localStorage.removeItem(APP_ICON_CACHE_KEY);

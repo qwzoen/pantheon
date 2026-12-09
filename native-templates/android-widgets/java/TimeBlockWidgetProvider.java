@@ -14,14 +14,13 @@ public class TimeBlockWidgetProvider extends AppWidgetProvider {
     public void onUpdate(Context context, AppWidgetManager mgr, int[] ids) {
         JSONObject snap = PantheonWidgetStore.readSnapshotJson(context);
         JSONObject tb = snap.optJSONObject("timeBlockNow");
-        JSONObject theme = snap.optJSONObject("theme");
-        int fallbackAccent = PantheonWidgetStore.parseColorSafe(theme != null ? theme.optString("accent") : null, 0xFF6366F1);
+        PantheonWidgetStore.ThemeStyle st = PantheonWidgetStore.resolveTheme(snap, 0xFF6366F1);
 
         String nameTxt = "Aktif blok yok";
         String leftTxt = "24 Saat";
         String nextTxt = "";
         int pct = 0;
-        int col = fallbackAccent;
+        int col = st.accent;
 
         if (tb != null) {
             nameTxt = tb.optString("label", "Blok");
@@ -32,16 +31,21 @@ public class TimeBlockWidgetProvider extends AppWidgetProvider {
             pct = Math.max(0, Math.min(100, tb.optInt("progressPct", 0)));
             String nextLbl = tb.optString("nextLabel", "");
             nextTxt = nextLbl.isEmpty() ? "" : ("Sıradaki: " + nextLbl);
-            col = PantheonWidgetStore.parseColorSafe(tb.optString("color"), fallbackAccent);
+            col = PantheonWidgetStore.parseColorSafe(tb.optString("color"), st.accent);
         }
 
         for (int id : ids) {
             RemoteViews rv = new RemoteViews(context.getPackageName(), R.layout.widget_timeblock);
+            PantheonWidgetStore.applyCardTheme(rv, R.id.w_tb_root, st);
+            PantheonWidgetStore.applyPillBg(rv, R.id.w_tb_left, st);
+            rv.setTextColor(R.id.w_tb_kicker, st.textMuted);
             rv.setTextViewText(R.id.w_tb_name, nameTxt);
+            rv.setTextColor(R.id.w_tb_name, st.textPrimary);
             rv.setTextViewText(R.id.w_tb_left, leftTxt);
             rv.setTextColor(R.id.w_tb_left, col);
             rv.setProgressBar(R.id.w_tb_prog, 100, pct, false);
             rv.setTextViewText(R.id.w_tb_next, nextTxt);
+            rv.setTextColor(R.id.w_tb_next, st.textSecondary);
             rv.setOnClickPendingIntent(R.id.w_tb_root, PantheonWidgetStore.createLaunchAppIntent(context));
             mgr.updateAppWidget(id, rv);
         }

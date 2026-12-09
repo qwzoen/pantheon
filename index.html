@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <script>
-(function(){try{var raw=localStorage.getItem("nothub-look");if(!raw)return;var look=JSON.parse(raw),root=document.documentElement;if(look.pack)root.dataset.stylePack=look.pack;if(look.linearTone)root.dataset.linearTone=look.linearTone;if(look.layout)root.dataset.layoutMode=look.layout;if(look.accent)root.style.setProperty("--accent",look.accent);if(look.accent2)root.style.setProperty("--accent-2",look.accent2);if(look.bgApp)root.style.setProperty("--bg-app",look.bgApp);}catch(e){}})();
+(function(){try{var osw=window.__PANTHEON_OS_WIDGET__||new URLSearchParams(window.location.search||"").get("osWidget");if(osw){document.documentElement.dataset.osWidget=osw;return;}var raw=localStorage.getItem("nothub-look");if(!raw)return;var look=JSON.parse(raw),root=document.documentElement;if(look.pack)root.dataset.stylePack=look.pack;if(look.linearTone)root.dataset.linearTone=look.linearTone;if(look.layout)root.dataset.layoutMode=look.layout;if(look.accent)root.style.setProperty("--accent",look.accent);if(look.accent2)root.style.setProperty("--accent-2",look.accent2);if(look.bgApp)root.style.setProperty("--bg-app",look.bgApp);}catch(e){}})();
 </script>
 <title>Pantheon</title>
 <link id="app-favicon" rel="icon" type="image/png" href="assets/logo-900.png">
@@ -35,6 +35,7 @@
 <link rel="stylesheet" href="css/components/mobile-ui.css">
 <link rel="stylesheet" href="css/components/sync-ui.css">
 <link rel="stylesheet" href="css/components/os-widgets.css">
+<link rel="stylesheet" href="css/components/tauri-titlebar.css">
 <link rel="stylesheet" href="css/98-theme-guards.css">
 </head>
 <body>

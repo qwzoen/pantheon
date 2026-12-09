@@ -962,9 +962,15 @@
           '</label>' +
         '</div>' +
         '<div class="fdt-sep"></div>' +
-        '<div class="fdt-group">' +
-          '<input type="range" class="fdt-width-range" min="1" max="20" step="1" value="' + (ps.width || 3) + '" title="Çizgi Kalınlığı">' +
-          '<input type="range" class="fdt-opacity-range" min="0.15" max="1" step="0.05" value="' + (ps.opacity != null ? ps.opacity : 1) + '" title="Opaklık" style="width:58px;">' +
+        '<div class="fdt-group fdt-sliders">' +
+          '<label class="fdt-slider-item" title="Çizgi Kalınlığı">' +
+            '<span class="fdt-slider-lbl">Kalınlık <b class="fdt-width-val">' + Math.round(ps.width || 3) + 'px</b></span>' +
+            '<input type="range" class="fdt-width-range" min="1" max="20" step="1" value="' + (ps.width || 3) + '">' +
+          '</label>' +
+          '<label class="fdt-slider-item" title="Şeffaflık / Opaklık">' +
+            '<span class="fdt-slider-lbl">Şeffaflık <b class="fdt-opacity-val">%' + Math.round((ps.opacity != null ? ps.opacity : 1) * 100) + '</b></span>' +
+            '<input type="range" class="fdt-opacity-range" min="0.15" max="1" step="0.05" value="' + (ps.opacity != null ? ps.opacity : 1) + '">' +
+          '</label>' +
         '</div>' +
         '<div class="fdt-sep"></div>' +
         '<div class="fdt-group">' +
@@ -1027,6 +1033,8 @@
         widthInp.addEventListener("input", (e) => {
           const wVal = parseFloat(e.target.value) || 3;
           state.penSettings.width = wVal;
+          const wLbl = bar.querySelector(".fdt-width-val");
+          if (wLbl) wLbl.textContent = Math.round(wVal) + "px";
           if (selectedStrokeIds.size) applyStyleToSelectedStrokes({ width: wVal });
           scheduleSave();
           document.querySelectorAll('.widget[data-type="pensettings"]').forEach((el) => {
@@ -1040,6 +1048,8 @@
         opacityInp.addEventListener("input", (e) => {
           const oVal = parseFloat(e.target.value) || 1;
           state.penSettings.opacity = oVal;
+          const oLbl = bar.querySelector(".fdt-opacity-val");
+          if (oLbl) oLbl.textContent = "%" + Math.round(oVal * 100);
           if (selectedStrokeIds.size) applyStyleToSelectedStrokes({ opacity: oVal });
           scheduleSave();
           document.querySelectorAll('.widget[data-type="pensettings"]').forEach((el) => {
@@ -1083,8 +1093,12 @@
     if (cInp && document.activeElement !== cInp) cInp.value = ps.color || "#ffffff";
     const wInp = bar.querySelector(".fdt-width-range");
     if (wInp && document.activeElement !== wInp) wInp.value = ps.width || 3;
+    const wValEl = bar.querySelector(".fdt-width-val");
+    if (wValEl) wValEl.textContent = Math.round(ps.width || 3) + "px";
     const oInp = bar.querySelector(".fdt-opacity-range");
     if (oInp && document.activeElement !== oInp) oInp.value = ps.opacity != null ? ps.opacity : 1;
+    const oValEl = bar.querySelector(".fdt-opacity-val");
+    if (oValEl) oValEl.textContent = "%" + Math.round((ps.opacity != null ? ps.opacity : 1) * 100);
     const lBtn = bar.querySelector(".fdt-layer-btn");
     if (lBtn) lBtn.textContent = layer === "below" ? "Katman: Altta" : "Katman: Üstte";
   }

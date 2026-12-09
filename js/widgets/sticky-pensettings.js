@@ -49,6 +49,10 @@
       hexInput.value = state.penSettings.color;
       widthInput.value = state.penSettings.width;
       opacityInput.value = state.penSettings.opacity;
+      const wValEl = content.querySelector(".ps-width-val");
+      if (wValEl) wValEl.textContent = Math.round(state.penSettings.width || 3) + "px";
+      const oValEl = content.querySelector(".ps-opacity-val");
+      if (oValEl) oValEl.textContent = "%" + Math.round((state.penSettings.opacity != null ? state.penSettings.opacity : 1) * 100);
       content.querySelectorAll(".ps-mode-btn").forEach((b) => b.classList.toggle("active", b.dataset.mode === state.penSettings.mode));
       stampRow.style.display = state.penSettings.mode === "stamp" ? "flex" : "none";
       content.querySelectorAll(".ps-stamp-btn").forEach((b) => b.classList.toggle("active", b.dataset.icon === state.penSettings.stampIcon));
@@ -152,11 +156,15 @@
     });
     widthInput.addEventListener("input", (e) => {
       state.penSettings.width = parseFloat(e.target.value);
+      const wValEl = content.querySelector(".ps-width-val");
+      if (wValEl) wValEl.textContent = Math.round(state.penSettings.width || 3) + "px";
       if (typeof renderFloatingDrawToolbar === "function") renderFloatingDrawToolbar();
       scheduleSave();
     });
     opacityInput.addEventListener("input", (e) => {
       state.penSettings.opacity = parseFloat(e.target.value);
+      const oValEl = content.querySelector(".ps-opacity-val");
+      if (oValEl) oValEl.textContent = "%" + Math.round((state.penSettings.opacity != null ? state.penSettings.opacity : 1) * 100);
       if (typeof renderFloatingDrawToolbar === "function") renderFloatingDrawToolbar();
       scheduleSave();
     });

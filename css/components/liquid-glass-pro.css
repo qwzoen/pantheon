@@ -4,13 +4,17 @@
    - Güçlü, cam gibi net Snell arka plan kırılması + gerçek RGB prizma renk ayrışması
    - Varsayılan 1px (haplarda 0px) kristal berraklık; Ayarlar -> Liquid Glass Bulanıklığı ile 0-28px */
 
-/* 1. Rafine derin atmosferik zemin */
+/* 1. Rafine derin atmosferik zemin (özelleştirilebilir 3 arka plan ışığı) */
 :root[data-style-pack="apple-glass"] body {
   background:
-    radial-gradient(58% 48% at 16% 18%, rgba(14, 165, 233, 0.22) 0%, transparent 64%),
-    radial-gradient(52% 46% at 84% 24%, rgba(139, 92, 246, 0.19) 0%, transparent 62%),
-    radial-gradient(50% 46% at 54% 86%, rgba(56, 189, 248, 0.15) 0%, transparent 66%),
+    radial-gradient(58% 48% at 16% 18%, color-mix(in srgb, var(--lg-light-1, #0ea5e9) var(--lg-light-1-pct, 22%), transparent) 0%, transparent 64%),
+    radial-gradient(52% 46% at 84% 24%, color-mix(in srgb, var(--lg-light-2, #8b5cf6) var(--lg-light-2-pct, 19%), transparent) 0%, transparent 62%),
+    radial-gradient(50% 46% at 54% 86%, color-mix(in srgb, var(--lg-light-3, #38bdf8) var(--lg-light-3-pct, 15%), transparent) 0%, transparent 66%),
     linear-gradient(162deg, #060913 0%, #0b1122 50%, #060913 100%);
+}
+
+:root[data-style-pack="apple-glass"][data-lg-lights-off] body {
+  background: linear-gradient(162deg, #060913 0%, #0b1122 50%, #060913 100%);
 }
 
 :root[data-style-pack="apple-glass"] .grid-floor {
@@ -25,6 +29,35 @@
     rgba(12, 16, 26, 0.22) !important;
   -webkit-backdrop-filter: blur(var(--lg-blur-card, 1px)) var(--lg-filter, url(#lg-refract-card)) saturate(180%) brightness(1.06) !important;
   backdrop-filter: blur(var(--lg-blur-card, 1px)) var(--lg-filter, url(#lg-refract-card)) saturate(180%) brightness(1.06) !important;
+}
+
+/* Spotify: container-type:size backdrop-root tuzağını aş ve gerçek Liquid Glass kırılmasını doğrudan kartta uygula */
+:root[data-style-pack="apple-glass"] .widget[data-type="spotify"]:not([data-sp-theme="poster"]):not([data-sp-theme="vinyl"]) {
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.015) 48%, rgba(255, 255, 255, 0.03) 100%),
+    rgba(12, 16, 26, 0.20) !important;
+  -webkit-backdrop-filter: blur(var(--lg-blur-card, 1px)) var(--lg-filter, url(#lg-refract-card)) saturate(185%) brightness(1.06) !important;
+  backdrop-filter: blur(var(--lg-blur-card, 1px)) var(--lg-filter, url(#lg-refract-card)) saturate(185%) brightness(1.06) !important;
+}
+
+:root[data-style-pack="apple-glass"] body.is-dragging-widget .widget[data-type="spotify"]:not([data-sp-theme="poster"]):not([data-sp-theme="vinyl"]) {
+  -webkit-backdrop-filter: blur(6px) saturate(180%) brightness(1.06) !important;
+  backdrop-filter: blur(6px) saturate(180%) brightness(1.06) !important;
+}
+
+:root[data-style-pack="apple-glass"] .widget[data-type="spotify"]:not([data-sp-theme="poster"]):not([data-sp-theme="vinyl"]) > .widget-bg-layer {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+:root[data-style-pack="apple-glass"] .widget[data-type="spotify"]:not([data-sp-theme]) .sp-backdrop-art {
+  opacity: 0.14 !important;
+  filter: blur(28px) saturate(165%) brightness(0.78) !important;
+}
+
+:root[data-style-pack="apple-glass"] .widget[data-type="spotify"]:not([data-sp-theme]) .sp-backdrop-scrim {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.06) 0%, rgba(14, 18, 28, 0.14) 55%, rgba(10, 14, 24, 0.22) 100%) !important;
 }
 
 /* Spotify Minimal Şerit'te çift backdrop-filter yığılmasını önle */

@@ -496,14 +496,69 @@ body.mobile-ui-active .mob-panel-enter-from-left {
 }
 
 .mob-note-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 2px;
+  position: relative;
+  overflow: hidden;
+  padding: 0;
   border-radius: 0;
   background: transparent;
   border: none;
   border-bottom: 1px solid color-mix(in srgb, var(--border-subtle) 80%, transparent);
+}
+
+.mob-note-swipe-inner {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 2px;
+  background: transparent;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.mob-note-item.is-swiping-right .mob-note-swipe-inner,
+.mob-note-item.is-swiping-left .mob-note-swipe-inner {
+  background: var(--bg-widget, #141824);
+}
+
+.mob-note-item.is-dragging-swipe .mob-note-swipe-inner {
+  transition: none;
+}
+
+.mob-swipe-bg {
+  display: none;
+  position: absolute;
+  inset: 1px 0;
+  z-index: 1;
+  align-items: center;
+  padding: 0 14px;
+  font-size: 11.5px;
+  font-weight: 700;
+  border-radius: 10px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.14s ease;
+}
+
+.mob-swipe-bg.is-done-bg {
+  justify-content: flex-start;
+  color: #22C55E;
+  background: rgba(34, 197, 94, 0.18);
+}
+
+.mob-swipe-bg.is-del-bg {
+  justify-content: flex-end;
+  color: #EF4444;
+  background: rgba(239, 68, 68, 0.18);
+}
+
+.mob-note-item.is-swiping-right .mob-swipe-bg.is-done-bg,
+.mob-note-item.is-swiping-left .mob-swipe-bg.is-del-bg {
+  display: flex;
+  opacity: 1;
 }
 
 .mob-note-item:last-child {
@@ -1632,4 +1687,68 @@ body.mobile-ui-active .popover:not(.global-settings-panel) {
   background: rgba(14, 18, 28, 0.88) !important;
   backdrop-filter: blur(24px) saturate(180%) !important;
   -webkit-backdrop-filter: blur(24px) saturate(180%) !important;
+}
+
+/* ================= A3: Pull-to-Refresh Göstergesi ================= */
+.mob-ptr-indicator {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  height: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  opacity: 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  transition: height 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+  box-sizing: border-box;
+}
+
+.mob-ptr-indicator.is-pulling,
+.mob-ptr-indicator.is-refreshing,
+.mob-ptr-indicator.is-done {
+  display: flex;
+  opacity: 1;
+}
+
+.mob-ptr-indicator.is-refreshing,
+.mob-ptr-indicator.is-done {
+  height: 36px;
+}
+
+.mob-ptr-indicator.is-ready .mob-ptr-txt,
+.mob-ptr-indicator.is-done .mob-ptr-txt {
+  color: var(--accent-2, var(--accent));
+}
+
+.mob-ptr-spinner {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--text-secondary) 28%, transparent);
+  border-top-color: var(--accent, #38BDF8);
+  flex: 0 0 auto;
+  transition: transform 0.12s linear;
+}
+
+.mob-ptr-indicator.is-ready .mob-ptr-spinner {
+  transform: rotate(180deg);
+}
+
+.mob-ptr-indicator.is-refreshing .mob-ptr-spinner {
+  animation: mobPtrSpin 0.72s linear infinite;
+}
+
+.mob-ptr-indicator.is-done .mob-ptr-spinner {
+  border-color: #22C55E;
+}
+
+@keyframes mobPtrSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }

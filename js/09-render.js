@@ -209,8 +209,8 @@
           '<div class="ps-favs"></div>' +
           '<div class="ps-section-label">Son Kullanılanlar</div>' +
           '<div class="ps-recents"></div>' +
-          '<label>Kalınlık <input type="range" class="ps-width" min="1" max="20" step="1"></label>' +
-          '<label>Saydamlık <input type="range" class="ps-opacity" min="0.1" max="1" step="0.05"></label>' +
+          '<label><span>Kalınlık <b class="ps-width-val">3px</b></span> <input type="range" class="ps-width" min="1" max="20" step="1"></label>' +
+          '<label><span>Şeffaflık <b class="ps-opacity-val">%100</b></span> <input type="range" class="ps-opacity" min="0.1" max="1" step="0.05"></label>' +
           '<div class="ps-mode-row">' +
             '<button class="ps-mode-btn" data-mode="pen" title="Serbest Kalem">' + ICON.pencil + '</button>' +
             '<button class="ps-mode-btn" data-mode="highlighter" title="Fosforlu">' + ICON.highlighter + '</button>' +

@@ -390,6 +390,9 @@
       if (typeof applyImportedStateObject === "function") {
         await applyImportedStateObject(targetState);
       }
+      if (window.NHNative && typeof window.NHNative.scheduleNotificationSync === "function") {
+        window.NHNative.scheduleNotificationSync();
+      }
     } finally {
       setTimeout(() => { suppressPush = false; }, 1200);
     }

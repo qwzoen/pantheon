@@ -1,6 +1,8 @@
 /* css/components/os-widgets.css — Windows (Tauri 2) & Önizleme Ana Ekran Widget Kartları
    5 Tema: Apple Liquid Glass · Apple Classic · Linear Dark · Linear Arctic · Cyberpunk HUD */
 
+:root[data-os-widget],
+:root[data-os-widget] body,
 html:has(body.os-widget-mode),
 body.os-widget-mode {
   margin: 0 !important;
@@ -14,6 +16,7 @@ body.os-widget-mode {
   -webkit-user-select: none;
 }
 
+:root[data-os-widget] body > :not(#os-widget-root),
 body.os-widget-mode > :not(#os-widget-root) {
   display: none !important;
 }
@@ -239,9 +242,16 @@ body.os-widget-mode > :not(#os-widget-root) {
   color: #4338CA;
 }
 
+.osw-card[data-osw-theme="linear-arctic"] .osw-win-ctrls .osw-close-btn,
+.osw-card[data-osw-theme="linear-arctic"] .osw-win-ctrls .osw-pin-btn,
 .osw-card[data-osw-theme="linear-arctic"] .osw-close-btn {
   background: rgba(15, 23, 42, 0.08);
   color: #334155;
+}
+
+.osw-card[data-osw-theme="linear-arctic"] .osw-pin-btn.is-pinned {
+  background: color-mix(in srgb, var(--osw-accent, #4F46E5) 18%, #FFFFFF);
+  color: var(--osw-accent, #4F46E5);
 }
 
 .osw-card[data-osw-theme="linear-arctic"] .osw-habit-chip {
@@ -394,11 +404,18 @@ body.os-widget-mode > :not(#os-widget-root) {
   flex: 0 0 auto;
 }
 
-.osw-close-btn {
+.osw-win-ctrls {
   position: absolute;
   top: 8px;
   right: 8px;
   z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.osw-pin-btn,
+.osw-close-btn {
   width: 20px;
   height: 20px;
   border-radius: 50%;
@@ -409,14 +426,35 @@ body.os-widget-mode > :not(#os-widget-root) {
   line-height: 1;
   cursor: pointer;
   opacity: 0.45;
-  transition: opacity 0.14s ease, background 0.14s ease;
+  transition: opacity 0.14s ease, background 0.14s ease, color 0.14s ease;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  padding: 0;
 }
 
-.osw-card:hover .osw-close-btn {
+.osw-card > .osw-close-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 10;
+}
+
+.osw-card:hover .osw-close-btn,
+.osw-card:hover .osw-pin-btn,
+.osw-pin-btn.is-pinned {
   opacity: 0.92;
+}
+
+.osw-pin-btn.is-pinned {
+  opacity: 1;
+  background: color-mix(in srgb, var(--osw-accent, #0a84ff) 28%, rgba(255, 255, 255, 0.12));
+  color: var(--osw-accent, #38bdf8);
+}
+
+.osw-pin-btn:hover {
+  opacity: 1 !important;
+  background: rgba(255, 255, 255, 0.24);
 }
 
 .osw-close-btn:hover {

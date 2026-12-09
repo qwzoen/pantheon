@@ -7081,7 +7081,7 @@ body.is-dragging-connection .widget .conn-port:not(.port-top) {
 
 .alarm-active-banner {
   position: fixed;
-  top: 22px;
+  top: calc(14px + env(safe-area-inset-top, 0px));
   left: 50%;
   transform: translate3d(-50%, 0, 0);
   z-index: 250001;
@@ -7099,8 +7099,8 @@ body.is-dragging-connection .widget .conn-port:not(.port-top) {
   backdrop-filter: blur(22px) saturate(165%);
   -webkit-backdrop-filter: blur(22px) saturate(165%);
   color: var(--text-primary);
-  min-width: 300px;
-  max-width: calc(100vw - 32px);
+  min-width: min(300px, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
   will-change: transform, opacity;
   animation: aab-enter 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -8251,9 +8251,41 @@ body.drawing-mode-active .widget[data-type="pensettings"] {
   cursor: pointer;
 }
 
+.fdt-sliders {
+  gap: 8px;
+}
+
+.fdt-slider-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 68px;
+  cursor: pointer;
+}
+
+.fdt-slider-lbl {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 9.5px;
+  line-height: 1;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  user-select: none;
+}
+
+.fdt-slider-lbl b {
+  font-weight: 700;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
 .fdt-width-range,
 .fdt-opacity-range {
-  width: 60px;
+  width: 68px;
+  height: 12px;
+  margin: 0;
   accent-color: var(--accent);
   cursor: pointer;
 }

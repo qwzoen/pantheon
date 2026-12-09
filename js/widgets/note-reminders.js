@@ -96,14 +96,25 @@
         '</div>' +
         '<div class="aab-actions">' +
           '<button type="button" class="aab-goto-btn">Nota Git</button>' +
-          '<button type="button" class="aab-dismiss-btn">Sustur</button>' +
+          '<button type="button" class="aab-dismiss-btn">Kapat</button>' +
         '</div>' +
       '</div>' +
       (typeof buildSnoozeRowHtml === "function" ? buildSnoozeRowHtml() : '');
     ["pointerdown", "mousedown", "click"].forEach((ev) => banner.addEventListener(ev, (e) => e.stopPropagation()));
     document.body.appendChild(banner);
+    const notifPrefs = (window.NHNative && typeof window.NHNative.getNotificationPrefs === "function")
+      ? window.NHNative.getNotificationPrefs()
+      : { sound: false, vibrate: true };
+    const dedupeKey = (reminder && reminder.id)
+      ? ("rem_" + reminder.id)
+      : ("rem_" + ((w && w.id) || "n") + "_" + ((reminder && reminder.targetAt) || Date.now()));
     if (typeof sendNativeReminderNotification === "function") {
-      sendNativeReminderNotification(noteTitle, subText);
+      sendNativeReminderNotification(noteTitle, subText, {
+        sound: !!notifPrefs.sound,
+        vibrate: notifPrefs.vibrate !== false,
+        dedupeKey: dedupeKey,
+        skipOsWhenVisible: true,
+      });
     }
 
     banner.querySelector(".aab-goto-btn").addEventListener("click", (e) => {
@@ -152,37 +163,11 @@
       });
     });
 
-    // 3. Sesli bildirim
-    const soundCfg = (window.NHSounds && window.NHSounds.getConfig()) || null;
-    const nhAlarmEv = soundCfg && soundCfg.events && soundCfg.events.alarm;
-    const nhAlarmCustom = nhAlarmEv && nhAlarmEv.customAudio;
-    const alarmVol = nhAlarmEv && nhAlarmEv.volume != null ? Math.max(0, Math.min(1, Number(nhAlarmEv.volume))) : 0.85;
-    const tone = getEffectiveClockTone(w);
-    const hasExplicitSynthTone = !!(w && w.clockAlarmTone && w.clockAlarmTone !== "custom");
-    const customData = (w && w.clockCustomSoundData) || (state && state.clockCustomSoundData) || (!hasExplicitSynthTone ? nhAlarmCustom : null) || null;
-    if ((tone === "custom" || (!hasExplicitSynthTone && nhAlarmCustom)) && customData) {
-      try {
-        const thisAudio = new Audio(customData);
-        activeCustomAlarmAudio = thisAudio;
-        thisAudio.loop = true;
-        thisAudio.volume = alarmVol;
-        thisAudio.play().catch((err) => {
-          if (activeCustomAlarmAudio !== thisAudio || (err && err.name === "AbortError")) return;
-          playAlarmChimeBurst("cyber");
-          activeAlarmLoopTimer = setInterval(() => playAlarmChimeBurst("cyber"), 2200);
-        });
-      } catch (err) {
-        playAlarmChimeBurst("cyber");
-        activeAlarmLoopTimer = setInterval(() => playAlarmChimeBurst("cyber"), 2200);
-      }
-    } else if (alarmVol > 0.001) {
-      playAlarmChimeBurst(tone);
-      activeAlarmLoopTimer = setInterval(() => playAlarmChimeBurst(tone), 2200);
-    }
+    // 3. Otomatik kapanma (ses/titreşim bildirim motoru üzerinden tercihe göre yönetilir)
     activeAlarmAutoStopTimer = setTimeout(() => {
       stopActiveAlarmNotification();
       flushNextQueuedAlarm();
-    }, 35000);
+    }, 20000);
   }
 
   function openNoteReminderPopover(w, el, anchorBtn) {
@@ -214,9 +199,9 @@
           ).join("")
         : '<div class="tp-empty">Bu not için kurulu hatırlatıcı yok</div>';
 
-      const customData = w.clockCustomSoundData || state.clockCustomSoundData || null;
-      const customName = w.clockCustomSoundName || state.clockCustomSoundName || "Özel Ses";
-      const curTone = getEffectiveClockTone(w);
+      const curPrefs = (window.NHNative && typeof window.NHNative.getNotificationPrefs === "function")
+        ? window.NHNative.getNotificationPrefs()
+        : { sound: false, vibrate: true };
 
       pop.innerHTML =
         '<div class="panel-header"><span>' + (ICON.bell || "🔔") + ' Not Hatırlatıcısı — ' + escapeHtml(w.title || "Not") + '</span><button class="panel-close-btn">' + ICON.close + '</button></div>' +
@@ -233,28 +218,18 @@
           '<button type="button" class="ca-add-btn">Kur</button>' +
         '</div>' +
         '<div class="ca-list">' + listHtml + '</div>' +
-        '<div class="ca-sound-section">' +
+        '<div class="ca-sound-section nr-notif-prefs-box">' +
           '<div class="ca-sound-header">' +
-            '<span>Bildirim Sesi</span>' +
-            '<label class="ca-upload-sound-btn" title="Bilgisayardan özel ses dosyası yükle">' +
-              ICON.upload + ' <span>Özel Ses</span>' +
-              '<input type="file" class="ca-sound-file-input" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac" style="display:none;">' +
-            '</label>' +
+            '<span>Bildirim Tercihi</span>' +
+            '<span style="font-size:10px;opacity:0.72;">Telefon modundan bağımsız</span>' +
           '</div>' +
           '<div class="ca-tone-chips">' +
-            '<button type="button" class="ca-tone-chip' + (curTone === "cyber" ? " active" : "") + '" data-tone="cyber">Siber</button>' +
-            '<button type="button" class="ca-tone-chip' + (curTone === "radar" ? " active" : "") + '" data-tone="radar">Radar</button>' +
-            '<button type="button" class="ca-tone-chip' + (curTone === "bell" ? " active" : "") + '" data-tone="bell">Çan</button>' +
-            (customData
-              ? '<button type="button" class="ca-tone-chip ca-tone-custom' + (curTone === "custom" ? " active" : "") + '" data-tone="custom" title="' + escapeHtml(customName) + '">' +
-                  '<span>🎵 ' + escapeHtml(customName.length > 14 ? customName.slice(0, 14) + "…" : customName) + '</span>' +
-                  '<span class="ca-custom-sound-del" title="Özel sesi kaldır">×</span>' +
-                '</button>'
-              : '') +
+            '<button type="button" class="ca-tone-chip nr-pref-sound' + (curPrefs.sound ? " active" : "") + '">Bildirim Sesi: ' + (curPrefs.sound ? "Açık" : "Kapalı") + '</button>' +
+            '<button type="button" class="ca-tone-chip nr-pref-vibrate' + (curPrefs.vibrate ? " active" : "") + '">Titreşim: ' + (curPrefs.vibrate ? "Açık" : "Kapalı") + '</button>' +
           '</div>' +
         '</div>' +
         '<div class="ca-footer">' +
-          '<button type="button" class="ca-test-btn">' + (ICON.bell || "🔔") + ' Not Hatırlatıcısını Test Et</button>' +
+          '<button type="button" class="ca-test-btn">' + (ICON.bell || "🔔") + ' Hatırlatıcıyı Test Et</button>' +
         '</div>';
 
       pop.querySelector(".panel-close-btn").addEventListener("click", () => pop.remove());
@@ -276,6 +251,9 @@
           fired: false,
         });
         scheduleSave();
+        if (window.NHNative && typeof window.NHNative.ensureNotificationPermission === "function") {
+          window.NHNative.ensureNotificationPermission();
+        }
         refreshNoteReminderBtn(el, w);
         renderPopContent();
         showToast("Not hatırlatıcısı kuruldu: " + formatNoteReminderShort({ targetAt: targetMs, time: tStr }));
@@ -345,66 +323,24 @@
         });
       });
 
-      pop.querySelectorAll(".ca-tone-chip").forEach((tBtn) => {
-        tBtn.addEventListener("click", (e) => {
-          if (e.target.closest(".ca-custom-sound-del")) return;
-          const chosenTone = tBtn.dataset.tone;
-          w.clockAlarmTone = chosenTone;
-          scheduleSave();
-          pop.querySelectorAll(".ca-tone-chip").forEach((c) => c.classList.toggle("active", c === tBtn));
-          if (chosenTone === "custom") {
-            const cData = w.clockCustomSoundData || state.clockCustomSoundData;
-            if (cData) {
-              try {
-                const previewAudio = new Audio(cData);
-                previewAudio.volume = 0.8;
-                previewAudio.play();
-                setTimeout(() => { previewAudio.pause(); }, 1800);
-              } catch (err) { /* yoksay */ }
-            }
-          } else {
-            playAlarmChimeBurst(chosenTone);
-          }
-        });
-      });
-
-      const delCustomSoundBtn = pop.querySelector(".ca-custom-sound-del");
-      if (delCustomSoundBtn) {
-        delCustomSoundBtn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          const hadWidgetSound = !!w.clockCustomSoundData;
-          w.clockCustomSoundData = null;
-          w.clockCustomSoundName = null;
-          if (!hadWidgetSound) {
-            state.clockCustomSoundData = null;
-            state.clockCustomSoundName = null;
-          }
-          if (w.clockAlarmTone === "custom") w.clockAlarmTone = "cyber";
-          scheduleSave();
-          renderPopContent();
-          showToast("Özel bildirim sesi kaldırıldı");
+      const prefSoundBtn = pop.querySelector(".nr-pref-sound");
+      if (prefSoundBtn) {
+        prefSoundBtn.addEventListener("click", () => {
+          if (!window.NHNative || typeof window.NHNative.setNotificationPrefs !== "function") return;
+          const cur = window.NHNative.getNotificationPrefs();
+          const next = window.NHNative.setNotificationPrefs({ sound: !cur.sound });
+          prefSoundBtn.classList.toggle("active", !!next.sound);
+          prefSoundBtn.textContent = "Bildirim Sesi: " + (next.sound ? "Açık" : "Kapalı");
         });
       }
-
-      const soundFileInput = pop.querySelector(".ca-sound-file-input");
-      if (soundFileInput) {
-        soundFileInput.addEventListener("change", async (e) => {
-          const file = e.target.files && e.target.files[0];
-          if (!file) return;
-          if (file.size > 3 * 1024 * 1024) {
-            showToast("Ses dosyası 3 MB'dan küçük olmalıdır");
-            return;
-          }
-          const dataUrl = await fileToDataURL(file);
-          const cleanName = file.name.replace(/\.[^/.]+$/, "");
-          w.clockCustomSoundData = null;
-          w.clockCustomSoundName = null;
-          w.clockAlarmTone = "custom";
-          state.clockCustomSoundData = dataUrl;
-          state.clockCustomSoundName = cleanName;
-          scheduleSave();
-          renderPopContent();
-          showToast("Özel ses yüklendi: " + cleanName);
+      const prefVibBtn = pop.querySelector(".nr-pref-vibrate");
+      if (prefVibBtn) {
+        prefVibBtn.addEventListener("click", () => {
+          if (!window.NHNative || typeof window.NHNative.setNotificationPrefs !== "function") return;
+          const cur = window.NHNative.getNotificationPrefs();
+          const next = window.NHNative.setNotificationPrefs({ vibrate: !cur.vibrate });
+          prefVibBtn.classList.toggle("active", !!next.vibrate);
+          prefVibBtn.textContent = "Titreşim: " + (next.vibrate ? "Açık" : "Kapalı");
         });
       }
 
@@ -532,7 +468,7 @@
           rem.fired = true;
           rem.enabled = false;
           changed = true;
-          if ((nowMs - rem.targetAt) > 2 * 60 * 1000) {
+          if ((nowMs - rem.targetAt) > 5 * 60 * 1000) {
             missedBatch.push({ w, rem });
           } else {
             triggerNoteReminderAlarm(w, rem);

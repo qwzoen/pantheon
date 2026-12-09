@@ -61,6 +61,58 @@
     } catch (_) {}
   }
 
+  function mobHaptic(style) {
+    if (window.NHNative && typeof window.NHNative.haptic === "function") {
+      window.NHNative.haptic(style);
+    }
+  }
+
+  function toggleTodayNoteDone(itemId, forcedDone) {
+    const calW = typeof getPrimaryCalendarWidget === "function" ? getPrimaryCalendarWidget() : null;
+    const tKey = typeof todayCalKey === "function" ? todayCalKey() : "";
+    if (!calW || !itemId) return false;
+    const items = getCalDayItems(calW, tKey).slice();
+    const target = items.find((it) => it && it.id === itemId);
+    if (!target) return false;
+    target.done = forcedDone !== undefined ? !!forcedDone : !target.done;
+    if (Array.isArray(calW.noteReminders) && target.reminderId) {
+      const linked = calW.noteReminders.find((r) => r && r.id === target.reminderId);
+      if (linked && !linked.fired) {
+        linked.enabled = !target.done;
+        if (typeof updateLockNextAlarmUI === "function") updateLockNextAlarmUI();
+      }
+    }
+    saveCalDayItems(calW, tKey, items);
+    if (window.NHSounds && typeof window.NHSounds.play === "function") window.NHSounds.play("check");
+    mobHaptic("success");
+    renderMobileTodayNotes();
+    return true;
+  }
+
+  function deleteTodayNoteItem(itemId) {
+    const calW = typeof getPrimaryCalendarWidget === "function" ? getPrimaryCalendarWidget() : null;
+    const tKey = typeof todayCalKey === "function" ? todayCalKey() : "";
+    if (!calW || !itemId) return false;
+    if (typeof pushUndoSnapshot === "function") pushUndoSnapshot();
+    const curItems = getCalDayItems(calW, tKey);
+    const removed = curItems.find((it) => it && it.id === itemId);
+    if (!removed) return false;
+    if (Array.isArray(calW.noteReminders)) {
+      calW.noteReminders = calW.noteReminders.filter((r) => {
+        if (!r) return false;
+        if (removed.reminderId && r.id === removed.reminderId) return false;
+        if (!removed.reminderId && removed.reminderTime && r.label === removed.text && r.time === removed.reminderTime) return false;
+        return true;
+      });
+      if (typeof updateLockNextAlarmUI === "function") updateLockNextAlarmUI();
+    }
+    const items = curItems.filter((it) => it && it.id !== itemId);
+    saveCalDayItems(calW, tKey, items);
+    mobHaptic("medium");
+    renderMobileTodayNotes();
+    return true;
+  }
+
   function isMobileActive() {
     if (forcedMode === true) return true;
     if (forcedMode === false) return false;
@@ -190,6 +242,7 @@
         '<div id="mob-timepie-bar" class="mob-timepie-bar" hidden></div>' +
       '</div>' +
       '<div id="mob-today-feed" class="mob-today-feed">' +
+        '<div class="mob-ptr-indicator" id="mob-today-ptr" aria-live="polite"><span class="mob-ptr-spinner"></span><span class="mob-ptr-txt">Yenilemek için çek</span></div>' +
         '<div id="mob-today-habits" class="mob-today-habits" hidden></div>' +
         '<div id="mob-today-notes-card" class="mob-today-notes-card"></div>' +
       '</div>' +
@@ -227,6 +280,12 @@
         '</div>' +
         '<div id="mob-home-folders" class="mob-home-folders"></div>';
       pageHome.insertBefore(homeBar, pageHome.firstChild);
+      const homePtr = document.createElement("div");
+      homePtr.id = "mob-home-ptr";
+      homePtr.className = "mob-ptr-indicator";
+      homePtr.setAttribute("aria-live", "polite");
+      homePtr.innerHTML = '<span class="mob-ptr-spinner"></span><span class="mob-ptr-txt">Yenilemek için çek</span>';
+      pageHome.insertBefore(homePtr, pageHome.querySelector("#canvas") || null);
     }
 
     // 4. En altta 3 sekmeli kaydırma/dokunma gezinme çubuğu
@@ -356,15 +415,19 @@
           const remTime = matchedRem ? (matchedRem.time || "") : (it.reminderId ? "" : (it.reminderTime || ""));
           return (
             '<div class="mob-note-item' + (it.done ? " is-done" : "") + '" data-item-id="' + esc(it.id) + '">' +
-              '<label class="mob-note-main">' +
-                '<input type="checkbox" class="mob-note-chk"' + (it.done ? " checked" : "") + '>' +
-                '<span class="mob-note-txt">' + esc(it.text || "") + '</span>' +
-              '</label>' +
-              '<button type="button" class="mob-note-rem-btn' + (remTime ? " has-time" : "") + '" title="' + (remTime ? "Alarmı düzenle (" + esc(remTime) + ")" : "Alarm ekle") + '" aria-label="Alarm">' +
-                '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>' +
-                (remTime ? '<span>' + esc(remTime) + '</span>' : '') +
-              '</button>' +
-              '<button type="button" class="mob-note-del" title="Sil" aria-label="Sil">×</button>' +
+              '<div class="mob-swipe-bg is-done-bg" aria-hidden="true"><span>✓ Tamamla</span></div>' +
+              '<div class="mob-swipe-bg is-del-bg" aria-hidden="true"><span>Sil</span></div>' +
+              '<div class="mob-note-swipe-inner">' +
+                '<label class="mob-note-main">' +
+                  '<input type="checkbox" class="mob-note-chk"' + (it.done ? " checked" : "") + '>' +
+                  '<span class="mob-note-txt">' + esc(it.text || "") + '</span>' +
+                '</label>' +
+                '<button type="button" class="mob-note-rem-btn' + (remTime ? " has-time" : "") + '" title="' + (remTime ? "Alarmı düzenle (" + esc(remTime) + ")" : "Alarm ekle") + '" aria-label="Alarm">' +
+                  '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>' +
+                  (remTime ? '<span>' + esc(remTime) + '</span>' : '') +
+                '</button>' +
+                '<button type="button" class="mob-note-del" title="Sil" aria-label="Sil">×</button>' +
+              '</div>' +
             '</div>'
           );
         }).join("")
@@ -694,6 +757,7 @@
 
     if (animate && slideDir) {
       animateMobilePanelEnter(getMobilePanelEl(tabId), slideDir);
+      mobHaptic("light");
       if (window.NHSounds && typeof window.NHSounds.play === "function") window.NHSounds.play("tab");
     }
   }
@@ -746,12 +810,16 @@
           fired: false,
         });
         if (typeof updateLockNextAlarmUI === "function") updateLockNextAlarmUI();
+        if (window.NHNative && typeof window.NHNative.ensureNotificationPermission === "function") {
+          window.NHNative.ensureNotificationPermission();
+        }
       }
     }
 
     items.push(newItem);
     if (typeof saveCalDayItems === "function") saveCalDayItems(calW, tKey, items);
     if (window.NHSounds && typeof window.NHSounds.play === "function") window.NHSounds.play("check");
+    mobHaptic("light");
 
     inp.value = "";
     pendingReminderTime = "";
@@ -799,7 +867,7 @@
 
       function isBlockedSwipeTarget(target) {
         if (!target || !target.closest) return false;
-        if (target.closest('input, textarea, select, [contenteditable="true"], .mob-drag-handle, .mob-home-folders, .bm-bar, .ww-week-list, .settings-sidebar, .sp-progress-track-wrap, .sp-vol-track-wrap, .nh-select-menu, .popover, .ctx-menu, .slash-menu, .slash-cmd-menu, .block-action-menu, #cal-item-alarm-pop, .nh-modal-backdrop, .nh-cmd-palette-backdrop, .cfp-extra-panel.open')) {
+        if (target.closest('input, textarea, select, [contenteditable="true"], .mob-note-item, .mob-drag-handle, .mob-home-folders, .bm-bar, .ww-week-list, .settings-sidebar, .sp-progress-track-wrap, .sp-vol-track-wrap, .nh-select-menu, .popover, .ctx-menu, .slash-menu, .slash-cmd-menu, .block-action-menu, #cal-item-alarm-pop, .nh-modal-backdrop, .nh-cmd-palette-backdrop, .cfp-extra-panel.open')) {
           return true;
         }
         return false;
@@ -962,7 +1030,7 @@
       });
     }
 
-    // Bugün notları tik & sil
+    // Bugün notları tik, sil & satır kaydırma (Sağ: Tamamla, Sol: Sil)
     const notesCard = document.getElementById("mob-today-notes-card");
     if (notesCard) {
       notesCard.addEventListener("change", (e) => {
@@ -970,30 +1038,13 @@
         if (!chk) return;
         const row = chk.closest(".mob-note-item");
         const itemId = row && row.dataset.itemId;
-        const calW = typeof getPrimaryCalendarWidget === "function" ? getPrimaryCalendarWidget() : null;
-        const tKey = typeof todayCalKey === "function" ? todayCalKey() : "";
-        if (!calW || !itemId) return;
-        const items = getCalDayItems(calW, tKey).slice();
-        const target = items.find((it) => it && it.id === itemId);
-        if (target) {
-          target.done = !!chk.checked;
-          if (Array.isArray(calW.noteReminders) && target.reminderId) {
-            const linked = calW.noteReminders.find((r) => r && r.id === target.reminderId);
-            if (linked && !linked.fired) {
-              linked.enabled = !target.done;
-              if (typeof updateLockNextAlarmUI === "function") updateLockNextAlarmUI();
-            }
-          }
-          saveCalDayItems(calW, tKey, items);
-          if (window.NHSounds && typeof window.NHSounds.play === "function") window.NHSounds.play("check");
-          if (window.NHNative && typeof window.NHNative.haptic === "function") window.NHNative.haptic("success");
-          renderMobileTodayNotes();
-        }
+        if (itemId) toggleTodayNoteDone(itemId, !!chk.checked);
       });
       notesCard.addEventListener("click", (e) => {
         const remBtn = e.target.closest(".mob-note-rem-btn");
         if (remBtn) {
           e.stopPropagation();
+          mobHaptic("selection");
           const row = remBtn.closest(".mob-note-item");
           const itemId = row && row.dataset.itemId;
           const calW = typeof getPrimaryCalendarWidget === "function" ? getPrimaryCalendarWidget() : null;
@@ -1008,25 +1059,113 @@
         if (!del) return;
         const row = del.closest(".mob-note-item");
         const itemId = row && row.dataset.itemId;
-        const calW = typeof getPrimaryCalendarWidget === "function" ? getPrimaryCalendarWidget() : null;
-        const tKey = typeof todayCalKey === "function" ? todayCalKey() : "";
-        if (!calW || !itemId) return;
-        if (typeof pushUndoSnapshot === "function") pushUndoSnapshot();
-        const curItems = getCalDayItems(calW, tKey);
-        const removed = curItems.find((it) => it && it.id === itemId);
-        if (removed && Array.isArray(calW.noteReminders)) {
-          calW.noteReminders = calW.noteReminders.filter((r) => {
-            if (!r) return false;
-            if (removed.reminderId && r.id === removed.reminderId) return false;
-            if (!removed.reminderId && removed.reminderTime && r.label === removed.text && r.time === removed.reminderTime) return false;
-            return true;
-          });
-          if (typeof updateLockNextAlarmUI === "function") updateLockNextAlarmUI();
-        }
-        const items = curItems.filter((it) => it && it.id !== itemId);
-        saveCalDayItems(calW, tKey, items);
-        renderMobileTodayNotes();
+        if (itemId) deleteTodayNoteItem(itemId);
       });
+
+      // Satır üzerinde yatay kaydırma hareketleri
+      (function wireTodayNoteSwipe() {
+        let sRow = null;
+        let sInner = null;
+        let sx = 0, sy = 0, curDx = 0;
+        let active = false, locked = null, crossedAction = null;
+
+        function clearRowSwipe(row, inner, snapBack) {
+          if (row) row.classList.remove("is-dragging-swipe", "is-swiping-right", "is-swiping-left");
+          if (inner) inner.style.transform = snapBack ? "" : "";
+        }
+
+        notesCard.addEventListener("touchstart", (e) => {
+          if (!isMobileActive() || !e.touches || e.touches.length !== 1) return;
+          if (e.target.closest("button, input, label.mob-note-main input")) return;
+          const row = e.target.closest(".mob-note-item");
+          if (!row) return;
+          const inner = row.querySelector(".mob-note-swipe-inner");
+          if (!inner) return;
+          sRow = row;
+          sInner = inner;
+          sx = e.touches[0].clientX;
+          sy = e.touches[0].clientY;
+          curDx = 0;
+          locked = null;
+          crossedAction = null;
+          active = true;
+        }, { passive: true });
+
+        notesCard.addEventListener("touchmove", (e) => {
+          if (!active || !sRow || !sInner || !e.touches || e.touches.length !== 1) return;
+          const dx = e.touches[0].clientX - sx;
+          const dy = e.touches[0].clientY - sy;
+          if (locked === null) {
+            if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+            if (Math.abs(dx) > Math.abs(dy) * 1.25) {
+              locked = "x";
+              sRow.classList.add("is-dragging-swipe");
+            } else {
+              locked = "y";
+              active = false;
+              return;
+            }
+          }
+          if (locked === "x") {
+            curDx = Math.max(-110, Math.min(110, dx));
+            sInner.style.transform = "translate3d(" + curDx.toFixed(1) + "px, 0, 0)";
+            sRow.classList.toggle("is-swiping-right", curDx > 12);
+            sRow.classList.toggle("is-swiping-left", curDx < -12);
+            const nextCross = curDx >= 64 ? "done" : (curDx <= -76 ? "del" : null);
+            if (nextCross && nextCross !== crossedAction) {
+              crossedAction = nextCross;
+              mobHaptic("selection");
+            } else if (!nextCross) {
+              crossedAction = null;
+            }
+          }
+        }, { passive: true });
+
+        function endRowSwipe(cancelled, ev) {
+          if (!active) return;
+          const row = sRow;
+          const inner = sInner;
+          let dx = curDx;
+          if (!cancelled && ev && ev.changedTouches && ev.changedTouches[0]) {
+            const endDx = ev.changedTouches[0].clientX - sx;
+            const endDy = ev.changedTouches[0].clientY - sy;
+            if (locked === "x") {
+              dx = Math.max(-110, Math.min(110, endDx));
+            } else if (Math.abs(endDx) >= 40 && Math.abs(endDx) > Math.abs(endDy) * 1.35) {
+              locked = "x";
+              dx = Math.max(-110, Math.min(110, endDx));
+            }
+          }
+          const wasX = locked === "x";
+          active = false;
+          sRow = null;
+          sInner = null;
+          locked = null;
+          curDx = 0;
+          crossedAction = null;
+
+          if (!wasX || !row) return;
+          const itemId = row.dataset.itemId;
+          if (!cancelled && dx >= 64 && itemId) {
+            clearRowSwipe(row, inner, false);
+            toggleTodayNoteDone(itemId);
+            return;
+          }
+          if (!cancelled && dx <= -76 && itemId) {
+            clearRowSwipe(row, inner, false);
+            deleteTodayNoteItem(itemId);
+            return;
+          }
+          row.classList.remove("is-dragging-swipe");
+          if (inner) inner.style.transform = "";
+          setTimeout(() => {
+            if (row) row.classList.remove("is-swiping-right", "is-swiping-left");
+          }, 200);
+        }
+
+        notesCard.addEventListener("touchend", (e) => endRowSwipe(false, e), { passive: true });
+        notesCard.addEventListener("touchcancel", (e) => endRowSwipe(true, e), { passive: true });
+      })();
     }
 
     // Hızlı giriş kutusu & Hatırlatıcı (🔔)
@@ -1049,6 +1188,7 @@
     if (remBtn) {
       remBtn.addEventListener("click", () => {
         reminderTrayOpen = !reminderTrayOpen;
+        mobHaptic("selection");
         updateReminderUI();
       });
     }
@@ -1063,6 +1203,7 @@
           pendingReminderTime = chip.dataset.setHm;
         }
         reminderTrayOpen = false;
+        mobHaptic("selection");
         updateReminderUI();
       });
     }
@@ -1071,6 +1212,7 @@
         if (remTimeInp.value) {
           pendingReminderTime = remTimeInp.value;
           reminderTrayOpen = false;
+          mobHaptic("selection");
           updateReminderUI();
         }
       });
@@ -1079,6 +1221,7 @@
       remClear.addEventListener("click", () => {
         pendingReminderTime = "";
         reminderTrayOpen = false;
+        mobHaptic("light");
         updateReminderUI();
       });
     }
@@ -1097,6 +1240,7 @@
         const chip = e.target.closest(".mob-folder-chip");
         if (!chip) return;
         homeFolderFilter = chip.dataset.fid || "all";
+        mobHaptic("selection");
         syncMobileHomeWidgets();
       });
     }
@@ -1105,7 +1249,19 @@
       colAllBtn.addEventListener("click", () => {
         expandedIds.clear();
         saveExpandedIds();
+        mobHaptic("selection");
         syncMobileHomeWidgets();
+      });
+    }
+
+    // Takvim günü seçerken hafif dokunsal geri bildirim
+    const calPage = document.getElementById("page-calendar");
+    if (calPage) {
+      calPage.addEventListener("click", (e) => {
+        if (!isMobileActive()) return;
+        if (e.target.closest(".cfp-cell, .cfp-mini-cell")) {
+          mobHaptic("selection");
+        }
       });
     }
 
@@ -1130,6 +1286,7 @@
           dropIndicator.className = "mob-drop-indicator";
           canvasInnerEl.appendChild(dropIndicator);
           widgetEl.classList.add("mob-reordering");
+          mobHaptic("medium");
 
           const getSortedVisible = () => Array.from(canvasInnerEl.querySelectorAll(":scope > .widget:not(.mob-filtered-out)"))
             .filter((el) => el !== widgetEl)
@@ -1188,6 +1345,7 @@
               mobOrderIds = nextOrder;
               saveMobileOrder();
               syncMobileHomeWidgets();
+              mobHaptic("light");
               if (window.NHSounds && typeof window.NHSounds.play === "function") window.NHSounds.play("drop");
             }
           };
@@ -1228,6 +1386,7 @@
             focused.classList.remove("focus-mode", "focus-mode-exiting");
             document.body.classList.remove("has-focus-widget");
           }
+          mobHaptic("light");
           syncMobileFocusBackBtn();
         });
         tb.prepend(backBtn);
@@ -1252,6 +1411,7 @@
           focused.classList.remove("focus-mode", "focus-mode-exiting");
           document.body.classList.remove("has-focus-widget");
         }
+        mobHaptic("light");
         syncMobileFocusBackBtn();
       }, true);
 
@@ -1274,6 +1434,7 @@
             lastTapAt = 0;
             const w = typeof getWidgetById === "function" ? getWidgetById(id) : null;
             if (typeof exitFocusMode === "function") exitFocusMode(widgetEl, w);
+            mobHaptic("light");
             syncMobileFocusBackBtn();
           } else {
             lastTapTitlebarEl = tb;
@@ -1305,6 +1466,7 @@
               return;
             }
             enterFocusMode(widgetEl, w);
+            mobHaptic("medium");
             syncMobileFocusBackBtn();
           }
           return;
@@ -1318,6 +1480,7 @@
           expandedIds.delete(id);
           widgetEl.classList.remove("mob-expanded");
           saveExpandedIds();
+          mobHaptic("light");
           const openVisCount = canvasInnerEl.querySelectorAll(":scope > .widget.mob-expanded").length;
           const colBtn = document.getElementById("mob-collapse-all");
           if (colBtn) colBtn.style.display = openVisCount > 0 ? "" : "none";
@@ -1329,6 +1492,7 @@
           expandedIds.add(id);
           widgetEl.classList.add("mob-expanded");
           saveExpandedIds();
+          mobHaptic("light");
           const openVisCount = canvasInnerEl.querySelectorAll(":scope > .widget.mob-expanded").length;
           const colBtn = document.getElementById("mob-collapse-all");
           if (colBtn) colBtn.style.display = openVisCount > 0 ? "" : "none";
@@ -1408,6 +1572,115 @@
     if (window.visualViewport && typeof window.visualViewport.addEventListener === "function") {
       window.visualViewport.addEventListener("resize", syncMobileKeyboardState, { passive: true });
     }
+
+    wireMobilePullToRefresh();
+  }
+
+  let _ptrBusy = false;
+  async function performMobilePullRefresh(indEl) {
+    if (_ptrBusy) return false;
+    _ptrBusy = true;
+    const txtEl = indEl ? indEl.querySelector(".mob-ptr-txt") : null;
+    if (indEl) {
+      indEl.classList.remove("is-pulling", "is-ready", "is-done");
+      indEl.classList.add("is-refreshing");
+      indEl.style.height = "";
+      if (txtEl) txtEl.textContent = "Eşitleniyor…";
+    }
+    try {
+      if (window.NHSync && typeof window.NHSync.getConfig === "function" && typeof window.NHSync.syncNow === "function") {
+        const cfg = window.NHSync.getConfig();
+        if (cfg && cfg.enabled && cfg.url) {
+          await window.NHSync.syncNow({ pushChanges: true });
+        }
+      }
+      renderMobileTodayAll();
+      syncMobileHomeWidgets();
+      if (window.NHOSWidgets && typeof window.NHOSWidgets.pushSnapshot === "function") {
+        await window.NHOSWidgets.pushSnapshot(true);
+      }
+      if (indEl) {
+        indEl.classList.remove("is-refreshing");
+        indEl.classList.add("is-done");
+        if (txtEl) txtEl.textContent = "Güncellendi ✓";
+      }
+      mobHaptic("success");
+    } catch (_) {
+    } finally {
+      setTimeout(() => {
+        if (indEl) {
+          indEl.classList.remove("is-pulling", "is-ready", "is-refreshing", "is-done");
+          indEl.style.height = "";
+          if (txtEl) txtEl.textContent = "Yenilemek için çek";
+        }
+        _ptrBusy = false;
+      }, 460);
+    }
+    return true;
+  }
+
+  function wireMobilePullToRefresh() {
+    const attach = (scrollEl, indEl) => {
+      if (!scrollEl || !indEl) return;
+      let sy = 0, sx = 0, pulling = false, wasReady = false;
+
+      scrollEl.addEventListener("touchstart", (e) => {
+        if (!isMobileActive() || _ptrBusy || !e.touches || e.touches.length !== 1) return;
+        if (scrollEl.scrollTop > 0) return;
+        if (document.body.classList.contains("has-focus-widget") || document.body.classList.contains("invisible-mode") || document.body.classList.contains("drawing-mode")) return;
+        if (document.querySelector(".mob-reordering, .mob-note-item.is-dragging-swipe, .popover, .ctx-menu, .nh-modal-backdrop")) return;
+        sx = e.touches[0].clientX;
+        sy = e.touches[0].clientY;
+        pulling = true;
+        wasReady = false;
+      }, { passive: true });
+
+      scrollEl.addEventListener("touchmove", (e) => {
+        if (!pulling || _ptrBusy || !e.touches || e.touches.length !== 1) return;
+        if (scrollEl.scrollTop > 0 || document.querySelector(".mob-note-item.is-dragging-swipe, .mob-reordering")) {
+          pulling = false;
+          indEl.classList.remove("is-pulling", "is-ready");
+          indEl.style.height = "";
+          return;
+        }
+        const dx = e.touches[0].clientX - sx;
+        const dy = e.touches[0].clientY - sy;
+        if (dy > 8 && Math.abs(dy) > Math.abs(dx) * 1.4) {
+          const h = Math.min(68, Math.round(dy * 0.72));
+          const ready = h >= 54;
+          indEl.classList.add("is-pulling");
+          indEl.style.height = h + "px";
+          indEl.classList.toggle("is-ready", ready);
+          const txtEl = indEl.querySelector(".mob-ptr-txt");
+          if (txtEl) txtEl.textContent = ready ? "Bırak ve yenile" : "Yenilemek için çek";
+          if (ready && !wasReady) {
+            wasReady = true;
+            mobHaptic("medium");
+          } else if (!ready) {
+            wasReady = false;
+          }
+        }
+      }, { passive: true });
+
+      const finishPtr = (cancelled) => {
+        if (!pulling) return;
+        pulling = false;
+        const ready = !cancelled && wasReady;
+        wasReady = false;
+        if (ready) {
+          performMobilePullRefresh(indEl);
+        } else {
+          indEl.classList.remove("is-pulling", "is-ready");
+          indEl.style.height = "";
+        }
+      };
+
+      scrollEl.addEventListener("touchend", () => finishPtr(false), { passive: true });
+      scrollEl.addEventListener("touchcancel", () => finishPtr(true), { passive: true });
+    };
+
+    attach(document.getElementById("mob-today-feed"), document.getElementById("mob-today-ptr"));
+    attach(document.getElementById("canvas"), document.getElementById("mob-home-ptr"));
   }
 
   function applyMobileModeState() {
@@ -1510,6 +1783,10 @@
     syncHome: syncMobileHomeWidgets,
     openWidget: openWidgetOnMobile,
     collapseTop: collapseTopMobileWidget,
+    triggerPullRefresh: () => {
+      const ind = activeTab === "home" ? document.getElementById("mob-home-ptr") : document.getElementById("mob-today-ptr");
+      return performMobilePullRefresh(ind);
+    },
     setForce: (val) => {
       forcedMode = val;
       applyMobileModeState();

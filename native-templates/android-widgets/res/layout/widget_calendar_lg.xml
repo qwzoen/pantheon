@@ -38,6 +38,7 @@
             android:textColor="#99F8FAFC" />
     </LinearLayout>
     <FrameLayout
+        android:id="@+id/w_clg_div"
         android:layout_width="1dp"
         android:layout_height="match_parent"
         android:layout_marginTop="4dp"
@@ -61,6 +62,7 @@
             android:maxLines="5"
             android:ellipsize="end" />
         <TextView
+            android:id="@+id/w_clg_cta"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="+ Not eklemek için dokun"

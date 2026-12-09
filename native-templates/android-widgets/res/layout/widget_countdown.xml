@@ -8,6 +8,7 @@
     android:padding="14dp"
     android:background="@drawable/widget_card_bg">
     <TextView
+        android:id="@+id/w_cd_kicker"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="GERİ SAYIM"

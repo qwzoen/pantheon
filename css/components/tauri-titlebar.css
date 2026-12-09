@@ -1,0 +1,246 @@
+/* css/components/tauri-titlebar.css
+   Windows Tauri 2 Frameless Ozel Pencere Baslik Cubugu (Yalnizca .exe ana penceresi)
+   Web, Mobil ve bagimsiz masaustu widget pencerelerinde (--tauri-tb-h: 0px) tamamen gizlidir. */
+
+:root {
+  --tauri-tb-h: 0px;
+}
+
+:root.has-tauri-titlebar {
+  --tauri-tb-h: 32px;
+}
+
+#tauri-titlebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--tauri-tb-h);
+  z-index: 260000;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  padding: 0;
+  box-sizing: border-box;
+  user-select: none;
+  -webkit-user-select: none;
+  background: color-mix(in srgb, var(--bg-titlebar-solid, #111318) 88%, transparent);
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  border-bottom: 1px solid color-mix(in srgb, var(--border-subtle, rgba(255, 255, 255, 0.12)) 90%, transparent);
+  color: var(--text-primary, #f8fafc);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, "Segoe UI", system-ui, sans-serif;
+}
+
+/* Mobil ve bagimsiz masaustu widget modunda asla gorunmez */
+body.mobile-ui-active #tauri-titlebar,
+body.os-widget-mode #tauri-titlebar,
+:root[data-os-widget] #tauri-titlebar {
+  display: none !important;
+}
+
+.ttb-left {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding-left: 12px;
+  padding-right: 10px;
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+.ttb-brand-ico {
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+  flex: 0 0 auto;
+  filter: invert(1) brightness(1.1);
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+.ttb-brand-ico.is-custom-icon {
+  filter: none;
+  border-radius: 3px;
+}
+
+.ttb-title {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.015em;
+  opacity: 0.84;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.ttb-spacer {
+  flex: 1 1 auto;
+  min-width: 24px;
+}
+
+.ttb-controls {
+  display: flex;
+  align-items: stretch;
+  flex: 0 0 auto;
+}
+
+.ttb-btn {
+  width: 44px;
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary, #94a3b8);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.12s ease, color 0.12s ease;
+  -webkit-app-region: no-drag;
+}
+
+.ttb-btn svg {
+  width: 11px;
+  height: 11px;
+  stroke: currentColor;
+  fill: none;
+  pointer-events: none;
+}
+
+.ttb-btn:hover {
+  background: color-mix(in srgb, var(--text-primary, #ffffff) 10%, transparent);
+  color: var(--text-primary, #ffffff);
+}
+
+.ttb-btn:active {
+  background: color-mix(in srgb, var(--text-primary, #ffffff) 16%, transparent);
+}
+
+.ttb-btn-close:hover {
+  background: #E81123;
+  color: #FFFFFF;
+}
+
+.ttb-btn-close:active {
+  background: #C42B1C;
+  color: #FFFFFF;
+}
+
+#ttb-max .ttb-ico-restore {
+  display: none;
+}
+
+#ttb-max.is-maximized .ttb-ico-max {
+  display: none;
+}
+
+#ttb-max.is-maximized .ttb-ico-restore {
+  display: block;
+}
+
+/* ================= 5 Tema Cilasi ================= */
+
+/* 1. Apple Liquid Glass */
+:root[data-style-pack="apple-glass"] #tauri-titlebar {
+  background: rgba(14, 18, 30, 0.42);
+  backdrop-filter: blur(22px) saturate(185%);
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+/* 2. Apple Classic */
+:root[data-style-pack="apple-classic"] #tauri-titlebar {
+  background: rgba(34, 34, 38, 0.94);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+}
+
+/* 3. Linear Arctic (Acik Mod) & Acik Skinler */
+:root[data-style-pack="linear-minimal"][data-linear-tone="arctic"] #tauri-titlebar,
+:root[data-skin-tone="light"] #tauri-titlebar {
+  background: rgba(248, 251, 255, 0.88);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.09);
+  color: #0F172A;
+}
+
+:root[data-style-pack="linear-minimal"][data-linear-tone="arctic"] #tauri-titlebar .ttb-brand-ico,
+:root[data-skin-tone="light"] #tauri-titlebar .ttb-brand-ico {
+  filter: none;
+}
+
+:root[data-style-pack="linear-minimal"][data-linear-tone="arctic"] #tauri-titlebar .ttb-btn,
+:root[data-skin-tone="light"] #tauri-titlebar .ttb-btn {
+  color: #475569;
+}
+
+:root[data-style-pack="linear-minimal"][data-linear-tone="arctic"] #tauri-titlebar .ttb-btn:hover,
+:root[data-skin-tone="light"] #tauri-titlebar .ttb-btn:hover {
+  background: rgba(15, 23, 42, 0.07);
+  color: #0F172A;
+}
+
+:root[data-style-pack="linear-minimal"][data-linear-tone="arctic"] #tauri-titlebar .ttb-btn-close:hover,
+:root[data-skin-tone="light"] #tauri-titlebar .ttb-btn-close:hover {
+  background: #E81123;
+  color: #FFFFFF;
+}
+
+/* 4. Cyberpunk HUD & 5. Neon Terminal */
+:root[data-style-pack="cyber-hud"] #tauri-titlebar,
+:root[data-style-pack="neon-terminal"] #tauri-titlebar {
+  background: rgba(10, 8, 12, 0.94);
+  border-bottom: 1px solid color-mix(in srgb, var(--accent, #ff2a54) 42%, transparent);
+}
+
+:root[data-style-pack="cyber-hud"] #tauri-titlebar .ttb-title,
+:root[data-style-pack="neon-terminal"] #tauri-titlebar .ttb-title {
+  font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-2, var(--accent, #ff2a54));
+}
+
+/* ================= Ust Kenar Boslugu Ayarlari (Yalnizca Desktop Titlebar Aktifken) ================= */
+
+:root.has-tauri-titlebar #control-panel {
+  top: calc(14px + var(--tauri-tb-h)) !important;
+}
+
+:root.has-tauri-titlebar[data-style-pack="cyber-hud"] #control-panel {
+  top: calc(12px + var(--tauri-tb-h)) !important;
+}
+
+/* Dikey sekme seridi kullanan temalar */
+:root.has-tauri-titlebar #page-switcher {
+  top: var(--tauri-tb-h) !important;
+  max-height: calc(100vh - 8px - var(--tauri-tb-h)) !important;
+}
+
+/* Yatay ust sekme kullanan temalar (Linear / Apple Glass / Apple Classic) */
+:root.has-tauri-titlebar[data-style-pack="linear-minimal"] #page-switcher,
+:root.has-tauri-titlebar[data-style-pack^="apple"] #page-switcher {
+  top: calc(14px + var(--tauri-tb-h)) !important;
+  max-height: none !important;
+}
+
+:root.has-tauri-titlebar #all-notes-panel {
+  top: calc(62px + var(--tauri-tb-h)) !important;
+}
+
+:root.has-tauri-titlebar[data-style-pack="cyber-hud"] #all-notes-panel {
+  top: calc(52px + var(--tauri-tb-h)) !important;
+}
+
+:root.has-tauri-titlebar .cfp-page {
+  padding-top: calc(56px + var(--tauri-tb-h)) !important;
+}
+
+:root.has-tauri-titlebar #alarm-active-banner {
+  top: calc(14px + var(--tauri-tb-h) + env(safe-area-inset-top, 0px)) !important;
+}
+
+:root.has-tauri-titlebar .widget.focus-mode {
+  margin-top: 16px;
+}

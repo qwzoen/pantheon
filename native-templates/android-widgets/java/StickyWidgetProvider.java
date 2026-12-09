@@ -15,6 +15,7 @@ public class StickyWidgetProvider extends AppWidgetProvider {
         JSONObject snap = PantheonWidgetStore.readSnapshotJson(context);
         JSONObject sticky = snap.optJSONObject("stickyNote");
         JSONObject pinned = snap.optJSONObject("pinnedNote");
+        PantheonWidgetStore.ThemeStyle st = PantheonWidgetStore.resolveTheme(snap, 0xFF0A84FF);
 
         String titleTxt = "Yapışkan Not";
         String bodyTxt = "Kilitli olmayan not eklenmedi.";
@@ -28,8 +29,12 @@ public class StickyWidgetProvider extends AppWidgetProvider {
 
         for (int id : ids) {
             RemoteViews rv = new RemoteViews(context.getPackageName(), R.layout.widget_sticky);
+            PantheonWidgetStore.applyCardTheme(rv, R.id.w_st_root, st);
+            PantheonWidgetStore.applyDividerColor(rv, R.id.w_st_div, st);
             rv.setTextViewText(R.id.w_st_title, titleTxt);
+            rv.setTextColor(R.id.w_st_title, st.textPrimary);
             rv.setTextViewText(R.id.w_st_body, bodyTxt.isEmpty() ? "İçerik boş…" : bodyTxt);
+            rv.setTextColor(R.id.w_st_body, bodyTxt.isEmpty() ? st.textMuted : st.textSecondary);
             rv.setOnClickPendingIntent(R.id.w_st_root, PantheonWidgetStore.createLaunchAppIntent(context));
             mgr.updateAppWidget(id, rv);
         }

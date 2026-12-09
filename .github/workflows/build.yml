@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Sürüm numarası (örn: 1.0.0)"
+        description: "Sürüm numarası (boş bırakılırsa package.json kullanılır)"
         required: false
-        default: "1.0.0"
+        default: ""
       ota_manifest_url:
         description: "İsteğe bağlı Android OTA version.json adresi"
         required: false
@@ -38,19 +38,22 @@ jobs:
           REF_TYPE: ${{ github.ref_type }}
           OTA_MANIFEST_URL: ${{ github.event.inputs.ota_manifest_url || format('https://github.com/{0}/releases/download/ota-latest/version.json', github.repository) }}
           OTA_ZIP_URL: ${{ format('https://github.com/{0}/releases/download/ota-latest/pantheon-web.zip', github.repository) }}
+          WINDOWS_SETUP_URL: ${{ format('https://github.com/{0}/releases/download/ota-latest/Pantheon-Setup.exe', github.repository) }}
+          RELEASE_PAGE_URL: ${{ format('https://github.com/{0}/releases/tag/ota-latest', github.repository) }}
         run: |
           if [ -n "$INPUT_VERSION" ]; then
             VER="$INPUT_VERSION"
           elif [ "$REF_TYPE" = "tag" ]; then
             VER="${REF_NAME#v}"
           else
-            VER="1.0.2"
+            VER="$(node -p "require('./package.json').version")"
           fi
           echo "PANTHEON_VERSION=$VER" >> "$GITHUB_ENV"
-          PANTHEON_VERSION="$VER" node scripts/prepare-dist.mjs
+          PANTHEON_VERSION="$VER" WINDOWS_RELEASE_URL="$RELEASE_PAGE_URL" node scripts/prepare-dist.mjs
           mkdir -p ota-out
           (cd dist && zip -r ../ota-out/pantheon-web.zip .)
-          printf '{"version":"%s","url":"%s","notes":"Pantheon %s web güncellemesi"}\n' "$VER" "$OTA_ZIP_URL" "$VER" > ota-out/version.json
+          printf '{"version":"%s","url":"%s","windowsUrl":"%s","releaseUrl":"%s","notes":"Pantheon %s güncellemesi"}\n' \
+            "$VER" "$OTA_ZIP_URL" "$WINDOWS_SETUP_URL" "$RELEASE_PAGE_URL" "$VER" > ota-out/version.json
 
       - name: OTA paketini GitHub Release (ota-latest) olarak yayınla
         env:
@@ -71,6 +74,7 @@ jobs:
 
   build-windows-exe:
     name: Windows Kurulum (.exe — Tauri 2)
+    needs: [build-ota-bundle]
     runs-on: windows-latest
     steps:
       - name: Kodu indir
@@ -84,16 +88,43 @@ jobs:
       - name: Rust kur
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Bağımlılıkları kur
-        run: npm install
+      - name: Bağımlılıkları kur ve sürümü eşitle
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version || '' }}
+          REF_NAME: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
+        shell: bash
+        run: |
+          if [ -n "$INPUT_VERSION" ]; then
+            VER="$INPUT_VERSION"
+          elif [ "$REF_TYPE" = "tag" ]; then
+            VER="${REF_NAME#v}"
+          else
+            VER="$(node -p "require('./package.json').version")"
+          fi
+          echo "PANTHEON_VERSION=$VER" >> "$GITHUB_ENV"
+          npm install
+          PANTHEON_VERSION="$VER" node scripts/sync-version.mjs
 
       - name: İkonları üret (900x900 PNG -> ICO/PNG)
         run: npx tauri icon assets/logo-900.png
 
       - name: Windows .exe derle
         env:
-          PANTHEON_VERSION: ${{ github.event.inputs.version || '1.0.0' }}
+          OTA_MANIFEST_URL: ${{ github.event.inputs.ota_manifest_url || format('https://github.com/{0}/releases/download/ota-latest/version.json', github.repository) }}
+          WINDOWS_RELEASE_URL: ${{ format('https://github.com/{0}/releases/tag/ota-latest', github.repository) }}
         run: npx tauri build
+
+      - name: Pantheon-Setup.exe Release (ota-latest) üzerine yükle
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          EXE_FILE="$(ls src-tauri/target/release/bundle/nsis/*.exe | head -n 1)"
+          if [ -n "$EXE_FILE" ]; then
+            cp "$EXE_FILE" Pantheon-Setup.exe
+            gh release upload ota-latest Pantheon-Setup.exe --clobber
+          fi
 
       - name: Pantheon-Setup.exe yükle
         uses: actions/upload-artifact@v4
@@ -131,7 +162,7 @@ jobs:
           elif [ "$REF_TYPE" = "tag" ]; then
             VER="${REF_NAME#v}"
           else
-            VER="1.0.2"
+            VER="$(node -p "require('./package.json').version")"
           fi
           npm install
           PANTHEON_VERSION="$VER" node scripts/prepare-dist.mjs
@@ -139,14 +170,16 @@ jobs:
       - name: Android projesini oluştur ve ikonları uygula
         run: |
           npx cap add android
-          cp assets/logo-900.png assets/icon-only.png
-          cp assets/logo-900.png assets/icon-foreground.png
-          cp assets/logo-900.png assets/splash.png
-          cp assets/logo-900.png assets/splash-dark.png
-          if [ ! -f assets/icon-background.png ]; then
-            cp assets/logo-900.png assets/icon-background.png
-          fi
-          npx capacitor-assets generate --android --assetPath assets --iconBackgroundColor '#ffffff' --iconBackgroundColorDark '#f4f5f7' --splashBackgroundColor '#ffffff' --splashBackgroundColorDark '#f4f5f7'
+          if [ ! -f assets/icon-only.png ]; then cp assets/logo-900.png assets/icon-only.png; fi
+          if [ ! -f assets/icon-foreground.png ]; then cp assets/logo-900.png assets/icon-foreground.png; fi
+          if [ ! -f assets/icon-background.png ]; then cp assets/logo-900.png assets/icon-background.png; fi
+          if [ ! -f assets/splash.png ]; then cp assets/logo-900.png assets/splash.png; fi
+          if [ ! -f assets/splash-dark.png ]; then cp assets/splash.png assets/splash-dark.png; fi
+          npx capacitor-assets generate --android --assetPath assets \
+            --iconBackgroundColor '#08090d' \
+            --iconBackgroundColorDark '#08090d' \
+            --splashBackgroundColor '#08090d' \
+            --splashBackgroundColorDark '#08090d'
           ls -la android/app/src/main/res/mipmap-anydpi-v26 android/app/src/main/res/mipmap-hdpi || true
           npx cap sync android
           node scripts/inject-android-widgets.mjs

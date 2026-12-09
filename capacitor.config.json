@@ -11,6 +11,10 @@
       "style": "DARK",
       "backgroundColor": "#08090d"
     },
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_pantheon",
+      "iconColor": "#38BDF8"
+    },
     "CapacitorUpdater": {
       "autoUpdate": false
     }

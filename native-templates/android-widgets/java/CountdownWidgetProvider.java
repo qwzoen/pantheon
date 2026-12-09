@@ -14,8 +14,7 @@ public class CountdownWidgetProvider extends AppWidgetProvider {
     @Override
     public void onUpdate(Context context, AppWidgetManager mgr, int[] ids) {
         JSONObject snap = PantheonWidgetStore.readSnapshotJson(context);
-        JSONObject theme = snap.optJSONObject("theme");
-        int accent = PantheonWidgetStore.parseColorSafe(theme != null ? theme.optString("accent") : null, 0xFF6366F1);
+        PantheonWidgetStore.ThemeStyle st = PantheonWidgetStore.resolveTheme(snap, 0xFF6366F1);
 
         String numTxt = "—";
         String unitTxt = "GERİ SAYIM";
@@ -33,10 +32,14 @@ public class CountdownWidgetProvider extends AppWidgetProvider {
 
         for (int id : ids) {
             RemoteViews rv = new RemoteViews(context.getPackageName(), R.layout.widget_countdown);
+            PantheonWidgetStore.applyCardTheme(rv, R.id.w_cd_root, st);
+            rv.setTextColor(R.id.w_cd_kicker, st.textMuted);
             rv.setTextViewText(R.id.w_cd_num, numTxt);
-            rv.setTextColor(R.id.w_cd_num, accent);
+            rv.setTextColor(R.id.w_cd_num, st.accent);
             rv.setTextViewText(R.id.w_cd_unit, unitTxt);
+            rv.setTextColor(R.id.w_cd_unit, st.textSecondary);
             rv.setTextViewText(R.id.w_cd_title, titleTxt);
+            rv.setTextColor(R.id.w_cd_title, st.textPrimary);
             rv.setOnClickPendingIntent(R.id.w_cd_root, PantheonWidgetStore.createLaunchAppIntent(context));
             mgr.updateAppWidget(id, rv);
         }

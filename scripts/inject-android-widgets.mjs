@@ -28,10 +28,51 @@ copyDirRecursive(path.join(tplDir, "java"), javaDst);
 // 2. XML kaynaklarını kopyala
 copyDirRecursive(path.join(tplDir, "res"), path.join(androidMain, "res"));
 
-// 3. AndroidManifest.xml içine 4 widget receiver ekle
+// 2b. Android 13+ temalı ikon (<monochrome>) enjeksiyonu
+for (const launcherName of ["ic_launcher.xml", "ic_launcher_round.xml"]) {
+  const lp = path.join(androidMain, "res", "mipmap-anydpi-v26", launcherName);
+  if (fs.existsSync(lp)) {
+    let xml = fs.readFileSync(lp, "utf8");
+    if (xml.includes("</adaptive-icon>") && !xml.includes("<monochrome")) {
+      xml = xml.replace(
+        "</adaptive-icon>",
+        '    <monochrome android:drawable="@drawable/ic_launcher_monochrome" />\n</adaptive-icon>'
+      );
+      fs.writeFileSync(lp, xml, "utf8");
+    }
+  }
+}
+
+// 3. AndroidManifest.xml içine bildirim izinleri, hatırlatıcı receiver ve 7 widget receiver ekle
 const manifestPath = path.join(androidMain, "AndroidManifest.xml");
 if (fs.existsSync(manifestPath)) {
   let manifest = fs.readFileSync(manifestPath, "utf8");
+  const reqPerms = [
+    "android.permission.POST_NOTIFICATIONS",
+    "android.permission.VIBRATE",
+    "android.permission.SCHEDULE_EXACT_ALARM",
+    "android.permission.RECEIVE_BOOT_COMPLETED",
+    "android.permission.WAKE_LOCK",
+  ];
+  const permSnippets = reqPerms
+    .filter((p) => !manifest.includes(p))
+    .map((p) => `    <uses-permission android:name="${p}" />`)
+    .join("\n");
+  if (permSnippets) {
+    manifest = manifest.replace("<application", `${permSnippets}\n\n    <application`);
+  }
+  if (!manifest.includes("PantheonReminderReceiver")) {
+    const reminderReceiver = `
+        <receiver android:name="com.pantheon.workspace.widgets.PantheonReminderReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="com.pantheon.workspace.ACTION_FIRE_REMINDER" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+    </application>`;
+    manifest = manifest.replace("</application>", reminderReceiver);
+  }
   if (!manifest.includes("CountdownWidgetProvider")) {
     const receivers = `
         <receiver android:name="com.pantheon.workspace.widgets.CountdownWidgetProvider" android:label="Pantheon · Geri Sayım" android:exported="true">
@@ -64,8 +105,8 @@ if (fs.existsSync(manifestPath)) {
         </receiver>
     </application>`;
     manifest = manifest.replace("</application>", receivers);
-    fs.writeFileSync(manifestPath, manifest, "utf8");
   }
+  fs.writeFileSync(manifestPath, manifest, "utf8");
 }
 
 // 4. MainActivity.java içine PantheonWidgetBridgePlugin kaydet

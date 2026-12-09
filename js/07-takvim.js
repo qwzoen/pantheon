@@ -772,10 +772,11 @@
 
       saveCalDayItems(calW, dayKey, items);
       if (typeof updateLockNextAlarmUI === "function") updateLockNextAlarmUI();
-      if (window.NHNative && typeof window.NHNative.scheduleNotificationSync === "function") {
-        window.NHNative.scheduleNotificationSync();
+      if (window.NHNative) {
+        if (typeof window.NHNative.ensureNotificationPermission === "function") window.NHNative.ensureNotificationPermission();
+        if (typeof window.NHNative.scheduleNotificationSync === "function") window.NHNative.scheduleNotificationSync();
       }
-      if (typeof showToast === "function") showToast("Alarm kuruldu · " + normHm);
+      if (typeof showToast === "function") showToast("Hatırlatıcı kuruldu · " + normHm);
       closePop();
       if (typeof onSaved === "function") onSaved();
     };
@@ -796,7 +797,7 @@
       if (window.NHNative && typeof window.NHNative.scheduleNotificationSync === "function") {
         window.NHNative.scheduleNotificationSync();
       }
-      if (typeof showToast === "function") showToast("Alarm kaldırıldı");
+      if (typeof showToast === "function") showToast("Hatırlatıcı kaldırıldı");
       closePop();
       if (typeof onSaved === "function") onSaved();
     };

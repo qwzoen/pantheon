@@ -1374,7 +1374,7 @@
     }
     state.widgets.forEach((w) => {
       const el = !w.hidden ? getWidgetEl(w.id) : null;
-      if (w.type === "clock" && !w.hidden) updateClockDisplay(el, w);
+      if (w.type === "clock") updateClockDisplay(el, w);
       if (!el) return;
       if (w.type === "countdown") updateCountdownDisplay(el, w);
       if (w.type === "timepie") updateTimePieLiveIndicator(el);

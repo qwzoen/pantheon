@@ -16,8 +16,7 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
         JSONObject snap = PantheonWidgetStore.readSnapshotJson(context);
         JSONObject cm = snap.optJSONObject("calendarMonth");
         JSONObject today = snap.optJSONObject("today");
-        JSONObject theme = snap.optJSONObject("theme");
-        int accent = PantheonWidgetStore.parseColorSafe(theme != null ? theme.optString("accent") : null, 0xFF0A84FF);
+        PantheonWidgetStore.ThemeStyle st = PantheonWidgetStore.resolveTheme(snap, 0xFF0A84FF);
 
         String weekday = cm != null ? cm.optString("todayWeekday", "TAKVİM") : "TAKVİM";
         String dayNum = cm != null ? String.valueOf(cm.optInt("todayDate", 1)) : "1";
@@ -35,11 +34,16 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
 
         for (int id : ids) {
             RemoteViews rv = new RemoteViews(context.getPackageName(), R.layout.widget_calendar);
+            PantheonWidgetStore.applyCardTheme(rv, R.id.w_cal_root, st);
+            PantheonWidgetStore.applyDividerColor(rv, R.id.w_cal_div, st);
             rv.setTextViewText(R.id.w_cal_dow, weekday);
+            rv.setTextColor(R.id.w_cal_dow, st.textMuted);
             rv.setTextViewText(R.id.w_cal_day, dayNum);
-            rv.setTextColor(R.id.w_cal_day, accent);
+            rv.setTextColor(R.id.w_cal_day, st.accent);
             rv.setTextViewText(R.id.w_cal_month, monthName);
+            rv.setTextColor(R.id.w_cal_month, st.textSecondary);
             rv.setTextViewText(R.id.w_cal_tasks, lines.length() > 0 ? lines.toString() : "Bugün plan yok");
+            rv.setTextColor(R.id.w_cal_tasks, lines.length() > 0 ? st.textPrimary : st.textMuted);
             rv.setOnClickPendingIntent(R.id.w_cal_root, PantheonWidgetStore.createLaunchAppIntent(context));
             mgr.updateAppWidget(id, rv);
         }

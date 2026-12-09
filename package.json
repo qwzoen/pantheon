@@ -1,6 +1,6 @@
 {
   "name": "pantheon",
-  "version": "1.0.1",
+  "version": "1.0.3",
   "private": true,
   "description": "Pantheon — Yerel-öncelikli Kişisel Çalışma Alanı",
   "scripts": {

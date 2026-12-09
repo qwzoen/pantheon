@@ -209,20 +209,74 @@
     );
   }
 
-  function sendNativeReminderNotification(title, body) {
+  function sendNativeReminderNotification(title, body, opts) {
     try {
-      const isNative = !!(window.NHNative && (window.NHNative.isTauri() || window.NHNative.isCapacitor()));
-      if (window.NHNative && typeof window.NHNative.haptic === "function") {
-        window.NHNative.haptic("medium");
+      const cfg = opts && typeof opts === "object" ? opts : {};
+      const nh = window.NHNative;
+      const prefs = (nh && typeof nh.getNotificationPrefs === "function")
+        ? nh.getNotificationPrefs()
+        : { sound: false, vibrate: true };
+      const wantSound = cfg.sound !== undefined ? !!cfg.sound : !!prefs.sound;
+      const wantVibrate = cfg.vibrate !== undefined ? !!cfg.vibrate : (prefs.vibrate !== false);
+      if (cfg.dedupeKey && nh && typeof nh.markReminderHandled === "function") {
+        nh.markReminderHandled(cfg.dedupeKey);
       }
-      if (isNative && window.NHNative && typeof window.NHNative.notify === "function") {
-        window.NHNative.notify(title || "Pantheon", body || "");
+
+      const isTauri = !!(nh && typeof nh.isTauri === "function" && nh.isTauri());
+      const isCap = !!(nh && typeof nh.isCapacitor === "function" && nh.isCapacitor());
+      const pageHidden = typeof document !== "undefined" && !!document.hidden;
+
+      if (isCap) {
+        if (!pageHidden && cfg.skipOsWhenVisible !== false) {
+          if (nh && typeof nh.triggerAlert === "function") {
+            nh.triggerAlert({ sound: wantSound, vibrate: wantVibrate });
+          }
+          return;
+        }
+        if (nh && typeof nh.notify === "function") {
+          nh.notify(title || "Pantheon", body || "", {
+            sound: wantSound,
+            vibrate: wantVibrate,
+            dedupeKey: cfg.dedupeKey || "",
+            playWebChime: cfg.playWebChime,
+          });
+        }
         return;
       }
-      if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
-      if (typeof document !== "undefined" && !document.hidden) return;
-      const customIcon = (typeof state !== "undefined" && state && state.appIcon) ? state.appIcon : "";
-      new Notification(title || "Pantheon", customIcon ? { body: body || "", icon: customIcon } : { body: body || "" });
+
+      if (isTauri) {
+        if (nh && typeof nh.notify === "function") {
+          nh.notify(title || "Pantheon", body || "", {
+            sound: wantSound,
+            vibrate: wantVibrate,
+            dedupeKey: cfg.dedupeKey || "",
+            playWebChime: cfg.playWebChime,
+          }).then((sent) => {
+            if (!sent && wantSound && cfg.playWebChime !== false && typeof nh.triggerAlert === "function") {
+              nh.triggerAlert({ sound: wantSound, vibrate: false });
+            }
+          });
+        }
+        return;
+      }
+
+      if (!pageHidden) {
+        if (nh && typeof nh.triggerAlert === "function") {
+          nh.triggerAlert({
+            sound: cfg.playWebChime === false ? false : wantSound,
+            vibrate: wantVibrate,
+          });
+        }
+        return;
+      }
+
+      if (nh && typeof nh.notify === "function") {
+        nh.notify(title || "Pantheon", body || "", {
+          sound: wantSound,
+          vibrate: wantVibrate,
+          playWebChime: cfg.playWebChime,
+        });
+      }
     } catch (_) {}
   }
 
@@ -260,7 +314,13 @@
       buildSnoozeRowHtml();
     ["pointerdown", "mousedown", "click"].forEach((ev) => banner.addEventListener(ev, (e) => e.stopPropagation()));
     document.body.appendChild(banner);
-    sendNativeReminderNotification("Alarm (" + (timeText || "--:--") + ")", titleText);
+    sendNativeReminderNotification("Alarm (" + (timeText || "--:--") + ")", titleText, {
+      sound: true,
+      vibrate: true,
+      dedupeKey: "clk_" + w.id + "_" + ((alarm && (alarm.id || alarm.time)) || ""),
+      skipOsWhenVisible: true,
+      playWebChime: false,
+    });
 
     banner.querySelector(".aab-dismiss-btn").addEventListener("click", (e) => {
       e.stopPropagation();

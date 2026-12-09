@@ -38,6 +38,10 @@ if (fs.existsSync(otaJsPath)) {
     const safeUrl = process.env.OTA_MANIFEST_URL.replace(/"/g, '\\"');
     code = code.replace(/const DEFAULT_OTA_MANIFEST_URL = "[^"]*";/, `const DEFAULT_OTA_MANIFEST_URL = "${safeUrl}";`);
   }
+  if (process.env.WINDOWS_RELEASE_URL) {
+    const safeWinUrl = process.env.WINDOWS_RELEASE_URL.replace(/"/g, '\\"');
+    code = code.replace(/const DEFAULT_WINDOWS_RELEASE_URL = "[^"]*";/, `const DEFAULT_WINDOWS_RELEASE_URL = "${safeWinUrl}";`);
+  }
   fs.writeFileSync(otaJsPath, code, "utf8");
 }
 
