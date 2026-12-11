@@ -568,10 +568,19 @@ body.mobile-ui-active .mob-panel-enter-from-left {
 .mob-note-main {
   display: flex;
   align-items: flex-start;
-  gap: 9px;
+  gap: 6px;
   flex: 1 1 auto;
   min-width: 0;
+  cursor: default;
+}
+
+.mob-note-chk-wrap {
+  display: inline-flex;
+  align-items: flex-start;
+  padding: 4px 6px 4px 2px;
+  margin: -4px 0 -4px -2px;
   cursor: pointer;
+  flex: 0 0 auto;
 }
 
 .mob-note-chk {
@@ -582,10 +591,72 @@ body.mobile-ui-active .mob-panel-enter-from-left {
 }
 
 .mob-note-txt {
+  flex: 1 1 auto;
+  min-width: 0;
   font-size: 13.5px;
   line-height: 1.38;
   color: var(--text-primary);
   word-break: break-word;
+  cursor: text;
+  padding: 1px 4px;
+  margin: -1px 0;
+  border-radius: 6px;
+  transition: background 0.14s ease;
+}
+
+.mob-note-txt:active {
+  background: color-mix(in srgb, var(--text-primary) 8%, transparent);
+}
+
+.mob-note-item.is-editing .mob-note-rem-btn,
+.mob-note-item.is-editing .mob-note-del,
+.mob-cal-ag-row.is-editing .mob-note-rem-btn,
+.mob-cal-ag-row.is-editing .mob-note-del {
+  display: none;
+}
+
+.mob-note-edit-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  min-height: 24px;
+  padding: 4px 8px;
+  margin: -3px 0;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--accent) 72%, var(--border-widget));
+  background: color-mix(in srgb, var(--bg-app, var(--bg-widget)) 70%, var(--bg-widget));
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13.5px;
+  line-height: 1.38;
+  resize: none;
+  overflow: hidden;
+  outline: none;
+  box-sizing: border-box;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.mob-note-edit-save {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 9px;
+  background: var(--accent);
+  color: var(--accent-ink, #ffffff);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  flex: 0 0 auto;
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+
+.mob-note-edit-save:active {
+  transform: scale(0.94);
+  filter: brightness(0.94);
 }
 
 .mob-note-item.is-done .mob-note-txt {

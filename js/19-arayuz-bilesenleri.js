@@ -148,8 +148,15 @@
       window.removeEventListener("resize", close);
       document.removeEventListener("scroll", onScroll, true);
     }
+    const syncDisabled = () => {
+      btn.disabled = !!sel.disabled;
+      wrap.classList.toggle("is-disabled", !!sel.disabled);
+      if (sel.disabled) close();
+    };
+    syncDisabled();
+    new MutationObserver(syncDisabled).observe(sel, { attributes: true, attributeFilter: ["disabled"] });
     function choose(i) {
-      if (i < 0 || i >= sel.options.length || sel.options[i].disabled) return;
+      if (i < 0 || i >= sel.options.length || sel.options[i].disabled || sel.disabled) return;
       if (sel.selectedIndex !== i) { sel.selectedIndex = i; sel.dispatchEvent(new Event("change", { bubbles: true })); }
       sync(); close(); btn.focus();
     }
@@ -160,7 +167,7 @@
       const el = menu.children[i]; if (el && el.scrollIntoView) el.scrollIntoView({ block: "nearest" });
     }
     function open() {
-      if (menu) return;
+      if (menu || sel.disabled) return;
       menu = document.createElement("div");
       menu.className = "nh-select-menu";
       menu._cleanup = close;
@@ -522,11 +529,36 @@
       openCommandPalette();
     } else if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "s") {
       e.preventDefault();
+      if (typeof flushPendingSave === "function") {
+        try { flushPendingSave(); } catch (_) {}
+      }
       if (typeof persistState === "function") {
         try { persistState(); } catch (_) {}
       } else if (typeof scheduleSave === "function") {
         scheduleSave();
       }
+      if (window.NHSync && typeof window.NHSync.schedulePush === "function") window.NHSync.schedulePush();
+      if (window.NHOSWidgets && typeof window.NHOSWidgets.schedulePush === "function") window.NHOSWidgets.schedulePush();
+      if (window.NHNative && typeof window.NHNative.scheduleNotificationSync === "function") window.NHNative.scheduleNotificationSync();
       if (typeof showToast === "function") showToast("Kaydedildi ✓");
+    }
+  });
+
+  window.NHPulseCheckbox = function (cb) {
+    if (!cb || cb.tagName !== "INPUT" || cb.type !== "checkbox" || !cb.checked) return;
+    clearTimeout(cb._nhChkAnimTimer);
+    cb.classList.remove("just-checked");
+    void cb.offsetWidth;
+    cb.classList.add("just-checked");
+    cb._nhChkAnimTimer = setTimeout(() => {
+      cb.classList.remove("just-checked");
+      cb._nhChkAnimTimer = null;
+    }, 320);
+  };
+
+  document.addEventListener("change", (e) => {
+    const cb = e.target;
+    if (cb && cb.tagName === "INPUT" && cb.type === "checkbox" && cb.checked) {
+      window.NHPulseCheckbox(cb);
     }
   });

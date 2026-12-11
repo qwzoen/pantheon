@@ -766,22 +766,29 @@
           '<button type="button" class="sync-paste-pair-btn">Eşleştirme Kodu Yapıştır</button>' +
         '</div>' +
         '<div class="set-row"><div class="sync-hint-note">Veriler cihazdan çıkmadan önce AES-256-GCM ile şifrelenir. Kurulum rehberi: <code>sync-worker/KURULUM.md</code></div></div>' +
-      '</div>' +
-      '<div class="set-group" data-search="uygulama güncelleme ota sürüm version apk exe">' +
-        '<div class="set-section-title">Uygulama & Güncelleme <span class="set-val-badge">v' + escapeHtml((window.NHNative && window.NHNative.version) || "1.0.0") + ' · ' + escapeHtml((window.NHNative && window.NHNative.getPlatform()) || "web") + '</span></div>' +
-        ((window.NHNative && window.NHNative.isTauri && window.NHNative.isTauri())
-          ? '<div class="set-row" data-search="autostart otomatik başlatma windows açılış tepsi">' +
-              '<label class="set-check-lbl"><input type="checkbox" class="tauri-autostart-chk"> <span>Windows açılışında tepside sessiz başlat</span></label>' +
-            '</div>'
-          : '') +
-        '<div class="set-row" data-search="ota manifest url version.json">' +
-          '<div class="sync-field-stack">' +
-            '<div class="sync-field-item"><label>Güncelleme Adresi (PC &amp; Android version.json)</label><input type="text" class="ota-url-inp" placeholder="https://.../version.json" value="' + escapeHtml((window.NHNative && window.NHNative.getOtaManifestUrl()) || "") + '"></div>' +
+      '</div>';
+
+    const generalHtml =
+      '<div class="settings-cat-pane" data-cat="general">' +
+        '<div class="set-pane-label">Genel</div>' +
+        '<div class="set-group" data-search="genel uygulama güncelleme ota sürüm version apk exe autostart otomatik başlatma windows">' +
+          '<div class="set-section-title">Uygulama &amp; Güncelleme <span class="set-val-badge">v' + escapeHtml((window.NHNative && window.NHNative.version) || "1.1.0") + ' · ' + escapeHtml((window.NHNative && window.NHNative.getPlatform()) || "web") + '</span></div>' +
+          ((window.NHNative && window.NHNative.isTauri && window.NHNative.isTauri())
+            ? '<div class="set-row" data-search="autostart otomatik başlatma windows açılış">' +
+                '<label class="set-check-lbl"><input type="checkbox" class="tauri-autostart-chk"> <span>Windows açılışında otomatik başlat</span></label>' +
+              '</div>' +
+              '<div class="set-row tauri-autostart-silent-row" data-search="autostart tepsi sessiz pencere gizli görünür açılış" style="padding-left:22px;">' +
+                '<label class="set-check-lbl"><input type="checkbox" class="tauri-autostart-silent-chk" checked> <span>Tepside sessiz başlat (pencere gizli)</span></label>' +
+              '</div>'
+            : '') +
+          '<div class="set-row" data-search="ota manifest url version.json güncelleme adresi">' +
+            '<div class="sync-field-stack">' +
+              '<div class="sync-field-item"><label>Güncelleme Adresi (PC &amp; Android version.json)</label><input type="text" class="ota-url-inp" placeholder="https://.../version.json" value="' + escapeHtml((window.NHNative && window.NHNative.getOtaManifestUrl()) || "") + '"></div>' +
+            '</div>' +
           '</div>' +
-        '</div>' +
-        '<div class="set-row set-row-action" data-search="güncelleme kontrol et indir bildirim test">' +
-          '<button type="button" class="ota-check-btn">Güncellemeleri Kontrol Et</button>' +
-          '<button type="button" class="native-notif-test-btn">Test Bildirimi</button>' +
+          '<div class="set-row set-row-action" data-search="güncelleme kontrol et indir">' +
+            '<button type="button" class="ota-check-btn">Güncellemeleri Kontrol Et</button>' +
+          '</div>' +
         '</div>' +
       '</div>';
 
@@ -903,12 +910,22 @@
       );
     }).join("");
 
-    const notifPrefs = (window.NHNative && typeof window.NHNative.getNotificationPrefs === "function")
+    const rawNotifPrefs = (window.NHNative && typeof window.NHNative.getNotificationPrefs === "function")
       ? window.NHNative.getNotificationPrefs()
-      : { sound: false, vibrate: true };
+      : null;
+    const notifPrefs = Object.assign({
+      sound: false,
+      vibrate: true,
+      haptics: true,
+      dndEnabled: false,
+      dndStart: "23:00",
+      dndEnd: "08:00",
+      types: { reminders: true, timeblock: true, habits: true, countdown: true },
+    }, rawNotifPrefs || {});
+    const notifTypes = Object.assign({ reminders: true, timeblock: true, habits: true, countdown: true }, notifPrefs.types || {});
     const notifSettingsGroupHtml =
-      '<div class="set-group" data-search="bildirim sesi titreşim ses aç kapat pc telefon sessiz mod">' +
-        '<div class="set-section-title">Bildirim Ayarları</div>' +
+      '<div class="set-group" data-search="bildirim sesi titreşim dokunsal haptic izin ses aç kapat pc telefon sessiz mod">' +
+        '<div class="set-section-title">Bildirim Ayarları <span class="set-val-badge notif-perm-badge is-default">İzin: …</span></div>' +
         '<div class="set-row set-row-action" data-search="bildirim sesi aç kapat pc telefon">' +
           '<span style="flex:1">Bildirim Sesi (PC &amp; Telefon)</span>' +
           '<button type="button" class="notif-sound-toggle' + (notifPrefs.sound ? " is-on" : "") + '">' + (notifPrefs.sound ? "Açık" : "Kapalı") + '</button>' +
@@ -917,10 +934,37 @@
           '<span style="flex:1">Bildirim Titreşimi (Telefon)</span>' +
           '<button type="button" class="notif-vibrate-toggle' + (notifPrefs.vibrate !== false ? " is-on" : "") + '">' + (notifPrefs.vibrate !== false ? "Açık" : "Kapalı") + '</button>' +
         '</div>' +
+        '<div class="set-row set-row-action" data-search="dokunsal geri bildirim haptic titreşim dokunma mobil">' +
+          '<span style="flex:1">Dokunsal Geri Bildirim (Mobil Haptic)</span>' +
+          '<button type="button" class="notif-haptics-toggle' + (notifPrefs.haptics !== false ? " is-on" : "") + '">' + (notifPrefs.haptics !== false ? "Açık" : "Kapalı") + '</button>' +
+        '</div>' +
         '<div class="set-row"><div class="sync-hint-note">Telefonun sessiz, titreşim veya sesli modundan bağımsız olarak bu tercihlere göre çalışır.</div></div>' +
         '<div class="set-row set-row-action" data-search="bildirim test et izin">' +
           '<button type="button" class="notif-prefs-test-btn">Bildirimi Test Et</button>' +
           '<button type="button" class="notif-perm-btn">Bildirim İzni İste</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="set-group" data-search="sessiz saatler rahatsız etme dnd gece sustur başlangıç bitiş">' +
+        '<div class="set-section-title">Sessiz Saatler (Rahatsız Etme) <span class="set-val-badge notif-dnd-badge' + (notifPrefs.dndEnabled ? "" : " is-default") + '">' + (notifPrefs.dndEnabled ? ("Açık · " + escapeHtml(notifPrefs.dndStart) + "–" + escapeHtml(notifPrefs.dndEnd)) : "Kapalı") + '</span></div>' +
+        '<div class="set-row set-row-action" data-search="sessiz saatler aç kapat rahatsız etme dnd">' +
+          '<span style="flex:1">Sessiz Saatleri Etkinleştir</span>' +
+          '<button type="button" class="notif-dnd-toggle' + (notifPrefs.dndEnabled ? " is-on" : "") + '">' + (notifPrefs.dndEnabled ? "Açık" : "Kapalı") + '</button>' +
+        '</div>' +
+        '<div class="set-row notif-dnd-times-row" data-search="sessiz saatler başlangıç bitiş saat aralık" style="' + (notifPrefs.dndEnabled ? "" : "opacity:0.48;") + '">' +
+          '<div class="notif-dnd-time-grid">' +
+            '<label class="notif-dnd-time-field"><span>Başlangıç</span><input type="time" class="notif-dnd-start" value="' + escapeHtml(notifPrefs.dndStart) + '"' + (notifPrefs.dndEnabled ? "" : " disabled") + '></label>' +
+            '<label class="notif-dnd-time-field"><span>Bitiş</span><input type="time" class="notif-dnd-end" value="' + escapeHtml(notifPrefs.dndEnd) + '"' + (notifPrefs.dndEnabled ? "" : " disabled") + '></label>' +
+          '</div>' +
+        '</div>' +
+        '<div class="set-row"><div class="sync-hint-note">Bu saatler arasında bildirim sesi ve titreşimi susturulur; saat alarmları yine çalar.</div></div>' +
+      '</div>' +
+      '<div class="set-group" data-search="akıllı bildirim türleri filtre hatırlatıcı zaman bloğu alışkanlık geri sayım">' +
+        '<div class="set-section-title">Akıllı Bildirim Türleri</div>' +
+        '<div class="set-row notif-types-list" data-search="not takvim hatırlatıcı zaman bloğu alışkanlık geri sayım bildirim">' +
+          '<label class="set-check-lbl"><input type="checkbox" class="notif-type-chk" data-notif-type="reminders"' + (notifTypes.reminders !== false ? " checked" : "") + '> <span>Not &amp; Takvim Hatırlatıcıları</span></label>' +
+          '<label class="set-check-lbl"><input type="checkbox" class="notif-type-chk" data-notif-type="timeblock"' + (notifTypes.timeblock !== false ? " checked" : "") + '> <span>24 Saat Zaman Bloğu Geçişleri</span></label>' +
+          '<label class="set-check-lbl"><input type="checkbox" class="notif-type-chk" data-notif-type="habits"' + (notifTypes.habits !== false ? " checked" : "") + '> <span>Akşam Alışkanlık Hatırlatıcısı (21:00)</span></label>' +
+          '<label class="set-check-lbl"><input type="checkbox" class="notif-type-chk" data-notif-type="countdown"' + (notifTypes.countdown !== false ? " checked" : "") + '> <span>Geri Sayım Hedef Bildirimi</span></label>' +
         '</div>' +
       '</div>';
 
@@ -976,6 +1020,7 @@
         '</div>' +
       '</div>';
 
+    const generalIcoSvg = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><circle cx="9" cy="7" r="2.2"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="15" cy="17" r="2.2"/></svg>';
     const soundIcoSvg = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 010 7.07"/><path d="M19.07 4.93a10 10 0 010 14.14"/></svg>';
     const widgetsIcoSvg = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>';
 
@@ -991,13 +1036,14 @@
       '<div class="settings-body">' +
         '<div class="settings-sidebar">' +
           '<button class="set-cat active" data-cat="tasarim">' + ICON.palette + '<span>Tasarım</span></button>' +
+          '<button class="set-cat" data-cat="general">' + generalIcoSvg + '<span>Genel</span></button>' +
           '<button class="set-cat" data-cat="widgets">' + widgetsIcoSvg + '<span>Widget\'lar</span></button>' +
           '<button class="set-cat" data-cat="sounds">' + soundIcoSvg + '<span>Ses &amp; Bildirim</span></button>' +
           '<button class="set-cat" data-cat="invisible">' + ICON.eye + '<span>Görünmez Mod</span></button>' +
           '<button class="set-cat" data-cat="security">' + ICON.lock + '<span>Güvenlik</span></button>' +
           '<button class="set-cat" data-cat="backup">' + ICON.save + '<span>Yedekleme</span></button>' +
         "</div>" +
-        '<div class="settings-content">' + tasarimHtml + widgetsHtml + soundsHtml + invisibleHtml + securityHtml + backupHtml + '<div class="set-empty settings-empty-search" style="display:none;padding:20px 8px;text-align:center;">Aramanızla eşleşen ayar bulunamadı.</div></div>' +
+        '<div class="settings-content">' + tasarimHtml + generalHtml + widgetsHtml + soundsHtml + invisibleHtml + securityHtml + backupHtml + '<div class="set-empty settings-empty-search" style="display:none;padding:20px 8px;text-align:center;">Aramanızla eşleşen ayar bulunamadı.</div></div>' +
       "</div>";
 
     document.body.appendChild(pop);
@@ -2003,12 +2049,46 @@
     });
     pop.querySelector(".export-btn").addEventListener("click", async () => { await exportData(); });
     const autostartChk = pop.querySelector(".tauri-autostart-chk");
+    const autostartSilentRow = pop.querySelector(".tauri-autostart-silent-row");
+    const autostartSilentChk = pop.querySelector(".tauri-autostart-silent-chk");
+    const syncAutostartSubState = (enabled) => {
+      if (autostartSilentChk) autostartSilentChk.disabled = !enabled;
+      if (autostartSilentRow) autostartSilentRow.style.opacity = enabled ? "" : "0.48";
+    };
     if (autostartChk && window.NHNative && typeof window.NHNative.getAutostartEnabled === "function") {
-      window.NHNative.getAutostartEnabled().then((en) => { autostartChk.checked = !!en; });
+      syncAutostartSubState(false);
+      window.NHNative.getAutostartEnabled().then((en) => {
+        autostartChk.checked = !!en;
+        syncAutostartSubState(!!en);
+      });
+      if (autostartSilentChk && typeof window.NHNative.getAutostartSilent === "function") {
+        window.NHNative.getAutostartSilent().then((s) => { autostartSilentChk.checked = s !== false; });
+        autostartSilentChk.addEventListener("change", async () => {
+          const ok = await window.NHNative.setAutostartSilent(autostartSilentChk.checked);
+          if (ok) {
+            showToast(autostartSilentChk.checked
+              ? "Windows açılışında tepside sessiz başlatılacak."
+              : "Windows açılışında ana pencere görünür açılacak.");
+          } else {
+            autostartSilentChk.checked = !autostartSilentChk.checked;
+            showToast("Başlangıç pencere modu kaydedilemedi.");
+          }
+        });
+      }
       autostartChk.addEventListener("change", async () => {
         const ok = await window.NHNative.setAutostartEnabled(autostartChk.checked);
-        if (ok) showToast(autostartChk.checked ? "Windows açılışında sessiz başlatma açıldı." : "Otomatik başlatma kapatıldı.");
-        else { autostartChk.checked = !autostartChk.checked; showToast("Otomatik başlatma ayarlanamadı."); }
+        if (ok) {
+          syncAutostartSubState(autostartChk.checked);
+          showToast(autostartChk.checked
+            ? (autostartSilentChk && !autostartSilentChk.checked
+              ? "Windows açılışında otomatik başlatma açıldı (pencere görünür)."
+              : "Windows açılışında sessiz başlatma açıldı.")
+            : "Otomatik başlatma kapatıldı.");
+        } else {
+          autostartChk.checked = !autostartChk.checked;
+          syncAutostartSubState(autostartChk.checked);
+          showToast("Otomatik başlatma ayarlanamadı.");
+        }
       });
     }
     pop.querySelectorAll(".osw-launch-btn").forEach((btn) => {
@@ -2074,13 +2154,30 @@
         try { await window.NHNative.checkForUpdates(true); } finally { otaCheckBtn.disabled = false; }
       });
     }
-    const notifTestBtn = pop.querySelector(".native-notif-test-btn");
-    if (notifTestBtn && window.NHNative && typeof window.NHNative.notify === "function") {
-      notifTestBtn.addEventListener("click", async () => {
-        const sent = await window.NHNative.notify("Pantheon Bildirim Testi", "Sistem bildirimleri sorunsuz çalışıyor ✓");
-        showToast(sent ? "Test bildirimi gönderildi ✓" : "Bildirim izni kapalı görünüyor.");
-      });
-    }
+    const refreshNotifPermBadge = async () => {
+      const badge = pop.querySelector(".notif-perm-badge");
+      if (!badge || !window.NHNative || typeof window.NHNative.getNotificationPermissionStatus !== "function") return;
+      try {
+        const st = await window.NHNative.getNotificationPermissionStatus();
+        if (!pop.isConnected || !badge.isConnected) return;
+        badge.classList.remove("is-ok", "is-warn", "is-err", "is-default");
+        if (st === "granted") {
+          badge.textContent = "İzin: Verildi";
+          badge.classList.add("is-ok");
+        } else if (st === "denied") {
+          badge.textContent = "İzin: Reddedildi";
+          badge.classList.add("is-err");
+        } else if (st === "default" || st === "prompt") {
+          badge.textContent = "İzin: Sorulmadı";
+          badge.classList.add("is-warn");
+        } else {
+          badge.textContent = "İzin: Desteklenmiyor";
+          badge.classList.add("is-default");
+        }
+      } catch (_) {}
+    };
+    refreshNotifPermBadge();
+
     const notifSoundToggle = pop.querySelector(".notif-sound-toggle");
     if (notifSoundToggle && window.NHNative && typeof window.NHNative.setNotificationPrefs === "function") {
       notifSoundToggle.addEventListener("click", () => {
@@ -2101,6 +2198,76 @@
         showToast(next.vibrate ? "Bildirim titreşimi açıldı" : "Bildirim titreşimi kapatıldı");
       });
     }
+    const notifHapticsToggle = pop.querySelector(".notif-haptics-toggle");
+    if (notifHapticsToggle && window.NHNative && typeof window.NHNative.setNotificationPrefs === "function") {
+      notifHapticsToggle.addEventListener("click", () => {
+        const cur = window.NHNative.getNotificationPrefs();
+        const next = window.NHNative.setNotificationPrefs({ haptics: !(cur.haptics !== false) });
+        notifHapticsToggle.classList.toggle("is-on", next.haptics !== false);
+        notifHapticsToggle.textContent = next.haptics !== false ? "Açık" : "Kapalı";
+        if (next.haptics !== false && typeof window.NHNative.haptic === "function") {
+          window.NHNative.haptic("light");
+        }
+        showToast(next.haptics !== false ? "Dokunsal geri bildirim açıldı" : "Dokunsal geri bildirim kapatıldı");
+      });
+    }
+
+    const notifDndToggle = pop.querySelector(".notif-dnd-toggle");
+    const notifDndBadge = pop.querySelector(".notif-dnd-badge");
+    const notifDndRow = pop.querySelector(".notif-dnd-times-row");
+    const notifDndStart = pop.querySelector(".notif-dnd-start");
+    const notifDndEnd = pop.querySelector(".notif-dnd-end");
+    const syncNotifDndUi = (prefs) => {
+      if (!prefs) return;
+      const on = !!prefs.dndEnabled;
+      if (notifDndToggle) {
+        notifDndToggle.classList.toggle("is-on", on);
+        notifDndToggle.textContent = on ? "Açık" : "Kapalı";
+      }
+      if (notifDndBadge) {
+        notifDndBadge.textContent = on ? ("Açık · " + prefs.dndStart + "–" + prefs.dndEnd) : "Kapalı";
+        notifDndBadge.classList.toggle("is-default", !on);
+      }
+      if (notifDndRow) notifDndRow.style.opacity = on ? "" : "0.48";
+      if (notifDndStart) {
+        notifDndStart.disabled = !on;
+        if (document.activeElement !== notifDndStart) notifDndStart.value = prefs.dndStart;
+      }
+      if (notifDndEnd) {
+        notifDndEnd.disabled = !on;
+        if (document.activeElement !== notifDndEnd) notifDndEnd.value = prefs.dndEnd;
+      }
+    };
+    if (notifDndToggle && window.NHNative && typeof window.NHNative.setNotificationPrefs === "function") {
+      notifDndToggle.addEventListener("click", () => {
+        const cur = window.NHNative.getNotificationPrefs();
+        const next = window.NHNative.setNotificationPrefs({ dndEnabled: !cur.dndEnabled });
+        syncNotifDndUi(next);
+        showToast(next.dndEnabled ? ("Sessiz saatler açıldı (" + next.dndStart + "–" + next.dndEnd + ")") : "Sessiz saatler kapatıldı");
+      });
+    }
+    if (notifDndStart && window.NHNative && typeof window.NHNative.setNotificationPrefs === "function") {
+      notifDndStart.addEventListener("change", () => {
+        const next = window.NHNative.setNotificationPrefs({ dndStart: notifDndStart.value });
+        syncNotifDndUi(next);
+      });
+    }
+    if (notifDndEnd && window.NHNative && typeof window.NHNative.setNotificationPrefs === "function") {
+      notifDndEnd.addEventListener("change", () => {
+        const next = window.NHNative.setNotificationPrefs({ dndEnd: notifDndEnd.value });
+        syncNotifDndUi(next);
+      });
+    }
+    pop.querySelectorAll(".notif-type-chk").forEach((chk) => {
+      chk.addEventListener("change", () => {
+        const typeKey = chk.dataset.notifType;
+        if (!typeKey || !window.NHNative || typeof window.NHNative.setNotificationPrefs !== "function") return;
+        const patchTypes = {};
+        patchTypes[typeKey] = !!chk.checked;
+        window.NHNative.setNotificationPrefs({ types: patchTypes });
+      });
+    });
+
     const notifPrefsTestBtn = pop.querySelector(".notif-prefs-test-btn");
     if (notifPrefsTestBtn && window.NHNative && typeof window.NHNative.notify === "function") {
       notifPrefsTestBtn.addEventListener("click", async () => {
@@ -2108,9 +2275,14 @@
         if (typeof window.NHNative.ensureNotificationPermission === "function") {
           await window.NHNative.ensureNotificationPermission();
         }
-        const sent = await window.NHNative.notify("Pantheon Bildirim Testi", "Ses: " + (prefs.sound ? "Açık" : "Kapalı") + " · Titreşim: " + (prefs.vibrate ? "Açık" : "Kapalı"));
+        await refreshNotifPermBadge();
+        const sent = await window.NHNative.notify(
+          "Pantheon Bildirim Testi",
+          "Ses: " + (prefs.sound ? "Açık" : "Kapalı") + " · Titreşim: " + (prefs.vibrate ? "Açık" : "Kapalı"),
+          { ignoreDnd: true }
+        );
         if (!sent && typeof window.NHNative.triggerAlert === "function") {
-          await window.NHNative.triggerAlert(prefs);
+          await window.NHNative.triggerAlert(Object.assign({}, prefs, { ignoreDnd: true }));
         }
         showToast(sent ? "Test bildirimi gönderildi ✓" : "Önizleme oynatıldı (sistem izni kapalı olabilir)");
       });
@@ -2119,6 +2291,7 @@
     if (notifPermBtn && window.NHNative && typeof window.NHNative.ensureNotificationPermission === "function") {
       notifPermBtn.addEventListener("click", async () => {
         const granted = await window.NHNative.ensureNotificationPermission();
+        await refreshNotifPermBadge();
         showToast(granted ? "Bildirim izni etkin ✓" : "Bildirim izni verilmedi / sistem ayarlarından açın.");
       });
     }

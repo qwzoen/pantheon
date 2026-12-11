@@ -24,9 +24,9 @@
   box-sizing: border-box;
   user-select: none;
   -webkit-user-select: none;
-  background: color-mix(in srgb, var(--bg-titlebar-solid, #111318) 88%, transparent);
-  backdrop-filter: blur(18px) saturate(165%);
-  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  contain: layout style paint;
+  transform: translateZ(0);
+  background: var(--bg-titlebar-solid, #111318);
   border-bottom: 1px solid color-mix(in srgb, var(--border-subtle, rgba(255, 255, 255, 0.12)) 90%, transparent);
   color: var(--text-primary, #f8fafc);
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, "Segoe UI", system-ui, sans-serif;
@@ -37,6 +37,14 @@ body.mobile-ui-active #tauri-titlebar,
 body.os-widget-mode #tauri-titlebar,
 :root[data-os-widget] #tauri-titlebar {
   display: none !important;
+}
+
+.ttb-drag-area {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
 }
 
 .ttb-left {
@@ -95,8 +103,7 @@ body.os-widget-mode #tauri-titlebar,
   justify-content: center;
   cursor: pointer;
   padding: 0;
-  transition: background 0.12s ease, color 0.12s ease;
-  -webkit-app-region: no-drag;
+  transition: background-color 0.04s linear, color 0.04s linear;
 }
 
 .ttb-btn svg {
@@ -142,24 +149,20 @@ body.os-widget-mode #tauri-titlebar,
 
 /* 1. Apple Liquid Glass */
 :root[data-style-pack="apple-glass"] #tauri-titlebar {
-  background: rgba(14, 18, 30, 0.42);
-  backdrop-filter: blur(22px) saturate(185%);
-  -webkit-backdrop-filter: blur(22px) saturate(185%);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  background: linear-gradient(90deg, #070c18 0%, #0b1122 50%, #080d1a 100%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 /* 2. Apple Classic */
 :root[data-style-pack="apple-classic"] #tauri-titlebar {
-  background: rgba(34, 34, 38, 0.94);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  background: #222226;
   border-bottom: 1px solid rgba(255, 255, 255, 0.10);
 }
 
 /* 3. Linear Arctic (Acik Mod) & Acik Skinler */
 :root[data-style-pack="linear-minimal"][data-linear-tone="arctic"] #tauri-titlebar,
 :root[data-skin-tone="light"] #tauri-titlebar {
-  background: rgba(248, 251, 255, 0.88);
+  background: #f5f8fc;
   border-bottom: 1px solid rgba(15, 23, 42, 0.09);
   color: #0F172A;
 }
@@ -189,7 +192,7 @@ body.os-widget-mode #tauri-titlebar,
 /* 4. Cyberpunk HUD & 5. Neon Terminal */
 :root[data-style-pack="cyber-hud"] #tauri-titlebar,
 :root[data-style-pack="neon-terminal"] #tauri-titlebar {
-  background: rgba(10, 8, 12, 0.94);
+  background: #0a080c;
   border-bottom: 1px solid color-mix(in srgb, var(--accent, #ff2a54) 42%, transparent);
 }
 

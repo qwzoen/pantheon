@@ -216,11 +216,9 @@
       const prefs = (nh && typeof nh.getNotificationPrefs === "function")
         ? nh.getNotificationPrefs()
         : { sound: false, vibrate: true };
-      const wantSound = cfg.sound !== undefined ? !!cfg.sound : !!prefs.sound;
-      const wantVibrate = cfg.vibrate !== undefined ? !!cfg.vibrate : (prefs.vibrate !== false);
-      if (cfg.dedupeKey && nh && typeof nh.markReminderHandled === "function") {
-        nh.markReminderHandled(cfg.dedupeKey);
-      }
+      const quietNow = cfg.ignoreDnd !== true && !!(nh && typeof nh.isInQuietHours === "function" && nh.isInQuietHours(Date.now(), prefs));
+      const wantSound = quietNow ? false : (cfg.sound !== undefined ? !!cfg.sound : !!prefs.sound);
+      const wantVibrate = quietNow ? false : (cfg.vibrate !== undefined ? !!cfg.vibrate : (prefs.vibrate !== false));
 
       const isTauri = !!(nh && typeof nh.isTauri === "function" && nh.isTauri());
       const isCap = !!(nh && typeof nh.isCapacitor === "function" && nh.isCapacitor());
@@ -228,8 +226,11 @@
 
       if (isCap) {
         if (!pageHidden && cfg.skipOsWhenVisible !== false) {
+          if (cfg.dedupeKey && nh && typeof nh.markReminderHandled === "function") {
+            nh.markReminderHandled(cfg.dedupeKey);
+          }
           if (nh && typeof nh.triggerAlert === "function") {
-            nh.triggerAlert({ sound: wantSound, vibrate: wantVibrate });
+            nh.triggerAlert({ sound: wantSound, vibrate: wantVibrate, ignoreDnd: !!cfg.ignoreDnd });
           }
           return;
         }
@@ -239,9 +240,14 @@
             vibrate: wantVibrate,
             dedupeKey: cfg.dedupeKey || "",
             playWebChime: cfg.playWebChime,
+            ignoreDnd: !!cfg.ignoreDnd,
           });
         }
         return;
+      }
+
+      if (cfg.dedupeKey && nh && typeof nh.markReminderHandled === "function") {
+        nh.markReminderHandled(cfg.dedupeKey);
       }
 
       if (isTauri) {
@@ -251,9 +257,10 @@
             vibrate: wantVibrate,
             dedupeKey: cfg.dedupeKey || "",
             playWebChime: cfg.playWebChime,
+            ignoreDnd: !!cfg.ignoreDnd,
           }).then((sent) => {
             if (!sent && wantSound && cfg.playWebChime !== false && typeof nh.triggerAlert === "function") {
-              nh.triggerAlert({ sound: wantSound, vibrate: false });
+              nh.triggerAlert({ sound: wantSound, vibrate: false, ignoreDnd: !!cfg.ignoreDnd });
             }
           });
         }
@@ -265,6 +272,7 @@
           nh.triggerAlert({
             sound: cfg.playWebChime === false ? false : wantSound,
             vibrate: wantVibrate,
+            ignoreDnd: !!cfg.ignoreDnd,
           });
         }
         return;
@@ -275,6 +283,7 @@
           sound: wantSound,
           vibrate: wantVibrate,
           playWebChime: cfg.playWebChime,
+          ignoreDnd: !!cfg.ignoreDnd,
         });
       }
     } catch (_) {}
@@ -320,6 +329,7 @@
       dedupeKey: "clk_" + w.id + "_" + ((alarm && (alarm.id || alarm.time)) || ""),
       skipOsWhenVisible: true,
       playWebChime: false,
+      ignoreDnd: true,
     });
 
     banner.querySelector(".aab-dismiss-btn").addEventListener("click", (e) => {

@@ -63,7 +63,7 @@ if (fs.existsSync(manifestPath)) {
   }
   if (!manifest.includes("PantheonReminderReceiver")) {
     const reminderReceiver = `
-        <receiver android:name="com.pantheon.workspace.widgets.PantheonReminderReceiver" android:exported="true">
+        <receiver android:name="com.pantheon.workspace.widgets.PantheonReminderReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="com.pantheon.workspace.ACTION_FIRE_REMINDER" />
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
@@ -132,4 +132,4 @@ public class MainActivity extends BridgeActivity {
   }
 }
 
-console.log("[inject-android-widgets] 4 Android ana ekran widget'ı + köprü başarıyla eklendi.");
+console.log("[inject-android-widgets] 7 Android ana ekran widget'ı + köprü başarıyla eklendi.");

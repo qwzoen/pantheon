@@ -5115,7 +5115,7 @@ body.invisible-mode .disconnected-overlay { display: flex; pointer-events: auto;
   }
 
 
-.block-line input[type="checkbox"].block-checkbox.block-checkbox:checked {
+.block-line input[type="checkbox"].block-checkbox.block-checkbox:checked.just-checked {
     animation: checkbox-pop-anim 0.24s cubic-bezier(.22, 1.3, .36, 1);
   }
 
@@ -5543,7 +5543,7 @@ body.invisible-mode .disconnected-overlay { display: flex; pointer-events: auto;
   }
 
 
-:root:is([data-style-pack="cyber-hud"], :not([data-style-pack]), [data-style-pack=""]) :is(input[type="checkbox"]:not(.cal-w-agenda-chk), .block-checkbox):checked {
+:root:is([data-style-pack="cyber-hud"], :not([data-style-pack]), [data-style-pack=""]) :is(input[type="checkbox"]:not(.cal-w-agenda-chk), .block-checkbox):checked.just-checked {
     animation: cyber-check-flash 0.22s ease-out both !important;
   }
 

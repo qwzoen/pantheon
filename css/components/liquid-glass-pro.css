@@ -24,6 +24,7 @@
 
 /* 2. Saf Kristal Cam Yüzeyleri: Güçlü Snell kırılması + RGB prizma, üstünde hafif karanlık cam katmanı */
 :root[data-style-pack="apple-glass"] .widget-bg-layer {
+  contain: layout style paint;
   background:
     linear-gradient(160deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.015) 48%, rgba(255, 255, 255, 0.03) 100%),
     rgba(12, 16, 26, 0.22) !important;
@@ -40,7 +41,7 @@
   backdrop-filter: blur(var(--lg-blur-card, 1px)) var(--lg-filter, url(#lg-refract-card)) saturate(185%) brightness(1.06) !important;
 }
 
-:root[data-style-pack="apple-glass"] body.is-dragging-widget .widget[data-type="spotify"]:not([data-sp-theme="poster"]):not([data-sp-theme="vinyl"]) {
+:root[data-style-pack="apple-glass"] body.is-widget-dragging .widget[data-type="spotify"]:not([data-sp-theme="poster"]):not([data-sp-theme="vinyl"]) {
   -webkit-backdrop-filter: blur(6px) saturate(180%) brightness(1.06) !important;
   backdrop-filter: blur(6px) saturate(180%) brightness(1.06) !important;
 }
@@ -134,7 +135,11 @@
   box-shadow:
     0 18px 42px -12px rgba(0, 0, 0, 0.48),
     0 2px 8px rgba(0, 0, 0, 0.22) !important;
-  transition: box-shadow 0.24s cubic-bezier(0.22, 1, 0.36, 1), transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: box-shadow 0.14s ease;
+}
+
+:root[data-style-pack="apple-glass"] .widget:not(.dragging):not(.dropped):not(.dragging-peer):not(.drag-committing):hover {
+  transform: none;
 }
 
 :root[data-style-pack="apple-glass"] .widget.dragging {
@@ -163,7 +168,7 @@
   padding: 1px;
   z-index: 7;
   pointer-events: none;
-  opacity: 1;
+  opacity: 0.90;
   background: linear-gradient(
     135deg,
     rgba(255, 255, 255, 0.62) 0%,
@@ -175,23 +180,14 @@
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
-  transition: opacity 0.2s ease;
+  transition: opacity 0.12s ease;
 }
 
-/* Hover sırasında imleç yakınındaki 1px cam kenarı zarifçe parlar */
-:root[data-style-pack="apple-glass"] .widget[data-lg-hover="1"]::before,
-:root[data-style-pack="apple-glass"] #control-panel[data-lg-hover="1"]::before,
-:root[data-style-pack="apple-glass"] #all-notes-panel[data-lg-hover="1"]::before {
-  background:
-    radial-gradient(180px circle at var(--mx, 20%) var(--my, 20%), rgba(255, 255, 255, 0.92), transparent 65%),
-    linear-gradient(
-      135deg,
-      rgba(255, 255, 255, 0.62) 0%,
-      rgba(255, 255, 255, 0.20) 20%,
-      rgba(255, 255, 255, 0.05) 50%,
-      rgba(255, 255, 255, 0.16) 80%,
-      rgba(255, 255, 255, 0.46) 100%
-    );
+/* Hover sırasında 1px cam kenarı GPU katmanında zarifçe parlar */
+:root[data-style-pack="apple-glass"] .widget:hover::before,
+:root[data-style-pack="apple-glass"] #control-panel:hover::before,
+:root[data-style-pack="apple-glass"] #all-notes-panel:hover::before {
+  opacity: 1;
 }
 
 /* Sabit durumda kart yüzeyi %100 berrak; yalnızca hover'da fısıltı düzeyinde yüzey parıltısı */
@@ -203,15 +199,12 @@
   z-index: 6;
   pointer-events: none;
   opacity: 0;
-  background: none;
-  transition: opacity 0.22s ease;
+  background: radial-gradient(120% 58% at 24% 0%, rgba(255, 255, 255, 0.09), transparent 62%);
+  transition: opacity 0.12s ease;
 }
 
-:root[data-style-pack="apple-glass"] .widget[data-lg-hover="1"]::after,
 :root[data-style-pack="apple-glass"] .widget:hover::after {
   opacity: 1;
-  background:
-    radial-gradient(220px circle at var(--mx, 30%) var(--my, 15%), rgba(255, 255, 255, 0.08), transparent 62%);
 }
 
 /* Sekme çubuğu & kontrol paneli içindeki kapsül butonlar — iOS 26 yay fiziği */
@@ -224,7 +217,7 @@
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   color: rgba(245, 245, 247, 0.78) !important;
-  transition: transform 0.32s cubic-bezier(0.22, 1.5, 0.36, 1), background 0.18s ease, color 0.18s ease, box-shadow 0.2s ease !important;
+  transition: transform 0.32s cubic-bezier(0.22, 1.5, 0.36, 1), background 0.10s ease, color 0.10s ease, box-shadow 0.14s ease !important;
 }
 
 :root[data-style-pack="apple-glass"] .ps-tab:hover {
@@ -248,7 +241,7 @@
   position: relative;
   z-index: 2;
   color: rgba(255, 255, 255, 0.90) !important;
-  transition: transform 0.32s cubic-bezier(0.22, 1.55, 0.36, 1), background 0.18s ease, box-shadow 0.2s ease, color 0.18s ease !important;
+  transition: transform 0.32s cubic-bezier(0.22, 1.55, 0.36, 1), background 0.10s ease, box-shadow 0.14s ease, color 0.10s ease !important;
 }
 
 :root[data-style-pack="apple-glass"] .cp-btn:hover {

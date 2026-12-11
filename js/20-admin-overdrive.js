@@ -117,24 +117,6 @@
     });
   }
 
-  // Tüm widgetlarda imleci izleyen ışık parlaması (spotlight)
-  (function () {
-    let raf = 0, lastEv = null;
-    document.addEventListener("pointermove", (e) => {
-      lastEv = e;
-      if (raf) return;
-      raf = requestAnimationFrame(() => {
-        raf = 0;
-        const t = lastEv && lastEv.target;
-        const w = t && t.closest ? t.closest(".widget") : null;
-        if (!w) return;
-        const r = w.getBoundingClientRect();
-        w.style.setProperty("--mx", (lastEv.clientX - r.left) + "px");
-        w.style.setProperty("--my", (lastEv.clientY - r.top) + "px");
-      });
-    }, { passive: true });
-  })();
-
   function wireControlPanel() {
     const addBtn = document.getElementById("cp-add");
     const drawBtn = document.getElementById("cp-draw");

@@ -26,7 +26,7 @@ Zorunlu Kurallar:
 6. "customCss" alanında yalnızca güvenli CSS kullan ve kuralları [data-skin-id="<id>"] ile kapsa:
    - YASAKLAR: @import, harici url(https://...), <style>/<script>, expression(), javascript:, -moz-binding, behavior:.
    - Arka plan dokuları için saf CSS linear-gradient / radial-gradient / repeating-linear-gradient kullan.
-   - Drag/drop performansını bozacak "* { transition: all ... }" yazma; .widget.is-dragging ve .widget.is-resizing seçicilerine transform/transition verme.
+   - Drag/drop performansını bozacak "* { transition: all ... }" yazma; .widget.dragging ve .widget.is-resizing seçicilerine transform/transition verme.
    - Z-index değerlerini şişirme; --nh-z-* katman sırasını bozma.
    - --text-primary ile --bg-widget arası kontrast en az 4.5:1 olsun.
 
@@ -73,7 +73,7 @@ Zorunlu Kurallar:
 | `description` | string | Hayır | Kısa tema açıklaması. |
 | `base` | string | Hayır | `"linear"` (varsayılan), `"cyberpunk"`, `"apple"` veya `"none"`. |
 | `tone` | string | Hayır | `"dark"` (varsayılan) veya `"light"`. `"light"` seçildiğinde `<html data-skin-tone="light">` atanır ve OS Widget'lar ile Ayarlar modalları otomatik açık tona geçer. |
-| `structural` | string | Hayır | İskelet CSS modu: `"linear-minimal"`, `"cyberpunk"`, `"apple-classic"`, `"apple-glass"` veya `""`. Genellikle `base` üzerinden otomatik belirlenir. |
+| `structural` | string | Hayır | İskelet CSS modu: `"linear-minimal"`, `"cyber-hud"`, `"apple-classic"`, `"apple-glass"` veya `""`. Genellikle `base` üzerinden otomatik belirlenir. |
 | `fontPreset` | string | Hayır | Varsayılan `"mono"`. Özel font stack'i gerekirse `--font-ui` / `--font-mono` veya `customCss` ile sistem fontları belirlenebilir. |
 | `accent` | string | Hayır | Ana vurgu rengi (`#hex`). Boşsa `tokens["--accent"]` okunur. |
 | `accentSecondary` | string | Hayır | İkincil vurgu rengi. |
@@ -81,7 +81,7 @@ Zorunlu Kurallar:
 | `glow` | object | Hayır | `{ "color": "#hex", "opacity": 0.0..1.0, "enabled": true\|false }` |
 | `borderBrightness` | number | Hayır | Kenarlık parlaklık katsayısı (`0.3` – `1.4`, varsayılan `0.7`). |
 | `liquidGlassBlur` | number | Hayır | Cam bulanıklık çarpanı (`0` – `2`, varsayılan `1`). |
-| `tokens` | object | Evet | `--*` CSS değişken sözlüğü. Güvenli olarak `:root[data-skin-id="<id>"]` bloğuna derlenir. |
+| `tokens` | object | Evet | `--*` CSS değişken sözlüğü. Güvenli olarak `:root:root:root[data-skin-id="<id>"]` bloğuna derlenir. |
 | `customCss` | string | Hayır | Ek CSS kuralları. `sanitizeSkinCss` tarafından temizlenip `#nh-active-skin-css` etiketi içine (`98-theme-guards.css` öncesine) enjekte edilir. |
 
 ---
@@ -126,19 +126,19 @@ Zorunlu Kurallar:
 AI tasarımlarında tüm stilleri `[data-skin-id="<id>"]` önekiyle yazmak tema değişiminde sıfır artık bırakır:
 
 - `[data-skin-id="<id>"] body` — Tuval arkaplan desenleri (dot-matrix, ince grid, kağıt dokusu)
-- `[data-skin-id="<id>"] .top-bar` — Üst navigasyon barı ve pil kontrolleri
-- `[data-skin-id="<id>"] .widget` / `.widget:not(.is-dragging)` — Widget kartları ve yüzey malzemesi
-- `[data-skin-id="<id>"] .widget-head` — Widget başlık şeridi
-- `[data-skin-id="<id>"] .widget-body` — Widget gövdesi
+- `[data-skin-id="<id>"] :is(#page-switcher, #control-panel)` — Üst navigasyon barı ve pil kontrolleri
+- `[data-skin-id="<id>"] .widget` / `.widget:not(.dragging)` / `.widget > .widget-bg-layer` — Widget kartları ve yüzey malzemesi
+- `[data-skin-id="<id>"] .widget-titlebar` — Widget başlık şeridi
+- `[data-skin-id="<id>"] .widget-content` — Boş widget içeriği ve gövde alanı
 - `[data-skin-id="<id>"] .global-settings-panel` — Ayarlar paneli yüzeyi
 - `[data-skin-id="<id>"] .style-pack-chip` / `.style-pack-chip.active` — Tema seçim çipleri
-- `[data-skin-id="<id>"] .os-widget-frame` — Desktop / OS widget önizlemeleri
+- `[data-skin-id="<id>"] .osw-card` — Desktop / OS widget önizlemeleri
 
 ### Güvenlik ve Stabilite Koruma Kuralları (`98-theme-guards.css`)
 Pantheon, aktif skin `<style id="nh-active-skin-css">` etiketini **`css/98-theme-guards.css` öncesine** yerleştirir ve içe aktarma sırasında güvenlik temizleyicisi (`sanitizeSkinCss`) çalıştırır:
 1. `@import`, `@charset`, `@namespace`, `<style>`, `<script>`, `javascript:`, `vbscript:`, `expression()`, `-moz-binding`, `behavior:` otomatik temizlenir.
 2. Dış internet bağlantılı `url(https://...)` çağrıları `none` olarak etkisizleştirilir; yalnızca CSS gradient'leri, yerel `#id` SVG referansları ve küçük `data:image/(png|jpeg|webp|gif);base64,...` kabul edilir.
-3. `.widget.is-dragging`, `.widget.is-resizing` ve `.resize-handle` kuralları `98-theme-guards.css` ile korunur; drag sırasında `transition: all` veya zorunlu `transform` verilmemelidir.
+3. `.widget.dragging`, `.widget.is-resizing` ve `.resize-handle` kuralları `98-theme-guards.css` ile korunur; drag sırasında `transition: all` veya zorunlu `transform` verilmemelidir.
 
 ---
 
@@ -157,7 +157,7 @@ JSON yerine yalnızca CSS üretmek istersen, dosyanın en üstüne `@anahtar: de
   @bg: #0C0904
 */
 
-:root[data-skin-id="retro-amber"] {
+:root:root:root[data-skin-id="retro-amber"] {
   --bg-app: #0C0904;
   --bg-widget: #161108;
   --border-widget: rgba(255, 176, 0, 0.32);
@@ -182,7 +182,9 @@ JSON yerine yalnızca CSS üretmek istersen, dosyanın en üstüne `@anahtar: de
 
 ---
 
-## 6. Hazır Referans Paket
+## 6. Hazır Referans Paketler
 
-Tam çalışan bir örnek incelemek veya doğrudan yüklemek için repodaki referans dosyayı kullanabilirsin:
-- [skins/nothing-os.pantheon-skin.json](skins/nothing-os.pantheon-skin.json)
+Tam çalışan örnekleri incelemek veya doğrudan yüklemek için repodaki referans dosyaları kullanabilirsin:
+- [skins/aqua-2005.pantheon-skin.json](skins/aqua-2005.pantheon-skin.json)
+- [skins/mavi-plan.pantheon-skin.json](skins/mavi-plan.pantheon-skin.json)
+- [skins/orman-yosunu.pantheon-skin.json](skins/orman-yosunu.pantheon-skin.json)

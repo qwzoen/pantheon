@@ -162,6 +162,10 @@
     const lockTitle = isCyber ? "ACCESS DENIED" : "Kilitli Not";
     const lockBtnLabel = isCyber ? "[ enter ]" : "Kilidi Aç";
 
+    const _widgetDef = window.NHWidgets && typeof window.NHWidgets.get === "function"
+      ? window.NHWidgets.get(w.type)
+      : null;
+
     const contentHtml = w.type === "text"
       ? '<div class="block-editor-root"></div>' +
         '<div class="pw-lock-overlay" style="display:' + (isNoteLocked(w) ? "flex" : "none") + '">' +
@@ -172,28 +176,8 @@
         "</div>"
       : w.type === "calendar"
       ? buildCalendarHtml(w)
-      : w.type === "timepie"
-      ? buildTimePieHtml(w)
-      : w.type === "clock"
-      ? buildClockHtml(w)
-      : w.type === "money"
-      ? buildMoneyHtml(w)
-      : w.type === "habit"
-      ? buildHabitHtml(w)
-      : w.type === "countdown"
-      ? buildCountdownHtml(w)
-      : w.type === "today"
-      ? buildTodayHtml(w)
       : w.type === "image"
       ? buildImageCardHtml(w)
-      : w.type === "spotify"
-      ? buildSpotifyHtml(w)
-      : w.type === "weather"
-      ? buildWeatherHtml(w)
-      : w.type === "bookmarks"
-      ? buildBookmarksHtml(w)
-      : w.type === "series"
-      ? buildSeriesHtml(w)
       : w.type === "sticky"
       ? '<div class="sticky-content" contenteditable="true" spellcheck="false">' + (w.content || "") + "</div>"
       : w.type === "pensettings"
@@ -231,6 +215,8 @@
             '<button type="button" class="ps-clear-strokes-btn" title="Bu sayfadaki tüm çizimleri temizle">' + ICON.trash + '</button>' +
           "</div>" +
         "</div>"
+      : (_widgetDef && typeof _widgetDef.buildHtml === "function")
+      ? _widgetDef.buildHtml(w)
       : '<div class="widget-content">' + (document.documentElement.dataset.stylePack ? "" : "&gt; ") + 'boş widget</div>';
     const resizeHandleHtml = '<div class="resize-handle"></div>';
 
@@ -290,32 +276,14 @@
       wireTextWidget(el, w, el.querySelector(".block-editor-root"));
     } else if (w.type === "calendar") {
       wireCalendarWidget(el, w);
-    } else if (w.type === "timepie") {
-      wireTimePieWidget(el, w);
-    } else if (w.type === "clock") {
-      wireClockWidget(el, w);
-    } else if (w.type === "money") {
-      wireMoneyWidget(el, w);
-    } else if (w.type === "habit") {
-      wireHabitWidget(el, w);
-    } else if (w.type === "countdown") {
-      wireCountdownWidget(el, w);
-    } else if (w.type === "today") {
-      wireTodayWidget(el, w);
     } else if (w.type === "image") {
       wireImageCardWidget(el, w);
-    } else if (w.type === "spotify") {
-      wireSpotifyWidget(el, w);
-    } else if (w.type === "weather") {
-      wireWeatherWidget(el, w);
-    } else if (w.type === "bookmarks") {
-      wireBookmarksWidget(el, w);
-    } else if (w.type === "series") {
-      wireSeriesWidget(el, w);
     } else if (w.type === "sticky") {
       wireStickyWidget(el, w, el.querySelector(".sticky-content"));
     } else if (w.type === "pensettings") {
       wirePenSettingsWidget(el);
+    } else if (_widgetDef && typeof _widgetDef.wire === "function") {
+      _widgetDef.wire(el, w);
     }
 
     renderImageOverlays(el, w);
@@ -339,7 +307,7 @@
           syncBlockStrikeMetrics(el);
         }
       }
-      renderConnections();
+      scheduleRenderConnections();
     });
     ro.observe(el);
     el._ro = ro;
@@ -584,6 +552,25 @@
     return { d, hitD, mx, my, angleDeg };
   }
 
+  let _connRenderRaf = 0;
+  let _connRenderHasPreview = false;
+  let _connRenderPreview = null;
+  function scheduleRenderConnections(livePreview) {
+    if (livePreview !== undefined) {
+      _connRenderHasPreview = true;
+      _connRenderPreview = livePreview;
+    }
+    if (_connRenderRaf) return;
+    _connRenderRaf = requestAnimationFrame(() => {
+      _connRenderRaf = 0;
+      const hasPrev = _connRenderHasPreview;
+      const prev = _connRenderPreview;
+      _connRenderHasPreview = false;
+      _connRenderPreview = null;
+      renderConnections(hasPrev ? prev : undefined);
+    });
+  }
+
   function renderConnections(livePreview) {
     let svg = document.getElementById("connections-svg");
     if (!svg && canvasInner) {
@@ -782,7 +769,7 @@
       if (moved) {
         conn.bendX = Math.round(origBendX + dx);
         conn.bendY = Math.round(baseBendY + dy);
-        renderConnections();
+        scheduleRenderConnections();
       }
     }
 
@@ -1073,7 +1060,7 @@
         const wp = clientToWorld(ev.clientX, ev.clientY);
         p2 = { x: wp.x, y: wp.y, nx: 0, ny: 0, side: "pin" };
       }
-      renderConnections({ p1, p2, color: "#FF2E4D" });
+      scheduleRenderConnections({ p1, p2, color: "#FF2E4D" });
     }
 
     function onUp() {

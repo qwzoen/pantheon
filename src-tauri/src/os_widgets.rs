@@ -2,6 +2,8 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;
+use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -344,7 +346,18 @@ pub fn get_desktop_widget_states(app: AppHandle) -> Result<String, String> {
     serde_json::to_string(&map).map_err(|e| format!("widget durumları serileştirilemedi: {e}"))
 }
 
-/// Pencere hareket/boyut olaylarında masaüstü widget konumunu ve boyutunu diske kaydeder.
+#[derive(Default)]
+struct PendingWidgetGeo {
+    x: Option<i32>,
+    y: Option<i32>,
+    width: Option<f64>,
+    height: Option<f64>,
+}
+
+static WIDGET_FLUSH_TIMES: OnceLock<Mutex<HashMap<String, Instant>>> = OnceLock::new();
+static WIDGET_PENDING_GEO: OnceLock<Mutex<HashMap<String, PendingWidgetGeo>>> = OnceLock::new();
+
+/// Pencere hareket/boyut/kapatma olaylarında masaüstü widget durumunu hız sınırlamalı diske kaydeder.
 pub fn handle_widget_window_event(window: &tauri::Window, event: &WindowEvent) {
     let label = window.label();
     let Some(rest) = label.strip_prefix("osw-") else {
@@ -354,6 +367,53 @@ pub fn handle_widget_window_event(window: &tauri::Window, event: &WindowEvent) {
     let app = window.app_handle();
     let scale = window.scale_factor().unwrap_or(1.0).max(0.5);
 
+    let pending_lock = WIDGET_PENDING_GEO.get_or_init(|| Mutex::new(HashMap::new()));
+    let flush_lock = WIDGET_FLUSH_TIMES.get_or_init(|| Mutex::new(HashMap::new()));
+
+    let should_flush_throttled = |kind: &str| -> bool {
+        if let Ok(mut times) = flush_lock.lock() {
+            let now = Instant::now();
+            if let Some(prev) = times.get(kind) {
+                if now.duration_since(*prev) < Duration::from_millis(350) {
+                    return false;
+                }
+            }
+            times.insert(kind.to_string(), now);
+            true
+        } else {
+            false
+        }
+    };
+
+    let flush_kind = |kind: &str, force_open: Option<bool>| {
+        let (def_w, def_h) = default_preset_size(kind);
+        let mut map = read_layouts_map(app);
+        let entry = map.entry(kind.to_string()).or_insert(DesktopWidgetLayout {
+            x: None,
+            y: None,
+            width: def_w,
+            height: def_h,
+            always_on_top: false,
+            open: force_open.unwrap_or(true),
+        });
+        if let Ok(mut pending_map) = pending_lock.lock() {
+            if let Some(pg) = pending_map.remove(kind) {
+                if let (Some(px), Some(py)) = (pg.x, pg.y) {
+                    entry.x = Some(px);
+                    entry.y = Some(py);
+                }
+                if let (Some(pw), Some(ph)) = (pg.width, pg.height) {
+                    entry.width = pw;
+                    entry.height = ph;
+                }
+            }
+        }
+        if let Some(op) = force_open {
+            entry.open = op;
+        }
+        write_layouts_map(app, &map);
+    };
+
     match event {
         WindowEvent::Moved(pos) => {
             let lx = ((pos.x as f64) / scale).round() as i32;
@@ -361,19 +421,14 @@ pub fn handle_widget_window_event(window: &tauri::Window, event: &WindowEvent) {
             if lx <= -30000 || ly <= -30000 {
                 return;
             }
-            let (def_w, def_h) = default_preset_size(&safe_kind);
-            let mut map = read_layouts_map(app);
-            let entry = map.entry(safe_kind).or_insert(DesktopWidgetLayout {
-                x: Some(lx),
-                y: Some(ly),
-                width: def_w,
-                height: def_h,
-                always_on_top: false,
-                open: true,
-            });
-            entry.x = Some(lx);
-            entry.y = Some(ly);
-            write_layouts_map(app, &map);
+            if let Ok(mut pending_map) = pending_lock.lock() {
+                let pg = pending_map.entry(safe_kind.clone()).or_default();
+                pg.x = Some(lx);
+                pg.y = Some(ly);
+            }
+            if should_flush_throttled(&safe_kind) {
+                flush_kind(&safe_kind, None);
+            }
         }
         WindowEvent::Resized(sz) => {
             let lw = (sz.width as f64) / scale;
@@ -381,19 +436,17 @@ pub fn handle_widget_window_event(window: &tauri::Window, event: &WindowEvent) {
             if lw < 160.0 || lh < 60.0 {
                 return;
             }
-            let (def_w, def_h) = default_preset_size(&safe_kind);
-            let mut map = read_layouts_map(app);
-            let entry = map.entry(safe_kind).or_insert(DesktopWidgetLayout {
-                x: None,
-                y: None,
-                width: def_w,
-                height: def_h,
-                always_on_top: false,
-                open: true,
-            });
-            entry.width = lw.clamp(160.0, 720.0);
-            entry.height = lh.clamp(62.0, 720.0);
-            write_layouts_map(app, &map);
+            if let Ok(mut pending_map) = pending_lock.lock() {
+                let pg = pending_map.entry(safe_kind.clone()).or_default();
+                pg.width = Some(lw.clamp(160.0, 720.0));
+                pg.height = Some(lh.clamp(62.0, 720.0));
+            }
+            if should_flush_throttled(&safe_kind) {
+                flush_kind(&safe_kind, None);
+            }
+        }
+        WindowEvent::CloseRequested { .. } | WindowEvent::Destroyed => {
+            flush_kind(&safe_kind, Some(false));
         }
         _ => {}
     }

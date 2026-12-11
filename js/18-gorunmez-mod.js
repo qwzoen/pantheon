@@ -907,7 +907,14 @@
     }, 180);
   }
 
+  let lastIdleThrottleTs = 0;
+
   function resetIdleTimer(e) {
+    if (!autoHiddenByIdle && e && (e.type === "mousemove" || e.type === "scroll" || e.type === "wheel")) {
+      const now = Date.now();
+      if (now - lastIdleThrottleTs < 1000) return;
+      lastIdleThrottleTs = now;
+    }
     const ae = document.activeElement;
     if (e && e.target && e.target.closest && e.target.closest("#lock-spotify-player, #disc-chat-box, #screen-lock-box, #alarm-active-banner")) {
       clearTimeout(idleTimer);

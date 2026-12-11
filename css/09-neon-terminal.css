@@ -4,7 +4,7 @@
    Kapsam: stil paketi özniteliği yok VEYA boş iken (data-style-pack="").
    Bu dosya en son yüklenir; terminal görünümü yerine modern bir Night City / Synthwave Cyberpunk atmosferi kurar. */
 
-:root:root:root:is(:not([data-style-pack]), [data-style-pack=""]) {
+:root:root:root:is(:not([data-style-pack]), [data-style-pack=""]):not([data-skin-id]) {
   --tb-h: 30px;
   --nc-accent: var(--accent, #ff2a85);
   --nc-accent-2: var(--accent-2, var(--accent, #00f0ff));
@@ -34,7 +34,7 @@
   --nc-radius-sm: 6px 0 6px 0;
 }
 
-:root:root:root:is(:not([data-style-pack]), [data-style-pack=""]) {
+:root:root:root:is(:not([data-style-pack]), [data-style-pack=""]):not([data-skin-id]) {
 
   /* ---------- Tarama çizgileri kapalı; sadece varsayılan nokta matrisi (.grid-floor) aktif ---------- */
   & .scanlines {

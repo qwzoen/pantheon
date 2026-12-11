@@ -718,6 +718,18 @@
       if (ev.key === "Escape") closeDesktopWidget(kind);
     });
 
+    root.addEventListener("mousedown", (e) => {
+      if (e.button !== 0 || (e.buttons !== 0 && (e.buttons & 1) === 0)) return;
+      if (e.target && e.target.closest && e.target.closest("button, input, textarea, select, a, form, .osw-cal-cell, .osw-cal-task")) return;
+      try {
+        const tw = isTauri() && window.__TAURI__ && window.__TAURI__.window;
+        const win = tw && typeof tw.getCurrentWindow === "function" ? tw.getCurrentWindow() : null;
+        if (win && typeof win.startDragging === "function") {
+          Promise.resolve(win.startDragging()).catch(() => {});
+        }
+      } catch (_) {}
+    });
+
     // İlk veri: Tauri diskten oku, yoksa localStorage
     let initialSnap = null;
     try {

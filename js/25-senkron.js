@@ -22,9 +22,20 @@
   let pollTimer = null;
   let pendingPushAfterBusy = false;
   let suppressPush = false;
+  let localDirty = false;
+  let lastCloudGcAt = 0;
+  let lastPushedBlobCount = null;
   let statusState = "idle"; // "idle" | "syncing" | "synced" | "offline" | "error"
   let statusMessage = "";
   const listeners = new Set();
+
+  function isStandaloneOsWidgetWindow() {
+    try {
+      return !!(window.__PANTHEON_OS_WIDGET__ || new URLSearchParams(window.location.search || "").get("osWidget"));
+    } catch (_) {
+      return false;
+    }
+  }
 
   function generateDeviceId() {
     const isMob = typeof window !== "undefined" && window.innerWidth <= 768;
@@ -60,6 +71,12 @@
       localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
     } catch (_) {}
     emitStatus();
+  }
+
+  function patchConfig(patch) {
+    const next = Object.assign(loadConfig(), patch || {});
+    saveConfig(next);
+    return next;
   }
 
   function normalizeBaseUrl(raw) {
@@ -197,10 +214,27 @@
     const older = newer === remoteW ? localW : remoteW;
     const merged = Object.assign({}, older, newer);
 
-    // Gün notları ve ekstralarını anahtar bazında birleştir (farklı günlerdeki düzenlemeler asla kaybolmaz)
+    // Gün notları, ekstralar, yapısal öğeler ve hatırlatıcıları anahtar/id bazında birleştir
     merged.calNotes = Object.assign({}, older.calNotes || {}, newer.calNotes || {});
     merged.calExtras = Object.assign({}, older.calExtras || {}, newer.calExtras || {});
     merged.calNoteCats = Object.assign({}, older.calNoteCats || {}, newer.calNoteCats || {});
+
+    const mergedItems = {};
+    const olderItems = (older.calNoteItems && typeof older.calNoteItems === "object") ? older.calNoteItems : {};
+    const newerItems = (newer.calNoteItems && typeof newer.calNoteItems === "object") ? newer.calNoteItems : {};
+    const allDayKeys = new Set([...Object.keys(olderItems), ...Object.keys(newerItems)]);
+    allDayKeys.forEach((dk) => {
+      const a = Array.isArray(olderItems[dk]) ? olderItems[dk] : [];
+      const b = Array.isArray(newerItems[dk]) ? newerItems[dk] : [];
+      const itemMap = new Map();
+      let anonIdx = 0;
+      a.forEach((it) => { if (it && typeof it === "object") itemMap.set(it.id || ("_a" + (++anonIdx)), it); });
+      b.forEach((it) => { if (it && typeof it === "object") itemMap.set(it.id || ("_b" + (++anonIdx)), it); });
+      if (itemMap.size) mergedItems[dk] = Array.from(itemMap.values());
+    });
+    if (Object.keys(mergedItems).length || older.calNoteItems || newer.calNoteItems) {
+      merged.calNoteItems = mergedItems;
+    }
 
     // Hatırlatıcıları id bazında birleştir
     const remMap = new Map();
@@ -269,7 +303,10 @@
       const tr = trashMap.get(id);
 
       if (lw && rw) {
-        if (lw.type === "calendar" && rw.type === "calendar") {
+        const reg = window.NHWidgets && typeof window.NHWidgets.get === "function" ? window.NHWidgets.get(lw.type) : null;
+        if (reg && typeof reg.merge === "function") {
+          mergedWidgets.push(reg.merge(lw, rw));
+        } else if (lw.type === "calendar" && rw.type === "calendar") {
           mergedWidgets.push(mergeCalendarWidgets(lw, rw));
         } else if (lw.type === "habit" && rw.type === "habit") {
           mergedWidgets.push(mergeHabitWidgets(lw, rw));
@@ -295,6 +332,8 @@
     base.widgetFolders = mergeByIdArray(localSt.widgetFolders, remoteSt.widgetFolders, remoteNewer);
     base.connections = mergeByIdArray(localSt.connections, remoteSt.connections, remoteNewer);
     base.strokes = mergeByIdArray(localSt.strokes, remoteSt.strokes, remoteNewer);
+    base.customStylePacks = mergeByIdArray(localSt.customStylePacks, remoteSt.customStylePacks, remoteNewer);
+    base.customColorPresets = mergeByIdArray(localSt.customColorPresets, remoteSt.customColorPresets, remoteNewer);
     base.nextZ = Math.max(localSt.nextZ || 10, remoteSt.nextZ || 10);
     base.schemaVersion = typeof STATE_SCHEMA_VERSION !== "undefined" ? STATE_SCHEMA_VERSION : 2;
     base.updatedAt = Math.max(localSt.updatedAt || 0, remoteSt.updatedAt || 0, Date.now());
@@ -332,15 +371,19 @@
   }
 
   /* ================= Blob Yükleme / İndirme ================= */
-  async function uploadMissingBlobs(cfg, blobMap) {
-    const keys = Array.from(blobMap.keys());
+  async function uploadMissingBlobs(cfg, blobMap, allBlobKeys) {
+    const keySet = new Set(blobMap ? Array.from(blobMap.keys()) : []);
+    if (Array.isArray(allBlobKeys)) {
+      allBlobKeys.forEach((k) => { if (k) keySet.add(k); });
+    }
+    const keys = Array.from(keySet);
     if (!keys.length) return 0;
     const chk = await syncFetch(cfg, "/sync/blobs/check", { method: "POST", body: { keys } });
     if (!chk.ok) throw new Error(chk.data.error || "Blob kontrolü başarısız.");
     const missing = Array.isArray(chk.data.missing) ? chk.data.missing : [];
     let uploaded = 0;
     for (const k of missing) {
-      const rawDataUrl = blobMap.get(k) || (window.NHStorage && await window.NHStorage.getBlob(k));
+      const rawDataUrl = (blobMap && blobMap.get(k)) || (window.NHStorage && await window.NHStorage.getBlob(k));
       if (!rawDataUrl) continue;
       const encData = await encryptText(rawDataUrl, cfg.passphrase);
       const putRes = await syncFetch(cfg, "/sync/blob/" + encodeURIComponent(k), {
@@ -394,12 +437,61 @@
         window.NHNative.scheduleNotificationSync();
       }
     } finally {
-      setTimeout(() => { suppressPush = false; }, 1200);
+      suppressPush = false;
     }
+  }
+
+  function maybeGcCloudBlobs(cfg, blobKeys) {
+    const keys = Array.isArray(blobKeys) ? blobKeys : [];
+    const prevCount = lastPushedBlobCount;
+    lastPushedBlobCount = keys.length;
+    if (prevCount === null || keys.length >= prevCount) return;
+    const now = Date.now();
+    if (now - lastCloudGcAt < 600000) return;
+    lastCloudGcAt = now;
+    syncFetch(cfg, "/sync/blobs/gc", { method: "POST", body: { keepKeys: keys } }).catch(() => {});
+  }
+
+  async function pushMergedWithRetry(cfg, remoteParsed, initialBaseRev) {
+    let curRemote = remoteParsed;
+    let curBaseRev = initialBaseRev;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const merged = mergeStates(state, curRemote);
+      await applyRemoteStateCleanly(merged);
+      const prep = prepareLocalPayload();
+      await uploadMissingBlobs(cfg, prep.blobs, prep.blobKeys);
+      const encPayload = await encryptText(JSON.stringify(prep.strippedState), cfg.passphrase);
+      const putRes = await syncFetch(cfg, "/sync/state", {
+        method: "PUT",
+        body: {
+          baseRev: curBaseRev,
+          deviceId: cfg.deviceId,
+          updatedAt: merged.updatedAt || Date.now(),
+          payload: encPayload,
+          blobKeys: prep.blobKeys,
+        },
+      });
+      if (putRes.ok) {
+        return { putRes, prep };
+      }
+      if (putRes.status === 409 && attempt === 0 && putRes.data && putRes.data.payload) {
+        await downloadMissingBlobs(cfg, putRes.data.blobKeys || []);
+        const nextPlain = await decryptText(putRes.data.payload, cfg.passphrase);
+        curRemote = JSON.parse(nextPlain);
+        if (window.NHStorage && typeof window.NHStorage.hydrateBlobsInState === "function") {
+          await window.NHStorage.hydrateBlobsInState(curRemote);
+        }
+        curBaseRev = putRes.data.rev;
+        continue;
+      }
+      return { putRes, prep };
+    }
+    return { putRes: { ok: false, data: { error: "Çakışma çözülemedi." } }, prep: { blobKeys: [] } };
   }
 
   /* ================= Ana Senkron Akışı ================= */
   async function syncNow(opts) {
+    if (isStandaloneOsWidgetWindow()) return { ok: false, skipped: true };
     const o = opts || {};
     const cfg = loadConfig();
     if (!cfg.enabled && !o.force) return { ok: false, skipped: true };
@@ -415,6 +507,12 @@
     syncBusy = true;
     setStatus("syncing", "Eşitleniyor…");
     try {
+      try {
+        if (window.__nhStateReady && typeof window.__nhStateReady.then === "function") {
+          await window.__nhStateReady;
+        }
+      } catch (_) {}
+
       // 1. Önce sunucudaki revizyonu kontrol et
       const metaRes = await syncFetch(cfg, "/sync/meta", { method: "GET" });
       if (!metaRes.ok) throw new Error(metaRes.data.error || "Sunucu kontrolü başarısız.");
@@ -433,51 +531,35 @@
             await window.NHStorage.hydrateBlobsInState(remoteParsed);
           }
 
-          const shouldMerge = !o.pullOnly && (o.pushChanges || localRev > 0);
+          const shouldMerge = (!o.pullOnly && (o.pushChanges || localRev > 0)) || localDirty || !!pushTimer;
+          let finalRev = remoteRev;
           if (shouldMerge) {
-            const merged = mergeStates(state, remoteParsed);
-            await applyRemoteStateCleanly(merged);
-            const prep = prepareLocalPayload();
-            await uploadMissingBlobs(cfg, prep.blobs);
-            const encPayload = await encryptText(JSON.stringify(prep.strippedState), cfg.passphrase);
-            const putRes = await syncFetch(cfg, "/sync/state", {
-              method: "PUT",
-              body: {
-                baseRev: remoteRev,
-                deviceId: cfg.deviceId,
-                updatedAt: merged.updatedAt || Date.now(),
-                payload: encPayload,
-                blobKeys: prep.blobKeys,
-              },
-            });
-            if (!putRes.ok) throw new Error(putRes.data.error || "Birleştirilmiş veri gönderilemedi.");
-            cfg.lastRev = putRes.data.rev;
-            tabRev = putRes.data.rev;
+            const mRes = await pushMergedWithRetry(cfg, remoteParsed, remoteRev);
+            if (!mRes.putRes.ok) throw new Error((mRes.putRes.data && mRes.putRes.data.error) || "Birleştirilmiş veri gönderilemedi.");
+            finalRev = mRes.putRes.data.rev;
+            if (!pushTimer) localDirty = false;
+            maybeGcCloudBlobs(cfg, mRes.prep.blobKeys);
           } else {
             await applyRemoteStateCleanly(remoteParsed);
-            cfg.lastRev = remoteRev;
-            tabRev = remoteRev;
+            if (!pushTimer) localDirty = false;
           }
-          cfg.lastSyncAt = Date.now();
-          cfg.lastError = "";
-          saveConfig(cfg);
+          tabRev = finalRev;
+          patchConfig({ lastRev: finalRev, lastSyncAt: Date.now(), lastError: "" });
           setStatus("synced", "Eşitlendi");
-          return { ok: true, rev: cfg.lastRev, action: shouldMerge ? "merged" : "pulled" };
+          return { ok: true, rev: finalRev, action: shouldMerge ? "merged" : "pulled" };
         }
       }
 
       // Durum B: Sadece meta çekme isteğiyse ve sunucu aynıysa çık
-      if (o.pullOnly && remoteRev === localRev && !o.pushChanges) {
-        cfg.lastSyncAt = Date.now();
-        cfg.lastError = "";
-        saveConfig(cfg);
+      if (o.pullOnly && remoteRev === localRev && !o.pushChanges && !localDirty) {
+        patchConfig({ lastSyncAt: Date.now(), lastError: "" });
         setStatus("synced", "Güncel");
         return { ok: true, rev: localRev, action: "up-to-date" };
       }
 
       // Durum C: Yerel veriyi yükle (409 çakışma olursa birleştirip tekrar dene)
       const prep = prepareLocalPayload();
-      await uploadMissingBlobs(cfg, prep.blobs);
+      await uploadMissingBlobs(cfg, prep.blobs, prep.blobKeys);
       const encPayload = await encryptText(JSON.stringify(prep.strippedState), cfg.passphrase);
       let putRes = await syncFetch(cfg, "/sync/state", {
         method: "PUT",
@@ -489,44 +571,30 @@
           blobKeys: prep.blobKeys,
         },
       });
+      let finalPrep = prep;
 
       if (putRes.status === 409 && putRes.data && putRes.data.payload) {
-        // Çakışma -> uzak veriyi indir, akıllı birleştir, tekrar gönder
         await downloadMissingBlobs(cfg, putRes.data.blobKeys || []);
         const remotePlain = await decryptText(putRes.data.payload, cfg.passphrase);
         const remoteParsed = JSON.parse(remotePlain);
         if (window.NHStorage && typeof window.NHStorage.hydrateBlobsInState === "function") {
           await window.NHStorage.hydrateBlobsInState(remoteParsed);
         }
-        const merged = mergeStates(state, remoteParsed);
-        await applyRemoteStateCleanly(merged);
-        const prep2 = prepareLocalPayload();
-        await uploadMissingBlobs(cfg, prep2.blobs);
-        const encPayload2 = await encryptText(JSON.stringify(prep2.strippedState), cfg.passphrase);
-        putRes = await syncFetch(cfg, "/sync/state", {
-          method: "PUT",
-          body: {
-            baseRev: putRes.data.rev,
-            deviceId: cfg.deviceId,
-            updatedAt: merged.updatedAt || Date.now(),
-            payload: encPayload2,
-            blobKeys: prep2.blobKeys,
-          },
-        });
+        const mRes = await pushMergedWithRetry(cfg, remoteParsed, putRes.data.rev);
+        putRes = mRes.putRes;
+        finalPrep = mRes.prep;
       }
 
-      if (!putRes.ok) throw new Error(putRes.data.error || "Veri gönderilemedi.");
-      cfg.lastRev = putRes.data.rev;
+      if (!putRes.ok) throw new Error((putRes.data && putRes.data.error) || "Veri gönderilemedi.");
       tabRev = putRes.data.rev;
-      cfg.lastSyncAt = Date.now();
-      cfg.lastError = "";
-      saveConfig(cfg);
+      if (!pushTimer) localDirty = false;
+      patchConfig({ lastRev: putRes.data.rev, lastSyncAt: Date.now(), lastError: "" });
+      maybeGcCloudBlobs(cfg, finalPrep.blobKeys);
       setStatus("synced", "Eşitlendi");
-      return { ok: true, rev: cfg.lastRev, action: "pushed" };
+      return { ok: true, rev: putRes.data.rev, action: "pushed" };
     } catch (err) {
       const msg = String(err && err.message ? err.message : err);
-      cfg.lastError = msg;
-      saveConfig(cfg);
+      patchConfig({ lastError: msg });
       setStatus("error", msg);
       return { ok: false, error: msg };
     } finally {
@@ -611,7 +679,9 @@
   }
 
   function schedulePush() {
+    if (isStandaloneOsWidgetWindow()) return;
     if (suppressPush) return;
+    localDirty = true;
     const cfg = loadConfig();
     if (!cfg.enabled || !cfg.url || !cfg.token || !cfg.passphrase) return;
     clearTimeout(pushTimer);
@@ -659,6 +729,9 @@
     cfg.enabled = true;
     cfg.lastRev = 0; // Yeni cihaz ilk seferde sunucudan çeksin
     tabRev = 0;
+    clearTimeout(pushTimer);
+    pushTimer = null;
+    localDirty = false;
     cfg.lastError = "";
     saveConfig(cfg);
     startAutoPoll();
@@ -677,6 +750,7 @@
   }
 
   function bootSync() {
+    if (isStandaloneOsWidgetWindow()) return;
     const cfg = loadConfig();
     tabRev = Number(cfg.lastRev) || 0;
     if (cfg.enabled) {

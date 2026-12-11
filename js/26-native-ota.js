@@ -3,12 +3,37 @@
    Normal web tarayıcısında sıfır hata ile pasif kalır; native pakette otomatik devreye girer. */
 
 (function () {
-  const APP_VERSION = "1.0.3";
+  const APP_VERSION = "1.1.0";
   const OTA_URL_KEY = "pantheon_ota_manifest_url_v1";
   const NOTIF_PREFS_KEY = "pantheon_notif_prefs_v1";
   const PC_UPDATE_DISMISSED_KEY = "pantheon_dismissed_pc_update_v1";
+  const AUTOSTART_SILENT_KEY = "pantheon_autostart_silent_v1";
   const DEFAULT_OTA_MANIFEST_URL = ""; // GitHub Actions veya kullanıcı ayarından doldurulur
   const DEFAULT_WINDOWS_RELEASE_URL = ""; // GitHub Actions tarafından release URL'si ile doldurulur
+
+  function normalizeNotifHHMM(val, fallback) {
+    const m = /^(\d{1,2}):(\d{2})$/.exec(String(val || "").trim());
+    if (!m) return fallback;
+    const hh = parseInt(m[1], 10);
+    const mm = parseInt(m[2], 10);
+    if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return fallback;
+    return String(hh).padStart(2, "0") + ":" + String(mm).padStart(2, "0");
+  }
+
+  function isInQuietHours(tsOrDate, prefsObj) {
+    const p = prefsObj || getNotificationPrefs();
+    if (!p || !p.dndEnabled) return false;
+    const startMin = parseNotifHHMM(p.dndStart);
+    const endMin = parseNotifHHMM(p.dndEnd);
+    if (startMin === null || endMin === null || startMin === endMin) return false;
+    const d = tsOrDate instanceof Date
+      ? tsOrDate
+      : new Date(tsOrDate != null ? Number(tsOrDate) : Date.now());
+    if (isNaN(d.getTime())) return false;
+    const curMin = d.getHours() * 60 + d.getMinutes();
+    if (startMin < endMin) return curMin >= startMin && curMin < endMin;
+    return curMin >= startMin || curMin < endMin;
+  }
 
   function getNotificationPrefs() {
     let raw = null;
@@ -23,24 +48,48 @@
         if (s) raw = JSON.parse(s);
       } catch (_) {}
     }
+    const rTypes = raw && raw.types && typeof raw.types === "object" ? raw.types : null;
     return {
       sound: !!(raw && raw.sound === true),
       vibrate: raw ? (raw.vibrate !== false) : true,
+      haptics: raw ? (raw.haptics !== false) : true,
+      dndEnabled: !!(raw && raw.dndEnabled === true),
+      dndStart: normalizeNotifHHMM(raw && raw.dndStart, "23:00"),
+      dndEnd: normalizeNotifHHMM(raw && raw.dndEnd, "08:00"),
+      types: {
+        reminders: rTypes ? (rTypes.reminders !== false) : true,
+        timeblock: rTypes ? (rTypes.timeblock !== false) : true,
+        habits: rTypes ? (rTypes.habits !== false) : true,
+        countdown: rTypes ? (rTypes.countdown !== false) : true,
+      },
     };
   }
 
   function setNotificationPrefs(patch) {
     const cur = getNotificationPrefs();
+    const p = patch && typeof patch === "object" ? patch : {};
+    const curTypes = cur.types || { reminders: true, timeblock: true, habits: true, countdown: true };
+    const patchTypes = p.types && typeof p.types === "object" ? p.types : {};
     const next = {
-      sound: patch && patch.sound !== undefined ? !!patch.sound : cur.sound,
-      vibrate: patch && patch.vibrate !== undefined ? !!patch.vibrate : cur.vibrate,
+      sound: p.sound !== undefined ? !!p.sound : cur.sound,
+      vibrate: p.vibrate !== undefined ? !!p.vibrate : cur.vibrate,
+      haptics: p.haptics !== undefined ? !!p.haptics : cur.haptics,
+      dndEnabled: p.dndEnabled !== undefined ? !!p.dndEnabled : cur.dndEnabled,
+      dndStart: p.dndStart !== undefined ? normalizeNotifHHMM(p.dndStart, cur.dndStart) : cur.dndStart,
+      dndEnd: p.dndEnd !== undefined ? normalizeNotifHHMM(p.dndEnd, cur.dndEnd) : cur.dndEnd,
+      types: {
+        reminders: patchTypes.reminders !== undefined ? !!patchTypes.reminders : (curTypes.reminders !== false),
+        timeblock: patchTypes.timeblock !== undefined ? !!patchTypes.timeblock : (curTypes.timeblock !== false),
+        habits: patchTypes.habits !== undefined ? !!patchTypes.habits : (curTypes.habits !== false),
+        countdown: patchTypes.countdown !== undefined ? !!patchTypes.countdown : (curTypes.countdown !== false),
+      },
     };
     try {
       localStorage.setItem(NOTIF_PREFS_KEY, JSON.stringify(next));
     } catch (_) {}
     try {
       if (typeof state !== "undefined" && state) {
-        state.notificationSettings = { sound: next.sound, vibrate: next.vibrate };
+        state.notificationSettings = Object.assign({}, next, { types: Object.assign({}, next.types) });
         if (typeof scheduleSave === "function") scheduleSave();
       }
     } catch (_) {}
@@ -167,6 +216,12 @@
   }
 
   async function fetchOtaJson(url) {
+    if (isTauriEnv() && window.__TAURI__ && window.__TAURI__.core && typeof window.__TAURI__.core.invoke === "function") {
+      try {
+        const raw = await window.__TAURI__.core.invoke("fetch_ota_json", { url: String(url || "") });
+        if (typeof raw === "string" && raw.trim()) return JSON.parse(raw);
+      } catch (_) {}
+    }
     const capHttp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.CapacitorHttp;
     if (isCapacitorEnv() && capHttp && typeof capHttp.get === "function") {
       const resp = await capHttp.get({
@@ -229,8 +284,13 @@
         : true;
       if (applyNow && bundle && bundle.id && typeof updater.set === "function") {
         await updater.set({ id: bundle.id });
-      } else if (typeof showToast === "function") {
-        showToast("v" + remoteVer + " hazır — sonraki açılışta uygulanacak.");
+      } else {
+        if (bundle && bundle.id && typeof updater.next === "function") {
+          try { await updater.next({ id: bundle.id }); } catch (_) {}
+        }
+        if (typeof showToast === "function") {
+          showToast("v" + remoteVer + " hazır — sonraki açılışta uygulanacak.");
+        }
       }
       return { ok: true, updated: true, version: remoteVer };
     } catch (err) {
@@ -435,8 +495,9 @@
   async function triggerNativeAlert(opts) {
     const prefs = getNotificationPrefs();
     const cfg = opts && typeof opts === "object" ? opts : {};
-    const wantSound = cfg.sound !== undefined ? !!cfg.sound : !!prefs.sound;
-    const wantVibrate = cfg.vibrate !== undefined ? !!cfg.vibrate : (prefs.vibrate !== false);
+    const quietNow = cfg.ignoreDnd !== true && isInQuietHours(Date.now(), prefs);
+    const wantSound = quietNow ? false : (cfg.sound !== undefined ? !!cfg.sound : !!prefs.sound);
+    const wantVibrate = quietNow ? false : (cfg.vibrate !== undefined ? !!cfg.vibrate : (prefs.vibrate !== false));
     const wb = getWidgetBridgePlugin();
     if (wb && typeof wb.triggerAlert === "function") {
       try {
@@ -464,8 +525,9 @@
     const b = String(body || "");
     const cfg = opts && typeof opts === "object" ? opts : {};
     const prefs = getNotificationPrefs();
-    const wantSound = cfg.sound !== undefined ? !!cfg.sound : !!prefs.sound;
-    const wantVibrate = cfg.vibrate !== undefined ? !!cfg.vibrate : (prefs.vibrate !== false);
+    const quietNow = cfg.ignoreDnd !== true && isInQuietHours(Date.now(), prefs);
+    const wantSound = quietNow ? false : (cfg.sound !== undefined ? !!cfg.sound : !!prefs.sound);
+    const wantVibrate = quietNow ? false : (cfg.vibrate !== undefined ? !!cfg.vibrate : (prefs.vibrate !== false));
 
     // 1. Windows (Tauri 2) sistem bildirimi
     try {
@@ -560,6 +622,7 @@
 
   function triggerHaptic(style) {
     try {
+      if (style !== "vibrate" && getNotificationPrefs().haptics === false) return;
       const hap = isCapacitorEnv() && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Haptics;
       if (hap) {
         if (style === "vibrate" && typeof hap.vibrate === "function") {
@@ -620,6 +683,36 @@
     return false;
   }
 
+  async function getAutostartSilent() {
+    try {
+      if (isTauriEnv() && window.__TAURI__ && window.__TAURI__.core && typeof window.__TAURI__.core.invoke === "function") {
+        const res = await window.__TAURI__.core.invoke("get_autostart_silent");
+        const val = res !== false;
+        try { localStorage.setItem(AUTOSTART_SILENT_KEY, val ? "1" : "0"); } catch (_) {}
+        return val;
+      }
+    } catch (_) {}
+    try {
+      const saved = localStorage.getItem(AUTOSTART_SILENT_KEY);
+      if (saved === "0") return false;
+    } catch (_) {}
+    return true;
+  }
+
+  async function setAutostartSilent(silent) {
+    const val = !!silent;
+    try { localStorage.setItem(AUTOSTART_SILENT_KEY, val ? "1" : "0"); } catch (_) {}
+    try {
+      if (isTauriEnv() && window.__TAURI__ && window.__TAURI__.core && typeof window.__TAURI__.core.invoke === "function") {
+        await window.__TAURI__.core.invoke("set_autostart_silent", { silent: val });
+        return true;
+      }
+    } catch (_) {
+      return false;
+    }
+    return true;
+  }
+
   const SCHED_BASE_ID = 41000;
   let schedSyncTimer = null;
   let smartNotifTimer = null;
@@ -674,6 +767,14 @@
     const items = [];
     if (typeof state === "undefined" || !state || !Array.isArray(state.widgets)) return items;
     const prefs = getNotificationPrefs();
+    const tPref = prefs.types || {};
+    const alertFlagsFor = (atMs) => {
+      const q = isInQuietHours(atMs, prefs);
+      return {
+        sound: q ? false : !!prefs.sound,
+        vibrate: q ? false : (prefs.vibrate !== false),
+      };
+    };
     const now = new Date();
     const nowMs = now.getTime();
     const horizonMs = nowMs + 24 * 60 * 60 * 1000;
@@ -681,7 +782,7 @@
 
     for (const w of state.widgets) {
       if (!w) continue;
-      // 1. Saat Alarmları (gerçek alan: w.clockAlarms, eski yedek: w.alarms)
+      // 1. Saat Alarmları (her zaman aktif — DND ve filtrelerden bağımsız)
       if (w.type === "clock") {
         const alarms = (Array.isArray(w.clockAlarms) && w.clockAlarms.length)
           ? w.clockAlarms
@@ -712,7 +813,7 @@
         }
       }
       // 2. Not & Yapışkan Not & Takvim Hatırlatıcıları (gerçek alan: w.noteReminders + eski: w.reminderAt)
-      if (Array.isArray(w.noteReminders)) {
+      if (tPref.reminders !== false && Array.isArray(w.noteReminders)) {
         for (const rem of w.noteReminders) {
           if (!rem || rem.enabled === false || rem.fired) continue;
           let ts = Number(rem.targetAt || rem.targetMs || 0);
@@ -725,48 +826,53 @@
             }
           }
           if (!isNaN(ts) && ts > nowMs + 5000 && ts <= horizonMs) {
+            const flags = alertFlagsFor(ts);
             items.push({
               title: w.title || "Not Hatırlatması",
               body: rem.label || "Hatırlatma zamanı geldi",
               atMs: ts,
               kind: "reminder",
               dedupeKey: rem.id ? ("rem_" + rem.id) : ("rem_" + w.id + "_" + ts),
-              sound: !!prefs.sound,
-              vibrate: prefs.vibrate !== false,
+              sound: flags.sound,
+              vibrate: flags.vibrate,
             });
           }
         }
       }
-      if (w.reminderAt && !w.reminderFired) {
+      if (tPref.reminders !== false && w.reminderAt && !w.reminderFired) {
         const ts = typeof w.reminderAt === "number" ? w.reminderAt : new Date(w.reminderAt).getTime();
         if (!isNaN(ts) && ts > nowMs + 5000 && ts <= horizonMs) {
+          const flags = alertFlagsFor(ts);
           items.push({
             title: w.title || "Hatırlatıcı",
             body: "Not hatırlatıcısı",
             atMs: ts,
             kind: "reminder",
             dedupeKey: "rem_at_" + w.id + "_" + ts,
-            sound: !!prefs.sound,
-            vibrate: prefs.vibrate !== false,
+            sound: flags.sound,
+            vibrate: flags.vibrate,
           });
         }
       }
       // 3. 24 Saat Blok Geçişleri (gerçek alan: w.timeEntries, eski test uyumu: w.timeSlices)
-      if (w.type === "timepie" && w.notifyBlockSwitch === true) {
+      if (tPref.timeblock !== false && w.type === "timepie" && w.notifyBlockSwitch === true) {
         const blocks = resolveTimePieSlicesForNotif(w);
         for (const blk of blocks) {
           const hh = Math.floor(blk.startMin / 60), mm = blk.startMin % 60;
           const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0, 0);
           if (target.getTime() <= nowMs + 5000) target.setDate(target.getDate() + 1);
-          if (target.getTime() <= horizonMs) {
+          const targetMs = target.getTime();
+          if (targetMs <= horizonMs) {
+            const targetKey = target.getFullYear() + "-" + target.getMonth() + "-" + target.getDate();
+            const flags = alertFlagsFor(targetMs);
             items.push({
               title: "Yeni Zaman Bloğu",
               body: blk.label + " başladı",
-              atMs: target.getTime(),
+              atMs: targetMs,
               kind: "smart",
-              dedupeKey: "tp_" + todayKey + "_" + w.id + "_" + blk.startMin,
-              sound: !!prefs.sound,
-              vibrate: prefs.vibrate !== false,
+              dedupeKey: "tp_" + targetKey + "_" + w.id + "_" + blk.startMin,
+              sound: flags.sound,
+              vibrate: flags.vibrate,
             });
           }
         }
@@ -774,60 +880,89 @@
     }
 
     // 4. Takvim öğesi içi doğrudan hatırlatıcılar (w.noteReminders dışında kalan varsa)
-    try {
-      const calW = typeof getPrimaryCalendarWidget === "function" ? getPrimaryCalendarWidget() : null;
-      if (calW && typeof getCalDayItems === "function") {
-        const existingCalIds = new Set(
-          (Array.isArray(calW.noteReminders) ? calW.noteReminders : [])
-            .filter((r) => r && r.calItemId)
-            .map((r) => String(r.calItemId))
-        );
-        for (let offset = 0; offset <= 1; offset++) {
-          const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
-          const dKey = d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate();
-          const dayItems = getCalDayItems(calW, dKey);
-          for (const it of dayItems) {
-            if (!it || !it.rem || it.rem.enabled === false || it.rem.fired) continue;
-            if (it.id && existingCalIds.has(String(it.id))) continue;
-            let ts = Number(it.rem.targetAt || it.rem.targetMs || 0);
-            if ((!ts || isNaN(ts)) && it.rem.time) {
-              const mins = parseNotifHHMM(it.rem.time);
-              if (mins !== null) {
-                ts = new Date(d.getFullYear(), d.getMonth(), d.getDate(), Math.floor(mins / 60), mins % 60, 0, 0).getTime();
+    if (tPref.reminders !== false) {
+      try {
+        const calW = typeof getPrimaryCalendarWidget === "function" ? getPrimaryCalendarWidget() : null;
+        if (calW && typeof getCalDayItems === "function") {
+          const existingCalIds = new Set(
+            (Array.isArray(calW.noteReminders) ? calW.noteReminders : [])
+              .filter((r) => r && r.calItemId)
+              .map((r) => String(r.calItemId))
+          );
+          for (let offset = 0; offset <= 1; offset++) {
+            const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
+            const dKey = d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate();
+            const dayItems = getCalDayItems(calW, dKey);
+            for (const it of dayItems) {
+              if (!it || !it.rem || it.rem.enabled === false || it.rem.fired) continue;
+              if (it.id && existingCalIds.has(String(it.id))) continue;
+              let ts = Number(it.rem.targetAt || it.rem.targetMs || 0);
+              if ((!ts || isNaN(ts)) && it.rem.time) {
+                const mins = parseNotifHHMM(it.rem.time);
+                if (mins !== null) {
+                  ts = new Date(d.getFullYear(), d.getMonth(), d.getDate(), Math.floor(mins / 60), mins % 60, 0, 0).getTime();
+                }
               }
-            }
-            if (!isNaN(ts) && ts > nowMs + 5000 && ts <= horizonMs) {
-              items.push({
-                title: "Takvim Hatırlatması",
-                body: it.text || it.rem.label || "Etkinlik zamanı",
-                atMs: ts,
-                kind: "reminder",
-                dedupeKey: it.id ? ("cal_" + it.id) : ("cal_" + dKey + "_" + ts),
-                sound: !!prefs.sound,
-                vibrate: prefs.vibrate !== false,
-              });
+              if (!isNaN(ts) && ts > nowMs + 5000 && ts <= horizonMs) {
+                const flags = alertFlagsFor(ts);
+                items.push({
+                  title: "Takvim Hatırlatması",
+                  body: it.text || it.rem.label || "Etkinlik zamanı",
+                  atMs: ts,
+                  kind: "reminder",
+                  dedupeKey: it.id ? ("cal_" + it.id) : ("cal_" + dKey + "_" + ts),
+                  sound: flags.sound,
+                  vibrate: flags.vibrate,
+                });
+              }
             }
           }
         }
-      }
-    } catch (_) {}
+      } catch (_) {}
+    }
 
     // 5. Akşam 21:00 Alışkanlık Özeti (opsiyonel: w.notifyEvening)
-    const pendingHabits = state.widgets.filter(
-      (w) => w && w.type === "habit" && w.notifyEvening === true && !(w.habitDone && w.habitDone[todayKey])
-    );
-    if (pendingHabits.length > 0) {
-      const target21 = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 21, 0, 0, 0);
-      if (target21.getTime() > nowMs + 5000) {
-        items.push({
-          title: "Alışkanlık Hatırlatması",
-          body: "Bugün " + pendingHabits.length + " alışkanlık kaldı: " + pendingHabits.map((h) => h.title || "Alışkanlık").slice(0, 3).join(", "),
-          atMs: target21.getTime(),
-          kind: "smart",
-          dedupeKey: "hab21_" + todayKey,
-          sound: !!prefs.sound,
-          vibrate: prefs.vibrate !== false,
-        });
+    if (tPref.habits !== false) {
+      const pendingHabits = state.widgets.filter(
+        (w) => w && w.type === "habit" && w.notifyEvening === true && !(w.habitDone && w.habitDone[todayKey])
+      );
+      if (pendingHabits.length > 0) {
+        const target21 = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 21, 0, 0, 0);
+        const t21Ms = target21.getTime();
+        if (t21Ms > nowMs + 5000) {
+          const flags = alertFlagsFor(t21Ms);
+          items.push({
+            title: "Alışkanlık Hatırlatması",
+            body: "Bugün " + pendingHabits.length + " alışkanlık kaldı: " + pendingHabits.map((h) => h.title || "Alışkanlık").slice(0, 3).join(", "),
+            atMs: t21Ms,
+            kind: "smart",
+            dedupeKey: "hab21_" + todayKey,
+            sound: flags.sound,
+            vibrate: flags.vibrate,
+          });
+        }
+      }
+    }
+
+    // 6. Geri Sayım Hedefleri (en fazla 24 saat ileriye)
+    if (tPref.countdown !== false) {
+      for (const w of state.widgets) {
+        if (!w || w.type !== "countdown" || w.hidden) continue;
+        const rawDt = w.countdownTarget || w.countdownDate;
+        if (!rawDt) continue;
+        const targetMs = new Date(rawDt).getTime();
+        if (!isNaN(targetMs) && targetMs > nowMs + 5000 && targetMs <= horizonMs) {
+          const flags = alertFlagsFor(targetMs);
+          items.push({
+            title: "Geri Sayım Tamamlandı",
+            body: w.countdownLabel || w.title || "Hedef zamanı geldi",
+            atMs: targetMs,
+            kind: "smart",
+            dedupeKey: "cd_" + w.id + "_" + targetMs,
+            sound: flags.sound,
+            vibrate: flags.vibrate,
+          });
+        }
       }
     }
 
@@ -845,13 +980,10 @@
 
       let granted = true;
       if (ln && typeof ln.checkPermissions === "function") {
-        let perm = await ln.checkPermissions();
-        if (perm && perm.display !== "granted" && upcoming.length > 0 && typeof ln.requestPermissions === "function") {
-          perm = await ln.requestPermissions();
-        }
+        const perm = await ln.checkPermissions();
         granted = !!(perm && perm.display === "granted");
       }
-      if (!granted) return 0;
+      if (!granted && upcoming.length > 0) return 0;
 
       if (wb && typeof wb.syncReminders === "function") {
         if (!_legacyLnCleared && ln && typeof ln.cancel === "function") {
@@ -901,27 +1033,34 @@
 
   function checkSmartNotificationsTick() {
     if (typeof state === "undefined" || !state || !Array.isArray(state.widgets)) return;
+    const prefs = getNotificationPrefs();
+    const tPref = prefs.types || {};
     const now = new Date();
+    const nowMs = now.getTime();
     const todayKey = now.getFullYear() + "-" + now.getMonth() + "-" + now.getDate();
     const nowMin = now.getHours() * 60 + now.getMinutes();
 
     // 24 Saat blok başlangıç kontrolü (tam başlangıç dakikasında 1 kez)
-    for (const w of state.widgets) {
-      if (!w || w.type !== "timepie" || w.notifyBlockSwitch !== true) continue;
-      const blocks = resolveTimePieSlicesForNotif(w);
-      for (const blk of blocks) {
-        if (blk.startMin === nowMin) {
-          const fk = "tp:" + todayKey + ":" + w.id + ":" + blk.startMin;
-          if (!lastNotifFiredMap[fk]) {
-            lastNotifFiredMap[fk] = true;
-            sendNativeNotification("Yeni Zaman Bloğu", blk.label + " başladı");
+    if (tPref.timeblock !== false) {
+      for (const w of state.widgets) {
+        if (!w || w.type !== "timepie" || w.notifyBlockSwitch !== true) continue;
+        const blocks = resolveTimePieSlicesForNotif(w);
+        for (const blk of blocks) {
+          if (blk.startMin === nowMin) {
+            const fk = "tp:" + todayKey + ":" + w.id + ":" + blk.startMin;
+            if (!lastNotifFiredMap[fk]) {
+              lastNotifFiredMap[fk] = true;
+              sendNativeNotification("Yeni Zaman Bloğu", blk.label + " başladı", {
+                dedupeKey: "tp_" + todayKey + "_" + w.id + "_" + blk.startMin,
+              });
+            }
           }
         }
       }
     }
 
     // 21:00 Alışkanlık hatırlatması (günde 1 kez)
-    if (now.getHours() === 21 && now.getMinutes() === 0) {
+    if (tPref.habits !== false && now.getHours() === 21 && now.getMinutes() === 0) {
       const pending = state.widgets.filter(
         (w) => w && w.type === "habit" && w.notifyEvening === true && !(w.habitDone && w.habitDone[todayKey])
       );
@@ -930,8 +1069,29 @@
         lastNotifFiredMap[fk] = true;
         sendNativeNotification(
           "Alışkanlık Hatırlatması",
-          "Bugün " + pending.length + " alışkanlık kaldı: " + pending.map((h) => h.title || "Alışkanlık").slice(0, 3).join(", ")
+          "Bugün " + pending.length + " alışkanlık kaldı: " + pending.map((h) => h.title || "Alışkanlık").slice(0, 3).join(", "),
+          { dedupeKey: "hab21_" + todayKey }
         );
+      }
+    }
+
+    // Geri Sayım hedef kontrolü (bir kez)
+    if (tPref.countdown !== false) {
+      for (const w of state.widgets) {
+        if (!w || w.type !== "countdown" || w.hidden) continue;
+        const rawDt = w.countdownTarget || w.countdownDate;
+        if (!rawDt) continue;
+        const targetMs = new Date(rawDt).getTime();
+        if (isNaN(targetMs)) continue;
+        if (targetMs >= nowMs - 45000 && targetMs <= nowMs + 15000) {
+          const fk = "cd:" + w.id + ":" + targetMs;
+          if (!lastNotifFiredMap[fk]) {
+            lastNotifFiredMap[fk] = true;
+            sendNativeNotification("Geri Sayım Tamamlandı", w.countdownLabel || w.title || "Hedef zamanı geldi", {
+              dedupeKey: "cd_" + w.id + "_" + targetMs,
+            });
+          }
+        }
       }
     }
   }
@@ -1039,11 +1199,12 @@
 
     const bar = document.createElement("div");
     bar.id = "tauri-titlebar";
-    bar.setAttribute("data-tauri-drag-region", "");
+
+    const dragArea = document.createElement("div");
+    dragArea.className = "ttb-drag-area";
 
     const left = document.createElement("div");
     left.className = "ttb-left";
-    left.setAttribute("data-tauri-drag-region", "");
 
     const ico = document.createElement("img");
     ico.className = "ttb-brand-ico" + (hasCustomIcon ? " is-custom-icon" : "");
@@ -1052,7 +1213,6 @@
 
     const titleSpan = document.createElement("span");
     titleSpan.className = "ttb-title";
-    titleSpan.setAttribute("data-tauri-drag-region", "");
     titleSpan.textContent = "Pantheon";
 
     left.appendChild(ico);
@@ -1060,7 +1220,9 @@
 
     const spacer = document.createElement("div");
     spacer.className = "ttb-spacer";
-    spacer.setAttribute("data-tauri-drag-region", "");
+
+    dragArea.appendChild(left);
+    dragArea.appendChild(spacer);
 
     const ctrls = document.createElement("div");
     ctrls.className = "ttb-controls";
@@ -1076,8 +1238,7 @@
         '<svg viewBox="0 0 12 12" stroke-width="1.3" stroke-linecap="round"><line x1="2.5" y1="2.5" x2="9.5" y2="9.5"/><line x1="9.5" y1="2.5" x2="2.5" y2="9.5"/></svg>' +
       '</button>';
 
-    bar.appendChild(left);
-    bar.appendChild(spacer);
+    bar.appendChild(dragArea);
     bar.appendChild(ctrls);
 
     if (document.body.firstChild) {
@@ -1098,6 +1259,31 @@
         maxBtn.setAttribute("aria-label", lbl);
       } catch (_) {}
     };
+
+    let lastMaxToggleAt = 0;
+    dragArea.addEventListener("mousedown", (e) => {
+      if (e.button !== 0 || (e.buttons !== 0 && (e.buttons & 1) === 0)) return;
+      if (e.target && e.target.closest && e.target.closest(".ttb-controls, button")) return;
+      const w = getCurrentTauriWindow();
+      if (!w) return;
+      if (e.detail === 2) {
+        lastMaxToggleAt = performance.now();
+        if (typeof w.toggleMaximize === "function") {
+          Promise.resolve(w.toggleMaximize()).then(syncMaxState).catch(() => {});
+        }
+      } else if (typeof w.startDragging === "function") {
+        Promise.resolve(w.startDragging()).catch(() => {});
+      }
+    });
+
+    dragArea.addEventListener("dblclick", (e) => {
+      if ((performance.now() - lastMaxToggleAt) <= 250) return;
+      if (e.target && e.target.closest && e.target.closest(".ttb-controls, button")) return;
+      const w = getCurrentTauriWindow();
+      if (!w || typeof w.toggleMaximize !== "function") return;
+      lastMaxToggleAt = performance.now();
+      Promise.resolve(w.toggleMaximize()).then(syncMaxState).catch(() => {});
+    });
 
     const minBtn = bar.querySelector("#ttb-min");
     const maxBtn = bar.querySelector("#ttb-max");
@@ -1167,6 +1353,7 @@
     haptic: triggerHaptic,
     getNotificationPrefs: getNotificationPrefs,
     setNotificationPrefs: setNotificationPrefs,
+    isInQuietHours: isInQuietHours,
     syncTrayNotificationSound: syncTrayNotificationSound,
     handleTrayAction: handleTrayAction,
     mountDesktopTitlebar: mountDesktopTitlebar,
@@ -1178,6 +1365,8 @@
     playSoftNotificationChime: playSoftNotificationChime,
     getAutostartEnabled: getAutostartEnabled,
     setAutostartEnabled: setAutostartEnabled,
+    getAutostartSilent: getAutostartSilent,
+    setAutostartSilent: setAutostartSilent,
     buildUpcomingNotifications: buildUpcomingNotifications,
     syncScheduledNotifications: syncScheduledNotifications,
     scheduleNotificationSync: scheduleNotificationSync,
@@ -1263,7 +1452,50 @@
     } catch (_) {}
   }
 
+  if (window.NHStateHooks && typeof window.NHStateHooks.onApply === "function") {
+    window.NHStateHooks.onApply((st) => {
+      if (!st || typeof st !== "object") return;
+      try {
+        if (st.notificationSettings && typeof st.notificationSettings === "object") {
+          const ns = st.notificationSettings;
+          const rTypes = ns.types && typeof ns.types === "object" ? ns.types : null;
+          const normalized = {
+            sound: ns.sound === true,
+            vibrate: ns.vibrate !== false,
+            haptics: ns.haptics !== false,
+            dndEnabled: ns.dndEnabled === true,
+            dndStart: normalizeNotifHHMM(ns.dndStart, "23:00"),
+            dndEnd: normalizeNotifHHMM(ns.dndEnd, "08:00"),
+            types: {
+              reminders: rTypes ? (rTypes.reminders !== false) : true,
+              timeblock: rTypes ? (rTypes.timeblock !== false) : true,
+              habits: rTypes ? (rTypes.habits !== false) : true,
+              countdown: rTypes ? (rTypes.countdown !== false) : true,
+            },
+          };
+          st.notificationSettings = normalized;
+          localStorage.setItem(NOTIF_PREFS_KEY, JSON.stringify({
+            sound: normalized.sound,
+            vibrate: normalized.vibrate,
+            haptics: normalized.haptics,
+            dndEnabled: normalized.dndEnabled,
+            dndStart: normalized.dndStart,
+            dndEnd: normalized.dndEnd,
+            types: Object.assign({}, normalized.types),
+          }));
+        } else {
+          const curPrefs = getNotificationPrefs();
+          st.notificationSettings = Object.assign({}, curPrefs, { types: Object.assign({}, curPrefs.types) });
+        }
+      } catch (_) {}
+      const effectivePrefs = getNotificationPrefs();
+      syncTrayNotificationSound(effectivePrefs.sound);
+      scheduleNotificationSync();
+    });
+  }
+
   window.addEventListener("DOMContentLoaded", () => {
+    if (isStandaloneOsWidgetWindow()) return;
     const plat = getPlatform();
     document.documentElement.dataset.nhPlatform = plat;
     if (plat === "android") {

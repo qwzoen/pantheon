@@ -65,7 +65,9 @@ function sanitizeBlobKey(raw) {
   return k;
 }
 
+let schemaReady = false;
 async function ensureSchema(db) {
+  if (schemaReady) return;
   await db.batch([
     db.prepare(
       "CREATE TABLE IF NOT EXISTS sync_state (id INTEGER PRIMARY KEY CHECK (id = 1), rev INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL DEFAULT 0, device_id TEXT NOT NULL DEFAULT '', payload TEXT NOT NULL DEFAULT '', blob_keys TEXT NOT NULL DEFAULT '[]')"
@@ -74,6 +76,7 @@ async function ensureSchema(db) {
       "CREATE TABLE IF NOT EXISTS sync_blobs (blob_key TEXT PRIMARY KEY, data TEXT NOT NULL, size_bytes INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL DEFAULT 0)"
     ),
   ]);
+  schemaReady = true;
 }
 
 export default {
@@ -143,7 +146,7 @@ export default {
         });
       }
 
-      // 4. State yazma (Optimistic Locking — baseRev eşleşmezse 409 Conflict)
+      // 4. State yazma (Atomik Optimistic Locking — baseRev eşleşmezse 409 Conflict)
       if (path === "/sync/state" && request.method === "PUT") {
         const body = await request.json().catch(() => null);
         if (!body || typeof body.payload !== "string" || !body.payload) {
@@ -159,30 +162,48 @@ export default {
         const blobKeys = Array.isArray(body.blobKeys) ? body.blobKeys.filter((k) => typeof k === "string").slice(0, 5000) : [];
         const blobKeysJson = JSON.stringify(blobKeys);
 
-        const cur = await env.DB.prepare("SELECT rev, updated_at, device_id, payload, blob_keys FROM sync_state WHERE id = 1").first();
-        const curRev = cur ? cur.rev : 0;
-
-        if (curRev !== baseRev && !body.force) {
+        const buildConflictResp = async () => {
+          const cur = await env.DB.prepare("SELECT rev, updated_at, device_id, payload, blob_keys FROM sync_state WHERE id = 1").first();
           let curBlobKeys = [];
           try { curBlobKeys = JSON.parse((cur && cur.blob_keys) || "[]"); } catch (_) {}
           return jsonResp(request, {
             ok: false,
             conflict: true,
-            rev: curRev,
+            rev: cur ? cur.rev : 0,
             updatedAt: cur ? cur.updated_at : 0,
             deviceId: cur ? cur.device_id : "",
             payload: cur ? cur.payload : null,
             blobKeys: curBlobKeys,
           }, 409);
+        };
+
+        if (body.force) {
+          const cur = await env.DB.prepare("SELECT rev FROM sync_state WHERE id = 1").first();
+          const nextRev = (cur ? cur.rev : 0) + 1;
+          await env.DB.prepare(
+            "INSERT INTO sync_state (id, rev, updated_at, device_id, payload, blob_keys) VALUES (1, ?, ?, ?, ?, ?) " +
+            "ON CONFLICT(id) DO UPDATE SET rev = excluded.rev, updated_at = excluded.updated_at, device_id = excluded.device_id, payload = excluded.payload, blob_keys = excluded.blob_keys"
+          ).bind(nextRev, updatedAt, deviceId, body.payload, blobKeysJson).run();
+          return jsonResp(request, { ok: true, rev: nextRev, updatedAt });
         }
 
-        const nextRev = curRev + 1;
-        await env.DB.prepare(
-          "INSERT INTO sync_state (id, rev, updated_at, device_id, payload, blob_keys) VALUES (1, ?, ?, ?, ?, ?) " +
-          "ON CONFLICT(id) DO UPDATE SET rev = excluded.rev, updated_at = excluded.updated_at, device_id = excluded.device_id, payload = excluded.payload, blob_keys = excluded.blob_keys"
-        ).bind(nextRev, updatedAt, deviceId, body.payload, blobKeysJson).run();
+        if (baseRev === 0) {
+          const ins = await env.DB.prepare(
+            "INSERT OR IGNORE INTO sync_state (id, rev, updated_at, device_id, payload, blob_keys) VALUES (1, 1, ?, ?, ?, ?)"
+          ).bind(updatedAt, deviceId, body.payload, blobKeysJson).run();
+          if (ins && ins.meta && ins.meta.changes === 1) {
+            return jsonResp(request, { ok: true, rev: 1, updatedAt });
+          }
+          return await buildConflictResp();
+        }
 
-        return jsonResp(request, { ok: true, rev: nextRev, updatedAt });
+        const upd = await env.DB.prepare(
+          "UPDATE sync_state SET rev = rev + 1, updated_at = ?, device_id = ?, payload = ?, blob_keys = ? WHERE id = 1 AND rev = ?"
+        ).bind(updatedAt, deviceId, body.payload, blobKeysJson, baseRev).run();
+        if (upd && upd.meta && upd.meta.changes === 1) {
+          return jsonResp(request, { ok: true, rev: baseRev + 1, updatedAt });
+        }
+        return await buildConflictResp();
       }
 
       // 5. Eksik blob anahtarlarını toplu sorgula

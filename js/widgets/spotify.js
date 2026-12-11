@@ -1364,22 +1364,28 @@
   }
 
   let spotifyPollTickCounter = 0;
-  setInterval(() => {
-    checkNoteRemindersTick();
-    spotifyPollTickCounter++;
-    if (spotifyPollTickCounter % 4 === 0) {
-      fetchSpotifyCurrentPlayback();
-    } else {
-      updateAllSpotifyWidgetDOMs();
-    }
-    state.widgets.forEach((w) => {
-      const el = !w.hidden ? getWidgetEl(w.id) : null;
-      if (w.type === "clock") updateClockDisplay(el, w);
-      if (!el) return;
-      if (w.type === "countdown") updateCountdownDisplay(el, w);
-      if (w.type === "timepie") updateTimePieLiveIndicator(el);
-    });
-  }, 1000);
+  let _isStandaloneOsw = false;
+  try {
+    _isStandaloneOsw = !!(window.__PANTHEON_OS_WIDGET__ || new URLSearchParams(window.location.search || "").get("osWidget"));
+  } catch (_) {}
+  if (!_isStandaloneOsw) {
+    setInterval(() => {
+      checkNoteRemindersTick();
+      spotifyPollTickCounter++;
+      if (spotifyPollTickCounter % 4 === 0) {
+        fetchSpotifyCurrentPlayback();
+      } else {
+        updateAllSpotifyWidgetDOMs();
+      }
+      state.widgets.forEach((w) => {
+        const el = !w.hidden ? getWidgetEl(w.id) : null;
+        if (w.type === "clock") updateClockDisplay(el, w);
+        if (!el) return;
+        if (w.type === "countdown") updateCountdownDisplay(el, w);
+        if (w.type === "timepie") updateTimePieLiveIndicator(el);
+      });
+    }, 1000);
+  }
 
 
   window.NHSpotify = {

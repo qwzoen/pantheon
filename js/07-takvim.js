@@ -244,6 +244,140 @@
     }
   }
 
+  function updateCalDayItemText(calW, dayKey, itemId, nextText) {
+    if (!calW || !dayKey || !itemId) return false;
+    const trimmed = String(nextText || "").replace(/\s+/g, " ").trim();
+    if (!trimmed) return false;
+    const items = getCalDayItems(calW, dayKey).slice();
+    const target = items.find((it) => it && it.id === itemId);
+    if (!target) return false;
+    const oldText = String(target.text || "").trim();
+    if (trimmed === oldText) return false;
+    if (typeof pushUndoSnapshot === "function") pushUndoSnapshot();
+    target.text = trimmed;
+    target.updatedAt = Date.now();
+    if (Array.isArray(calW.noteReminders)) {
+      let remUpdated = false;
+      calW.noteReminders.forEach((r) => {
+        if (!r) return;
+        const matched = (target.reminderId && r.id === target.reminderId)
+          || (!target.reminderId && r.label === oldText && (!target.reminderTime || r.time === target.reminderTime));
+        if (matched) {
+          r.label = trimmed;
+          remUpdated = true;
+        }
+      });
+      if (remUpdated && typeof updateLockNextAlarmUI === "function") updateLockNextAlarmUI();
+    }
+    saveCalDayItems(calW, dayKey, items);
+    return true;
+  }
+
+  function startInlineMobileTaskEdit(row, calW, dayKey, itemId, onSaved) {
+    if (!row || !calW || !dayKey || !itemId || row.classList.contains("is-editing")) return false;
+    const txtEl = row.querySelector(".mob-note-txt");
+    const mainEl = row.querySelector(".mob-note-main");
+    if (!txtEl || !mainEl) return false;
+    const hostEl = row.querySelector(".mob-note-swipe-inner") || row;
+    const items = getCalDayItems(calW, dayKey);
+    const curItem = items.find((it) => it && it.id === itemId);
+    const origText = String((curItem && curItem.text) || txtEl.textContent || "").trim();
+
+    row.classList.add("is-editing");
+    txtEl.hidden = true;
+
+    const inp = document.createElement("textarea");
+    inp.rows = 1;
+    inp.className = "mob-note-edit-input";
+    inp.setAttribute("enterkeyhint", "done");
+    inp.setAttribute("autocomplete", "off");
+    inp.setAttribute("spellcheck", "false");
+    inp.setAttribute("aria-label", "Görevi düzenle");
+    inp.value = origText;
+    mainEl.appendChild(inp);
+
+    const saveBtn = document.createElement("button");
+    saveBtn.type = "button";
+    saveBtn.className = "mob-note-edit-save";
+    saveBtn.setAttribute("aria-label", "Kaydet");
+    saveBtn.title = "Kaydet";
+    saveBtn.textContent = "✓";
+    hostEl.appendChild(saveBtn);
+
+    const autoSize = () => {
+      inp.style.height = "auto";
+      inp.style.height = Math.max(24, inp.scrollHeight) + "px";
+    };
+
+    let finished = false;
+    const cleanup = () => {
+      if (document.activeElement === inp) inp.blur();
+      row.classList.remove("is-editing");
+      txtEl.hidden = false;
+      if (inp.parentNode) inp.remove();
+      if (saveBtn.parentNode) saveBtn.remove();
+    };
+    const cancel = () => {
+      if (finished) return;
+      finished = true;
+      cleanup();
+    };
+    const commit = () => {
+      if (finished) return;
+      finished = true;
+      const val = String(inp.value || "").replace(/\s+/g, " ").trim();
+      if (!val || val === origText) {
+        cleanup();
+        return;
+      }
+      const changed = updateCalDayItemText(calW, dayKey, itemId, val);
+      cleanup();
+      if (changed) {
+        if (window.NHNative && typeof window.NHNative.haptic === "function") {
+          window.NHNative.haptic("light");
+        }
+        if (typeof onSaved === "function") onSaved(val);
+      }
+    };
+
+    inp.addEventListener("input", autoSize);
+    inp.addEventListener("click", (e) => e.stopPropagation());
+    inp.addEventListener("keydown", (e) => {
+      e.stopPropagation();
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        commit();
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        cancel();
+      }
+    });
+    inp.addEventListener("blur", () => {
+      commit();
+    });
+    const preventBlur = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    saveBtn.addEventListener("pointerdown", preventBlur);
+    saveBtn.addEventListener("mousedown", preventBlur);
+    saveBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      commit();
+    });
+
+    inp.focus();
+    try {
+      const endPos = inp.value.length;
+      inp.setSelectionRange(endPos, endPos);
+    } catch (_) {}
+    autoSize();
+    requestAnimationFrame(() => {
+      try { inp.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (_) {}
+    });
+    return true;
+  }
+
   function syncCalTextToItems(w, key, textVal) {
     if (!w) return;
     if (!w.calNoteItems) w.calNoteItems = {};
@@ -936,10 +1070,10 @@
           const bellSvg = (typeof ICON !== "undefined" && ICON.bell) ? ICON.bell : '<svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5a4 4 0 0 1 8 0c0 2.7 1.2 4 1.7 4.5H2.3C2.8 10.5 4 9.2 4 6.5"/><path d="M6.7 13a1.5 1.5 0 0 0 2.6 0"/></svg>';
           return (
             '<div class="mob-cal-ag-row' + (it.done ? " is-done" : "") + '" data-item-id="' + escapeHtml(it.id || "") + '">' +
-              '<label class="mob-note-main">' +
-                '<input type="checkbox" class="mob-note-chk"' + (it.done ? " checked" : "") + ">" +
-                '<span class="mob-note-txt">' + escapeHtml(it.text || "") + "</span>" +
-              "</label>" +
+              '<div class="mob-note-main">' +
+                '<label class="mob-note-chk-wrap"><input type="checkbox" class="mob-note-chk"' + (it.done ? " checked" : "") + "></label>" +
+                '<span class="mob-note-txt" role="button" tabindex="0">' + escapeHtml(it.text || "") + "</span>" +
+              "</div>" +
               '<button type="button" class="mob-note-rem-btn' + (hasRem ? " has-time" : "") + '" data-item-id="' + escapeHtml(it.id || "") + '" title="Alarm / Hatırlatma">' +
                 bellSvg +
                 (hasRem ? "<span>" + escapeHtml(it.rem.timeStr) + "</span>" : "") +
@@ -969,6 +1103,29 @@
 
     agEl.querySelectorAll(".mob-cal-ag-row").forEach((row) => {
       const itemId = row.dataset.itemId;
+      const mainEl = row.querySelector(".mob-note-main");
+      const txtEl = row.querySelector(".mob-note-txt");
+      const openAgendaEdit = () => {
+        if (!itemId) return;
+        startInlineMobileTaskEdit(row, w, activeKey, itemId, () => {
+          renderFullCalendar();
+          if (window.NHMobile && typeof window.NHMobile.refreshToday === "function") window.NHMobile.refreshToday();
+        });
+      };
+      if (mainEl) {
+        mainEl.addEventListener("click", (ev) => {
+          if (ev.target.closest(".mob-note-chk-wrap, .mob-note-chk, .mob-note-edit-input, .mob-note-edit-save")) return;
+          openAgendaEdit();
+        });
+      }
+      if (txtEl) {
+        txtEl.addEventListener("keydown", (ev) => {
+          if (ev.key === "Enter" || ev.key === " ") {
+            ev.preventDefault();
+            openAgendaEdit();
+          }
+        });
+      }
       const chk = row.querySelector(".mob-note-chk");
       if (chk) {
         chk.addEventListener("change", () => {
@@ -978,6 +1135,16 @@
           target.done = !!chk.checked;
           saveCalDayItems(w, activeKey, list);
           renderFullCalendar();
+          if (target.done && typeof window.NHPulseCheckbox === "function") {
+            const agRows = document.querySelectorAll("#mob-cal-day-agenda .mob-cal-ag-row");
+            for (let i = 0; i < agRows.length; i++) {
+              if (agRows[i].dataset.itemId === itemId) {
+                const cb = agRows[i].querySelector(".mob-note-chk");
+                if (cb) window.NHPulseCheckbox(cb);
+                break;
+              }
+            }
+          }
           if (window.NHMobile && typeof window.NHMobile.refreshToday === "function") window.NHMobile.refreshToday();
         });
       }
@@ -1590,6 +1757,7 @@
       const now = new Date();
       cw.calMonth = now.getMonth();
       cw.calYear = now.getFullYear();
+      mobSelectedCalKey = todayCalKey();
       scheduleSave();
       renderFullCalendar();
     });

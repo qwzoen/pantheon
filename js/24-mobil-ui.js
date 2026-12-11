@@ -86,6 +86,16 @@
     if (window.NHSounds && typeof window.NHSounds.play === "function") window.NHSounds.play("check");
     mobHaptic("success");
     renderMobileTodayNotes();
+    if (target.done && typeof window.NHPulseCheckbox === "function") {
+      const rows = document.querySelectorAll("#mob-today-notes-card .mob-note-item");
+      for (let i = 0; i < rows.length; i++) {
+        if (rows[i].dataset.itemId === itemId) {
+          const cb = rows[i].querySelector(".mob-note-chk");
+          if (cb) window.NHPulseCheckbox(cb);
+          break;
+        }
+      }
+    }
     return true;
   }
 
@@ -332,12 +342,16 @@
     const track = ls.trackName || "Spotify Bağlı";
     const artist = ls.artistName || "";
 
-    bar.innerHTML =
+    const barHtml =
       '<img class="mob-sp-art" src="' + esc(art) + '" alt="" onerror="this.onerror=null;this.src=\'assets/logo-900.png\'">' +
       '<div class="mob-sp-meta">' +
         '<div class="mob-sp-track">' + esc(track) + '</div>' +
         (artist ? '<div class="mob-sp-artist">' + esc(artist) + '</div>' : '') +
       '</div>';
+    if (bar._lastHtml !== barHtml) {
+      bar._lastHtml = barHtml;
+      bar.innerHTML = barHtml;
+    }
   }
 
   function renderMobileTimepieBar() {
@@ -357,9 +371,13 @@
     const nextHtml = info.next
       ? '<span class="mob-tp-next">Sıradaki: ' + esc(info.next.label) + ' (' + esc(info.next.rangeStr.split("–")[0]) + ')</span>'
       : '';
-    bar.innerHTML =
+    const barHtml =
       '<div class="mob-tp-row">' + curHtml + nextHtml + '</div>' +
       (info.current ? '<div class="mob-tp-prog"><div class="mob-tp-prog-fill" style="width:' + info.progressPct + '%;background:' + esc(info.current.color) + '"></div></div>' : '');
+    if (bar._lastHtml !== barHtml) {
+      bar._lastHtml = barHtml;
+      bar.innerHTML = barHtml;
+    }
   }
 
   function renderMobileTodayHabits() {
@@ -389,7 +407,9 @@
     }).join("");
   }
 
+  let _suppressTodayNoteClickUntil = 0;
   function renderMobileTodayNotes() {
+    _suppressTodayNoteClickUntil = 0;
     const card = document.getElementById("mob-today-notes-card");
     if (!card) return;
     const calW = typeof getPrimaryCalendarWidget === "function" ? getPrimaryCalendarWidget() : null;
@@ -418,10 +438,10 @@
               '<div class="mob-swipe-bg is-done-bg" aria-hidden="true"><span>✓ Tamamla</span></div>' +
               '<div class="mob-swipe-bg is-del-bg" aria-hidden="true"><span>Sil</span></div>' +
               '<div class="mob-note-swipe-inner">' +
-                '<label class="mob-note-main">' +
-                  '<input type="checkbox" class="mob-note-chk"' + (it.done ? " checked" : "") + '>' +
-                  '<span class="mob-note-txt">' + esc(it.text || "") + '</span>' +
-                '</label>' +
+                '<div class="mob-note-main">' +
+                  '<label class="mob-note-chk-wrap"><input type="checkbox" class="mob-note-chk"' + (it.done ? " checked" : "") + '></label>' +
+                  '<span class="mob-note-txt" role="button" tabindex="0">' + esc(it.text || "") + '</span>' +
+                '</div>' +
                 '<button type="button" class="mob-note-rem-btn' + (remTime ? " has-time" : "") + '" title="' + (remTime ? "Alarmı düzenle (" + esc(remTime) + ")" : "Alarm ekle") + '" aria-label="Alarm">' +
                   '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>' +
                   (remTime ? '<span>' + esc(remTime) + '</span>' : '') +
@@ -514,15 +534,17 @@
     if (w.type === "spotify") {
       if (window.NHSpotify && typeof window.NHSpotify.getLiveState === "function") {
         const st = window.NHSpotify.getLiveState();
-        if (st && st.track && st.track.title) return trimPreview(st.track.title, 22);
+        const tName = st && (st.trackName || (st.track && st.track.title));
+        if (tName) return trimPreview(tName, 22);
         return (st && st.connected) ? "Duraklatıldı" : "Bağlı değil";
       }
       return "";
     }
 
     if (w.type === "countdown") {
-      if (w.countdownDate) {
-        const ms = new Date(w.countdownDate + "T00:00:00").getTime();
+      const rawTarget = w.countdownTarget || w.countdownDate;
+      if (rawTarget) {
+        const ms = new Date(rawTarget.includes("T") ? rawTarget : (rawTarget + "T00:00:00")).getTime();
         if (!isNaN(ms)) {
           const days = Math.ceil((ms - Date.now()) / 86400000);
           if (days > 0) return days + " gün";
@@ -556,6 +578,27 @@
         open += state.widgets.filter((h) => h && h.type === "habit" && !h.hidden && !(h.habitDone && h.habitDone[tKey])).length;
       }
       return open > 0 ? (open + " bekliyor") : "Tamamlandı";
+    }
+
+    if (w.type === "bookmarks") {
+      const cnt = Array.isArray(w.bookmarks) ? w.bookmarks.length : 0;
+      return cnt ? (cnt + " yer imi") : "Boş";
+    }
+
+    if (w.type === "series") {
+      const cnt = Array.isArray(w.seriesItems) ? w.seriesItems.length : 0;
+      return cnt ? (cnt + " seri") : "Boş";
+    }
+
+    if (w.type === "image") {
+      return w.imageCaption ? trimPreview(w.imageCaption, 22) : (w.imageSrc ? "Görsel" : "Görsel seç");
+    }
+
+    if (window.NHWidgets && typeof window.NHWidgets.get === "function") {
+      const reg = window.NHWidgets.get(w.type);
+      if (reg && typeof reg.mobilePreview === "function") {
+        try { return trimPreview(reg.mobilePreview(w, el) || "", 24); } catch (_) {}
+      }
     }
 
     return "";
@@ -1030,7 +1073,7 @@
       });
     }
 
-    // Bugün notları tik, sil & satır kaydırma (Sağ: Tamamla, Sol: Sil)
+    // Bugün notları tik, düzenleme, sil & satır kaydırma (Sağ: Tamamla, Sol: Sil)
     const notesCard = document.getElementById("mob-today-notes-card");
     if (notesCard) {
       notesCard.addEventListener("change", (e) => {
@@ -1056,10 +1099,41 @@
           return;
         }
         const del = e.target.closest(".mob-note-del");
-        if (!del) return;
-        const row = del.closest(".mob-note-item");
+        if (del) {
+          const row = del.closest(".mob-note-item");
+          const itemId = row && row.dataset.itemId;
+          if (itemId) deleteTodayNoteItem(itemId);
+          return;
+        }
+        if (Date.now() < _suppressTodayNoteClickUntil) return;
+        if (e.target.closest(".mob-note-chk-wrap, .mob-note-chk, .mob-note-edit-input, .mob-note-edit-save")) return;
+        if (e.target.closest(".mob-note-txt, .mob-note-main")) {
+          const row = e.target.closest(".mob-note-item");
+          const itemId = row && row.dataset.itemId;
+          const calW = typeof getPrimaryCalendarWidget === "function" ? getPrimaryCalendarWidget() : null;
+          const tKey = typeof todayCalKey === "function" ? todayCalKey() : "";
+          if (row && calW && itemId && typeof startInlineMobileTaskEdit === "function") {
+            mobHaptic("selection");
+            startInlineMobileTaskEdit(row, calW, tKey, itemId, () => {
+              renderMobileTodayNotes();
+            });
+          }
+        }
+      });
+      notesCard.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        const txt = e.target.closest(".mob-note-txt");
+        if (!txt || e.target.closest(".mob-note-edit-input")) return;
+        e.preventDefault();
+        const row = txt.closest(".mob-note-item");
         const itemId = row && row.dataset.itemId;
-        if (itemId) deleteTodayNoteItem(itemId);
+        const calW = typeof getPrimaryCalendarWidget === "function" ? getPrimaryCalendarWidget() : null;
+        const tKey = typeof todayCalKey === "function" ? todayCalKey() : "";
+        if (row && calW && itemId && typeof startInlineMobileTaskEdit === "function") {
+          startInlineMobileTaskEdit(row, calW, tKey, itemId, () => {
+            renderMobileTodayNotes();
+          });
+        }
       });
 
       // Satır üzerinde yatay kaydırma hareketleri
@@ -1076,9 +1150,9 @@
 
         notesCard.addEventListener("touchstart", (e) => {
           if (!isMobileActive() || !e.touches || e.touches.length !== 1) return;
-          if (e.target.closest("button, input, label.mob-note-main input")) return;
+          if (e.target.closest("button, input, textarea, label.mob-note-chk-wrap, .mob-note-edit-input")) return;
           const row = e.target.closest(".mob-note-item");
-          if (!row) return;
+          if (!row || row.classList.contains("is-editing")) return;
           const inner = row.querySelector(".mob-note-swipe-inner");
           if (!inner) return;
           sRow = row;
@@ -1156,6 +1230,7 @@
             deleteTodayNoteItem(itemId);
             return;
           }
+          _suppressTodayNoteClickUntil = Date.now() + 140;
           row.classList.remove("is-dragging-swipe");
           if (inner) inner.style.transform = "";
           setTimeout(() => {
@@ -1518,7 +1593,8 @@
           m.removedNodes.forEach((node) => {
             if (node && node.nodeType === 1 && node.classList.contains("widget") && node.dataset.id) {
               changed = true;
-              if (expandedIds.delete(node.dataset.id)) saveExpandedIds();
+              const stillExists = typeof getWidgetById === "function" && !!getWidgetById(node.dataset.id);
+              if (!stillExists && expandedIds.delete(node.dataset.id)) saveExpandedIds();
             }
           });
         });
@@ -1728,8 +1804,20 @@
     loadExpandedIds();
     loadMobileOrder();
     applyMobileModeState();
+    let lastMobResizeW = window.innerWidth;
+    let lastMobActive = isMobileActive();
+    let mobResizeTimer = null;
     window.addEventListener("resize", () => {
-      applyMobileModeState();
+      clearTimeout(mobResizeTimer);
+      mobResizeTimer = setTimeout(() => {
+        mobResizeTimer = null;
+        const wNow = window.innerWidth;
+        const actNow = isMobileActive();
+        if (wNow === lastMobResizeW && actNow === lastMobActive) return;
+        lastMobResizeW = wNow;
+        lastMobActive = actNow;
+        applyMobileModeState();
+      }, 140);
     }, { passive: true });
     // Pantheon açılış state yüklemesi bittikten sonra Bugün & Ana Ekran listesini tazele
     setTimeout(() => {

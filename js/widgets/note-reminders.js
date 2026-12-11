@@ -105,10 +105,11 @@
     const notifPrefs = (window.NHNative && typeof window.NHNative.getNotificationPrefs === "function")
       ? window.NHNative.getNotificationPrefs()
       : { sound: false, vibrate: true };
+    const remindersOn = !(notifPrefs.types && notifPrefs.types.reminders === false);
     const dedupeKey = (reminder && reminder.id)
       ? ("rem_" + reminder.id)
       : ("rem_" + ((w && w.id) || "n") + "_" + ((reminder && reminder.targetAt) || Date.now()));
-    if (typeof sendNativeReminderNotification === "function") {
+    if (remindersOn && typeof sendNativeReminderNotification === "function") {
       sendNativeReminderNotification(noteTitle, subText, {
         sound: !!notifPrefs.sound,
         vibrate: notifPrefs.vibrate !== false,

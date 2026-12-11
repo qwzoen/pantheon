@@ -610,6 +610,8 @@
       localStorage.setItem("nothub-look", JSON.stringify({
         pack: document.documentElement.dataset.stylePack || "",
         linearTone: document.documentElement.dataset.linearTone || "",
+        skinId: document.documentElement.dataset.skinId || "",
+        skinTone: document.documentElement.dataset.skinTone || "",
         layout: document.documentElement.dataset.layoutMode || "freeform",
         lgBlur: state.liquidGlassBlur != null ? state.liquidGlassBlur : 1,
         accent: state.accent || "",
@@ -632,7 +634,7 @@
     if (appleIco) appleIco.href = src;
     const brandMark = document.getElementById("ll-brand-mark");
     if (brandMark) brandMark.src = src;
-    const isCustom = !!(state && state.appIcon);
+    const isCustom = !!(overrideSrc || (state && state.appIcon));
     document.querySelectorAll(".app-icon-preview-img, .al-sb-logo, .al-sonoma-avatar img, .ttb-brand-ico").forEach((img) => {
       img.src = src;
       if (img.classList.contains("ttb-brand-ico")) img.classList.toggle("is-custom-icon", isCustom);
@@ -694,6 +696,10 @@
       if (look.pack) root.dataset.stylePack = look.pack;
       if (look.linearTone) root.dataset.linearTone = look.linearTone;
       else root.removeAttribute("data-linear-tone");
+      if (look.skinId) root.dataset.skinId = look.skinId;
+      else root.removeAttribute("data-skin-id");
+      if (look.skinTone) root.dataset.skinTone = look.skinTone;
+      else root.removeAttribute("data-skin-tone");
       if (look.layout) root.dataset.layoutMode = look.layout;
       if (look.accent) root.style.setProperty("--accent", look.accent);
       if (look.accent2) root.style.setProperty("--accent-2", look.accent2);
@@ -703,6 +709,38 @@
       }
     } catch (e) { /* yoksay */ }
   }
+
+  function applyCurrentStyleState() {
+    if (["linear", "cyberpunk", "apple"].includes(state.activeStylePack)) {
+      syncActiveStylePackConfig({ preserveUserPrefs: true });
+    } else {
+      applyGlow();
+      applyBorderBrightness();
+      applyFont();
+      applyCustomColors();
+      applyAccent();
+      applyAccentSecondary();
+      const activeStylePack = getStylePackById(state.activeStylePack);
+      document.documentElement.dataset.stylePack = (activeStylePack && activeStylePack.design && activeStylePack.design.structural) || "";
+      if (activeStylePack && activeStylePack.design && activeStylePack.design.linearTone) {
+        document.documentElement.dataset.linearTone = activeStylePack.design.linearTone;
+      } else {
+        delete document.documentElement.dataset.linearTone;
+      }
+      if (typeof applyCustomDesignTokens === "function") applyCustomDesignTokens();
+      if (typeof applyActiveSkinCss === "function") applyActiveSkinCss(activeStylePack);
+      if (window.NHLiquidGlass && typeof window.NHLiquidGlass.setBlur === "function") {
+        window.NHLiquidGlass.setBlur(state.liquidGlassBlur != null ? state.liquidGlassBlur : 1);
+      }
+      if (window.NHLiquidGlass && typeof window.NHLiquidGlass.syncAll === "function") {
+        window.NHLiquidGlass.syncAll();
+      }
+      mirrorLookToLocal();
+    }
+    if (typeof applyDisconnectedText === "function") applyDisconnectedText();
+    if (typeof applyLockAppearance === "function") applyLockAppearance();
+  }
+
   function applyStylePackDesign(design, packObj) {
     if (!design) return;
     state.customColors = JSON.parse(JSON.stringify(design.customColors || {}));
@@ -732,6 +770,10 @@
     if (window.NHLiquidGlass && window.NHLiquidGlass.setBlur) {
       window.NHLiquidGlass.setBlur(state.liquidGlassBlur != null ? state.liquidGlassBlur : 1);
     }
+    if (window.NHLiquidGlass && typeof window.NHLiquidGlass.syncAll === "function") {
+      window.NHLiquidGlass.syncAll();
+    }
+    if (typeof applyLockAppearance === "function") applyLockAppearance();
     if (typeof renderPageSwitcher === "function") renderPageSwitcher();
     mirrorLookToLocal();
   }
@@ -923,7 +965,7 @@
     }
     if (!decls.length) return "";
     const safeId = String(skinId || "custom").replace(/[^a-zA-Z0-9_-]/g, "");
-    return ':root[data-skin-id="' + safeId + '"] {\n' + decls.join("\n") + "\n}\n";
+    return ':root:root:root[data-skin-id="' + safeId + '"] {\n' + decls.join("\n") + "\n}\n";
   }
 
   function applyActiveSkinCss(pack) {
@@ -988,8 +1030,11 @@
       : "";
 
     const baseToStructural = (base, structural) => {
-      if (typeof structural === "string") return structural === "none" ? "" : structural;
-      if (base === "cyberpunk") return "cyberpunk";
+      if (typeof structural === "string") {
+        if (structural === "none") return "";
+        return structural === "cyberpunk" ? "cyber-hud" : structural;
+      }
+      if (base === "cyberpunk" || base === "cyber-hud") return "cyber-hud";
       if (base === "apple") return "apple-classic";
       if (base === "none") return "";
       return "linear-minimal";
@@ -1025,9 +1070,10 @@
           if (sv) skinTokens[k] = sv;
         }
       }
-      const base = ["linear", "cyberpunk", "apple", "none"].includes(data.base)
-        ? data.base
-        : (designSrc.base || "linear");
+      const rawBase = data.base === "cyber-hud" ? "cyberpunk" : data.base;
+      const base = ["linear", "cyberpunk", "apple", "none"].includes(rawBase)
+        ? rawBase
+        : (designSrc.base === "cyber-hud" ? "cyberpunk" : (designSrc.base || "linear"));
       const tone = (data.tone === "light" || designSrc.skinTone === "light") ? "light" : "dark";
       const label = String(data.name || data.label || fileStem || "Özel Skin").trim().slice(0, 40) || "Özel Skin";
       const rawExplicitId = data.id ? String(data.id).trim() : "";
@@ -1085,7 +1131,8 @@
     }
     const meta = extractCssMetaHeaders(text);
     const label = String(meta.name || fileStem || "CSS Skin").trim().slice(0, 40) || "CSS Skin";
-    const base = ["linear", "cyberpunk", "apple", "none"].includes(meta.base) ? meta.base : "linear";
+    const rawBaseCss = meta.base === "cyber-hud" ? "cyberpunk" : meta.base;
+    const base = ["linear", "cyberpunk", "apple", "none"].includes(rawBaseCss) ? rawBaseCss : "linear";
     const tone = meta.tone === "light" ? "light" : "dark";
     const cleanCss = sanitizeSkinCss(text);
     if (!cleanCss) throw new Error("CSS içeriği güvenlik filtresinden sonra boş kaldı.");
@@ -1145,13 +1192,38 @@
     normalizeStylePackState();
     const parsed = parseSkinPackInput(rawText, fileName);
     const idInfo = resolveUniqueSkinId(parsed.explicitId, parsed.label);
+    let finalCss = parsed.customCss || "";
+    if (finalCss && idInfo.id) {
+      const escRe = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const candidates = [];
+      if (parsed.explicitId) candidates.push(parsed.explicitId);
+      const normExplicit = parsed.explicitId
+        ? String(parsed.explicitId)
+            .toLowerCase()
+            .replace(/ğ/g, "g").replace(/ü/g, "u").replace(/ş/g, "s").replace(/ı/g, "i").replace(/ö/g, "o").replace(/ç/g, "c")
+            .replace(/[^a-z0-9-_]+/g, "-")
+            .replace(/^-+|-+$/g, "")
+        : "";
+      if (normExplicit && candidates.indexOf(normExplicit) === -1) candidates.push(normExplicit);
+      if (!candidates.length) {
+        finalCss = finalCss.replace(/\[data-skin-id\s*=\s*(["'])([^"']+)\1\]/g, '[data-skin-id="' + idInfo.id + '"]');
+      } else {
+        candidates.forEach((oldId) => {
+          if (oldId && oldId !== idInfo.id) {
+            const re = new RegExp('\\[data-skin-id\\s*=\\s*(["\'])' + escRe(oldId) + '\\1\\]', "g");
+            finalCss = finalCss.replace(re, '[data-skin-id="' + idInfo.id + '"]');
+          }
+        });
+      }
+      if (parsed.design) parsed.design.customCss = finalCss;
+    }
     const pack = {
       id: idInfo.id,
       label: parsed.label,
       builtin: false,
       kind: "skin",
       swatch: parsed.swatch,
-      customCss: parsed.customCss,
+      customCss: finalCss,
       skinTone: parsed.skinTone,
       meta: parsed.meta,
       design: parsed.design,
@@ -1194,7 +1266,7 @@
       }
     }
     const structural = (pack && pack.design && pack.design.structural) || design.structural || "linear-minimal";
-    const base = structural === "cyberpunk"
+    const base = (structural === "cyber-hud" || structural === "cyberpunk")
       ? "cyberpunk"
       : (structural && structural.indexOf("apple") === 0 ? "apple" : (structural ? "linear" : "none"));
     const isLightTone = (pack && pack.skinTone === "light")

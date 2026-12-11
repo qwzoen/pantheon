@@ -736,6 +736,24 @@
       _addMenuSpawnOffset++;
       spawnPoint = { x: c.x + step, y: Math.max(-camera.y + 8, c.y + step) };
     }
+    const BUILTIN_ADD_TYPES = new Set([
+      "text", "today", "calendar", "habit", "money", "timepie", "countdown",
+      "clock", "sticky", "image", "spotify", "weather", "bookmarks", "series", "pensettings"
+    ]);
+    const extraRegMap = Object.create(null);
+    let extraMenuHtml = "";
+    if (window.NHWidgets && typeof window.NHWidgets.list === "function") {
+      window.NHWidgets.list().forEach((reg) => {
+        if (!reg || !reg.type || BUILTIN_ADD_TYPES.has(reg.type)) return;
+        if (!reg.label || reg.showInAddMenu !== true) return;
+        extraRegMap[reg.type] = reg;
+        const ico = (reg.icon && ICON[reg.icon]) ? ICON[reg.icon] : (reg.iconSvg || ICON.note);
+        const safeLabel = typeof escapeHtml === "function" ? escapeHtml(String(reg.label)) : String(reg.label);
+        const safeType = typeof escapeHtml === "function" ? escapeHtml(String(reg.type)) : String(reg.type);
+        extraMenuHtml += '<button class="add-menu-item" data-type="' + safeType + '">' + ico + '<span>' + safeLabel + '</span></button>';
+      });
+    }
+
     const pop = document.createElement("div");
     pop.className = "popover add-widget-popover";
     pop.innerHTML =
@@ -755,6 +773,7 @@
       '<button class="add-menu-item" data-type="bookmarks">' + ICON.bookmarks + '<span>Yer İmleri</span></button>' +
       '<button class="add-menu-item" data-type="series">' + ICON.series + '<span>Dizi Takip</span></button>' +
       '<button class="add-menu-item" data-type="pensettings">' + ICON.pencil + '<span>Kalem Ayarları</span></button>' +
+      extraMenuHtml +
       '<hr>' +
       '<button class="add-menu-item add-menu-import-md" type="button">' + ICON.upload + '<span>Markdown İçe Aktar</span></button>' +
       '<input type="file" class="add-menu-import-file-input" accept=".md,.markdown,text/markdown,text/plain" style="display:none;">';
@@ -766,29 +785,41 @@
         if (!btn.dataset.type) return;
         const center = spawnPoint;
         const type = btn.dataset.type;
+        const reg = extraRegMap[type] || (window.NHWidgets && typeof window.NHWidgets.get === "function" ? window.NHWidgets.get(type) : null);
         const now = new Date();
         pushUndoSnapshot();
-        const w = makeWidget({
+        const typeProps = type === "clock"
+          ? { clockAlarms: [] }
+          : (type === "text" || type === "sticky" || type === "today")
+          ? { noteReminders: [] }
+          : type === "calendar"
+          ? {
+              calYear: now.getFullYear(),
+              calMonth: now.getMonth(),
+              calNotes: {},
+              calExtras: {},
+              calNoteCats: {},
+              calCategories: DEFAULT_CAL_CATEGORIES.slice(),
+              calCatHidden: [],
+              calViewMode: "month",
+            }
+          : type === "timepie"
+          ? { timeEntries: [] }
+          : {};
+        const fallbackTitle = (reg && reg.label) || (type === "text" ? "Not" : type === "calendar" ? "Takvim" : type === "sticky" ? "Yapışkan Not" : type === "image" ? "Görsel Kartı" : type === "spotify" ? "Spotify" : type === "weather" ? "Hava Durumu" : type === "bookmarks" ? "Yer İmleri" : type === "series" ? "Dizi Takip" : type === "pensettings" ? "Kalem Ayarları" : type === "timepie" ? "24 Saat" : type === "clock" ? "Saat" : type === "money" ? "Para" : type === "habit" ? "Alışkanlık" : type === "countdown" ? "Geri Sayım" : type === "today" ? "Bugün" : "Not");
+        const fallbackEmoji = (reg && reg.icon) || (type === "calendar" ? "calendar" : type === "sticky" ? "sticky" : type === "image" ? "image" : type === "spotify" ? "spotify" : type === "weather" ? "weather" : type === "bookmarks" ? "bookmarks" : type === "series" ? "series" : type === "pensettings" ? "pencil" : type === "timepie" ? "timepie" : type === "clock" ? "clock" : type === "money" ? "money" : type === "habit" ? "check" : type === "countdown" ? "countdown" : type === "today" ? "today" : "note");
+        const defaultW = (reg && reg.defaultSize && reg.defaultSize.w) || (type === "calendar" ? 205 : type === "sticky" ? 190 : type === "image" ? 240 : type === "spotify" ? 355 : type === "weather" ? 480 : type === "bookmarks" ? 360 : type === "series" ? 290 : type === "pensettings" ? 215 : type === "timepie" ? 230 : type === "clock" ? 210 : type === "money" ? 255 : type === "habit" ? 225 : type === "countdown" ? 220 : type === "today" ? 240 : 250);
+        const defaultH = (reg && reg.defaultSize && reg.defaultSize.h) || (type === "calendar" ? 155 : type === "sticky" ? 170 : type === "image" ? 240 : type === "spotify" ? 176 : type === "weather" ? 192 : type === "bookmarks" ? 132 : type === "series" ? 230 : type === "pensettings" ? 320 : type === "timepie" ? 320 : type === "clock" ? 150 : type === "money" ? 400 : type === "habit" ? 235 : type === "countdown" ? 190 : type === "today" ? 320 : 180);
+        const w = makeWidget(Object.assign({
           x: center.x,
           y: center.y,
           type: type,
-          title: type === "text" ? "Not" : type === "calendar" ? "Takvim" : type === "sticky" ? "Yapışkan Not" : type === "image" ? "Görsel Kartı" : type === "spotify" ? "Spotify" : type === "weather" ? "Hava Durumu" : type === "bookmarks" ? "Yer İmleri" : type === "series" ? "Dizi Takip" : type === "pensettings" ? "Kalem Ayarları" : type === "timepie" ? "24 Saat" : type === "clock" ? "Saat" : type === "money" ? "Para" : type === "habit" ? "Alışkanlık" : type === "countdown" ? "Geri Sayım" : type === "today" ? "Bugün" : "Not",
-          emoji: type === "calendar" ? "calendar" : type === "sticky" ? "sticky" : type === "image" ? "image" : type === "spotify" ? "spotify" : type === "weather" ? "weather" : type === "bookmarks" ? "bookmarks" : type === "series" ? "series" : type === "pensettings" ? "pencil" : type === "timepie" ? "timepie" : type === "clock" ? "clock" : type === "money" ? "money" : type === "habit" ? "check" : type === "countdown" ? "countdown" : type === "today" ? "today" : "note",
-          w: type === "calendar" ? 205 : type === "sticky" ? 190 : type === "image" ? 240 : type === "spotify" ? 355 : type === "weather" ? 480 : type === "bookmarks" ? 360 : type === "series" ? 290 : type === "pensettings" ? 215 : type === "timepie" ? 230 : type === "clock" ? 210 : type === "money" ? 255 : type === "habit" ? 225 : type === "countdown" ? 220 : type === "today" ? 240 : 250,
-          h: type === "calendar" ? 155 : type === "sticky" ? 170 : type === "image" ? 240 : type === "spotify" ? 176 : type === "weather" ? 192 : type === "bookmarks" ? 132 : type === "series" ? 230 : type === "pensettings" ? 320 : type === "timepie" ? 320 : type === "clock" ? 150 : type === "money" ? 400 : type === "habit" ? 235 : type === "countdown" ? 190 : type === "today" ? 320 : 180,
+          title: fallbackTitle,
+          emoji: fallbackEmoji,
+          w: defaultW,
+          h: defaultH,
           pinned: false,
-          clockAlarms: type === "clock" ? [] : null,
-          noteReminders: (type === "text" || type === "sticky" || type === "today") ? [] : null,
-          calYear: type === "calendar" ? now.getFullYear() : null,
-          calMonth: type === "calendar" ? now.getMonth() : null,
-          calNotes: type === "calendar" ? {} : null,
-          calExtras: type === "calendar" ? {} : null,
-          calNoteCats: type === "calendar" ? {} : null,
-          calCategories: type === "calendar" ? DEFAULT_CAL_CATEGORIES.slice() : null,
-          calCatHidden: type === "calendar" ? [] : null,
-          calViewMode: type === "calendar" ? "month" : null,
-          timeEntries: type === "timepie" ? [] : null,
-        });
+        }, typeProps));
         state.widgets.push(w);
         const newEl = buildWidgetEl(w);
         newEl.classList.add("widget-boot");

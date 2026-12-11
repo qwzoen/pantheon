@@ -664,7 +664,7 @@
       if (document.body.classList.contains("mobile-ui-active")) return;
       const vh = window.innerHeight;
       const vw = window.innerWidth;
-      if (panel && !panel.classList.contains("anp-collapsed")) {
+      if (panel && !panel.classList.contains("collapsed")) {
         const pRect = panel.getBoundingClientRect();
         const safeTop = Math.min(Math.max(4, pRect.top), Math.max(4, vh - 80));
         if (Math.abs(safeTop - pRect.top) > 1) panel.style.top = safeTop + "px";
@@ -1519,6 +1519,9 @@
         }
         document.body.classList.remove("is-widget-resizing");
         el.classList.remove("is-resizing");
+        if (window.NHLiquidGlass && typeof window.NHLiquidGlass.syncAll === "function") {
+          window.NHLiquidGlass.syncAll();
+        }
         el.dataset.justResized = "1";
         setTimeout(() => { delete el.dataset.justResized; }, 240);
         scheduleSave();

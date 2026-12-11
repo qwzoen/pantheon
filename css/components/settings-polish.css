@@ -322,10 +322,55 @@
 
   .global-settings-panel .sound-master-toggle.is-on,
   .global-settings-panel .notif-sound-toggle.is-on,
-  .global-settings-panel .notif-vibrate-toggle.is-on {
+  .global-settings-panel .notif-vibrate-toggle.is-on,
+  .global-settings-panel .notif-haptics-toggle.is-on,
+  .global-settings-panel .notif-dnd-toggle.is-on {
     background: var(--accent);
     border-color: var(--accent);
     color: var(--accent-ink, #ffffff);
+  }
+
+  .global-settings-panel .notif-perm-badge.is-ok {
+    background: color-mix(in srgb, var(--success, #22c55e) 18%, transparent);
+    color: var(--success, #22c55e);
+  }
+
+  .global-settings-panel .notif-perm-badge.is-warn {
+    background: color-mix(in srgb, #f59e0b 18%, transparent);
+    color: #f59e0b;
+  }
+
+  .global-settings-panel .notif-perm-badge.is-err {
+    background: color-mix(in srgb, var(--danger, #f43f5e) 18%, transparent);
+    color: var(--danger, #f43f5e);
+  }
+
+  .global-settings-panel .notif-dnd-time-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+  }
+
+  .global-settings-panel .notif-dnd-time-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 11px;
+    color: var(--text-secondary);
+    min-width: 0;
+  }
+
+  .global-settings-panel .notif-dnd-time-field input[type="time"] {
+    width: 100%;
+    box-sizing: border-box;
+    min-width: 0;
+  }
+
+  .global-settings-panel .notif-types-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
   }
 
   /* AI Skin Paketi İçe / Dışa Aktarma Çubuğu & Yapıştırma Modalı */

@@ -394,13 +394,12 @@
     }
 
     const domObs = new MutationObserver((mutations) => {
+      if (document.documentElement.dataset.stylePack !== "apple-glass") return;
       for (const m of mutations) {
         if (m.type === "childList" && m.removedNodes && m.removedNodes.length) {
           for (const rn of m.removedNodes) unobserveSurfaceTree(rn);
         }
-        if (document.documentElement.dataset.stylePack !== "apple-glass") continue;
         if (m.type === "attributes" && m.target && m.target.matches && m.target.matches(SURFACE_SELECTOR)) {
-          if (m.attributeName === "class" && m.target.classList && (m.target.classList.contains("dragging") || m.target.classList.contains("is-resizing"))) continue;
           const isImmediate = m.attributeName === "data-sp-theme";
           scheduleSurfaceUpdate(m.target, isImmediate);
         } else if (m.type === "childList") {
@@ -418,7 +417,7 @@
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ["data-sp-theme", "class"],
+      attributeFilter: ["data-sp-theme"],
     });
 
     const themeObs = new MutationObserver(() => {
@@ -442,73 +441,12 @@
     }, { passive: true });
   }
 
-  function wireLiquidGlassPointerPhysics() {
-    const GLASS_SELECTOR = ".widget, #page-switcher, #control-panel, #all-notes-panel, .popover, .global-settings-panel";
-    let rafId = 0;
-    let lastEv = null;
-    let lastEl = null;
-    let lastRect = null;
-    let lastRectAt = 0;
-    let lastMx = -9999;
-    let lastMy = -9999;
-
-    const invalidateRect = () => { lastRect = null; lastRectAt = 0; };
-    window.addEventListener("resize", invalidateRect, { passive: true });
-    window.addEventListener("scroll", invalidateRect, { passive: true, capture: true });
-
-    document.addEventListener("pointermove", (e) => {
-      if (e.pointerType === "touch") return;
-      if (document.documentElement.dataset.stylePack !== "apple-glass") return;
-      if (document.body.classList.contains("is-widget-dragging") || document.body.classList.contains("is-widget-resizing")) return;
-      lastEv = e;
-      if (rafId) return;
-      rafId = requestAnimationFrame(() => {
-        rafId = 0;
-        const ev = lastEv;
-        if (lastEl && !lastEl.isConnected) { lastEl = null; lastRect = null; }
-        if (!ev || !ev.target || !ev.target.closest) return;
-        const el = ev.target.closest(GLASS_SELECTOR);
-        if (lastEl !== el) {
-          if (lastEl) lastEl.removeAttribute("data-lg-hover");
-          lastEl = el;
-          lastRect = null;
-          lastRectAt = 0;
-          lastMx = -9999;
-          lastMy = -9999;
-        }
-        if (!el) return;
-        const nowTs = performance.now();
-        if (!lastRect || (nowTs - lastRectAt) > 300) {
-          lastRect = el.getBoundingClientRect();
-          lastRectAt = nowTs;
-        }
-        const r = lastRect;
-        if (r.width < 1 || r.height < 1) return;
-        const lx = ev.clientX - r.left;
-        const ly = ev.clientY - r.top;
-        if (Math.abs(lx - lastMx) < 1.5 && Math.abs(ly - lastMy) < 1.5) return;
-        lastMx = lx;
-        lastMy = ly;
-        if (el.getAttribute("data-lg-hover") !== "1") el.setAttribute("data-lg-hover", "1");
-        el.style.setProperty("--mx", lx.toFixed(1) + "px");
-        el.style.setProperty("--my", ly.toFixed(1) + "px");
-      });
-    }, { passive: true });
-
-    document.addEventListener("pointerleave", () => {
-      if (lastEl) {
-        lastEl.removeAttribute("data-lg-hover");
-        lastEl = null;
-      }
-      lastRect = null;
-      lastRectAt = 0;
-    });
-  }
-
   function bootLiquidGlass() {
+    try {
+      if (window.__PANTHEON_OS_WIDGET__ || new URLSearchParams(window.location.search || "").get("osWidget")) return;
+    } catch (_) {}
     applyLiquidGlassBlur(typeof state !== "undefined" && state && state.liquidGlassBlur != null ? state.liquidGlassBlur : DEFAULT_LG_BLUR);
     wireObservers();
-    wireLiquidGlassPointerPhysics();
     syncAllGlassSurfaces();
     setTimeout(syncAllGlassSurfaces, 180);
     setTimeout(syncAllGlassSurfaces, 650);

@@ -16,6 +16,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.os.VibrationAttributes;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
@@ -25,6 +26,9 @@ import com.pantheon.workspace.R;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
+
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public class PantheonReminderReceiver extends BroadcastReceiver {
     public static final String ACTION_FIRE = "com.pantheon.workspace.ACTION_FIRE_REMINDER";
@@ -54,10 +58,10 @@ public class PantheonReminderReceiver extends BroadcastReceiver {
             boolean isClock = "clock".equals(kind);
             boolean soundEnabled = isClock
                     ? intent.getBooleanExtra("sound", true)
-                    : sp.getBoolean(KEY_SOUND, intent.getBooleanExtra("sound", false));
+                    : (intent.hasExtra("sound") ? intent.getBooleanExtra("sound", false) : sp.getBoolean(KEY_SOUND, false));
             boolean vibrateEnabled = isClock
                     ? intent.getBooleanExtra("vibrate", true)
-                    : sp.getBoolean(KEY_VIBRATE, intent.getBooleanExtra("vibrate", true));
+                    : (intent.hasExtra("vibrate") ? intent.getBooleanExtra("vibrate", true) : sp.getBoolean(KEY_VIBRATE, true));
             showNotification(context, id, title, body, soundEnabled, vibrateEnabled, dedupeKey);
         }
     }
@@ -65,7 +69,21 @@ public class PantheonReminderReceiver extends BroadcastReceiver {
     public static void markReminderHandled(Context context, String dedupeKey) {
         if (context == null || dedupeKey == null || dedupeKey.isEmpty()) return;
         SharedPreferences sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        sp.edit().putLong("fired_" + dedupeKey, System.currentTimeMillis()).apply();
+        SharedPreferences.Editor ed = sp.edit();
+        long now = System.currentTimeMillis();
+        Map<String, ?> all = sp.getAll();
+        if (all != null && all.size() > 60) {
+            for (Map.Entry<String, ?> entry : all.entrySet()) {
+                String k = entry.getKey();
+                if (k != null && k.startsWith("fired_") && entry.getValue() instanceof Long) {
+                    long ts = (Long) entry.getValue();
+                    if ((now - ts) > 86400000L) {
+                        ed.remove(k);
+                    }
+                }
+            }
+        }
+        ed.putLong("fired_" + dedupeKey, now).apply();
     }
 
     private static boolean wasRecentlyHandled(Context context, String dedupeKey) {
@@ -137,11 +155,29 @@ public class PantheonReminderReceiver extends BroadcastReceiver {
 
         // 2. Bildirim sesi: USAGE_ALARM kanalıyla telefon sessiz/titreşim modundayken bile çalar; kapalıysa asla çalmaz
         if (soundEnabled) {
+            PowerManager.WakeLock wakeLock = null;
+            try {
+                PowerManager pm = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
+                if (pm != null) {
+                    wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "pantheon:alarm");
+                    wakeLock.setReferenceCounted(false);
+                    wakeLock.acquire(5000L);
+                }
+            } catch (Exception ignored) {
+            }
+            final PowerManager.WakeLock wlRef = wakeLock;
             try {
                 Uri uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
                 if (uri == null) uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
                 if (uri != null) {
                     final MediaPlayer mp = new MediaPlayer();
+                    final AtomicBoolean mpReleased = new AtomicBoolean(false);
+                    final Runnable safeRelease = () -> {
+                        if (mpReleased.compareAndSet(false, true)) {
+                            try { mp.release(); } catch (Exception ignored) {}
+                            try { if (wlRef != null && wlRef.isHeld()) wlRef.release(); } catch (Exception ignored) {}
+                        }
+                    };
                     AudioAttributes attrs = new AudioAttributes.Builder()
                             .setUsage(AudioAttributes.USAGE_ALARM)
                             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
@@ -149,24 +185,27 @@ public class PantheonReminderReceiver extends BroadcastReceiver {
                     mp.setAudioAttributes(attrs);
                     mp.setDataSource(context.getApplicationContext(), uri);
                     mp.setLooping(false);
-                    mp.setOnCompletionListener(player -> {
-                        try { player.release(); } catch (Exception ignored) {}
-                    });
+                    mp.setOnCompletionListener(player -> safeRelease.run());
                     mp.setOnErrorListener((player, what, extra) -> {
-                        try { player.release(); } catch (Exception ignored) {}
+                        safeRelease.run();
                         return true;
                     });
                     mp.prepare();
                     mp.start();
                     new Handler(Looper.getMainLooper()).postDelayed(() -> {
-                        try {
-                            if (mp.isPlaying()) mp.stop();
-                            mp.release();
-                        } catch (Exception ignored) {
+                        if (!mpReleased.get()) {
+                            try {
+                                if (mp.isPlaying()) mp.stop();
+                            } catch (Exception ignored) {
+                            }
+                            safeRelease.run();
                         }
                     }, 4000L);
+                } else {
+                    try { if (wlRef != null && wlRef.isHeld()) wlRef.release(); } catch (Exception ignored) {}
                 }
             } catch (Exception ignored) {
+                try { if (wlRef != null && wlRef.isHeld()) wlRef.release(); } catch (Exception ignored2) {}
             }
         }
     }

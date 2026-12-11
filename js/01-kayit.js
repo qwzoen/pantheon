@@ -46,7 +46,7 @@
 
   function isOffloadableDataUrl(val) {
     if (typeof val !== "string" || val.length < BLOB_MIN_INLINE_LEN) return false;
-    return val.startsWith("data:image/") || val.startsWith("data:audio/");
+    return val.startsWith("data:image/") || val.startsWith("data:audio/") || val.startsWith("data:font/") || val.startsWith("data:application/");
   }
 
   function makeBlobKey(dataUrl) {
@@ -175,7 +175,28 @@
     try {
       const db = await openDB();
       if (!db.objectStoreNames.contains(BLOB_STORE)) return 0;
-      const keep = activeKeys instanceof Set ? activeKeys : new Set(activeKeys || []);
+      let keep;
+      if (activeKeys instanceof Set || Array.isArray(activeKeys)) {
+        keep = activeKeys instanceof Set ? new Set(activeKeys) : new Set(activeKeys);
+      } else {
+        keep = new Set();
+        try {
+          const persisted = await new Promise((resolve) => {
+            const tx = db.transaction(STORE, "readonly");
+            const req = tx.objectStore(STORE).get(KEY);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => resolve(null);
+            tx.onabort = () => resolve(null);
+          });
+          if (persisted) collectBlobRefs(persisted, keep);
+        } catch (_) {}
+        try {
+          if (typeof state !== "undefined" && state && typeof state === "object") {
+            const ext = extractBlobsForPersistence(buildCleanStateForPersistence(state));
+            collectBlobRefs(ext.state, keep);
+          }
+        } catch (_) {}
+      }
       const allKeys = await new Promise((resolve) => {
         const tx = db.transaction(BLOB_STORE, "readonly");
         const req = tx.objectStore(BLOB_STORE).getAllKeys();
@@ -268,7 +289,9 @@
       });
       if (!raw) return null;
       await hydrateBlobsInState(raw);
-      return migrateStateSchema(raw);
+      const migrated = migrateStateSchema(raw);
+      seedWidgetChecksums(migrated);
+      return migrated;
     } catch (e) {
       console.error("loadState hatası:", e);
       return null;
@@ -315,6 +338,18 @@
   }
 
   const _lastWidgetChecksums = new Map();
+  function seedWidgetChecksums(st) {
+    _lastWidgetChecksums.clear();
+    if (!st || typeof st !== "object") return;
+    const rec = (w) => {
+      if (!w || typeof w !== "object" || !w.id) return;
+      const chkObj = {};
+      Object.keys(w).forEach((k) => { if (!k.startsWith("_") && k !== "updatedAt") chkObj[k] = w[k]; });
+      try { _lastWidgetChecksums.set(w.id, fastChecksum(JSON.stringify(chkObj))); } catch (_) {}
+    };
+    if (Array.isArray(st.widgets)) st.widgets.forEach(rec);
+    if (Array.isArray(st.trash)) st.trash.forEach(rec);
+  }
   function buildCleanStateForPersistence(st) {
     if (!st || typeof st !== "object") return st;
     const now = Date.now();
@@ -560,8 +595,9 @@
         });
         if (forceGc || !_blobGcScheduled) {
           _blobGcScheduled = true;
-          const activeKeys = collectBlobRefs(extracted.state);
-          setTimeout(() => { gcOrphanBlobs(activeKeys); }, forceGc ? 100 : 12000);
+          setTimeout(async () => {
+            try { await gcOrphanBlobs(); } finally { _blobGcScheduled = false; }
+          }, forceGc ? 100 : 12000);
         }
       } else {
         await new Promise((resolve, reject) => {
@@ -598,6 +634,7 @@
     getBlob: getBlob,
     putBlob: putBlob,
     hasBlob: hasBlob,
+    seedWidgetChecksums: seedWidgetChecksums,
     buildCleanStateForPersistence: buildCleanStateForPersistence,
   };
 
