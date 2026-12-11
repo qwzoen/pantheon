@@ -243,6 +243,8 @@ jobs:
       - name: Sürümü atomik olarak yayınla (ota-latest)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TARGET_REF: ${{ github.ref_name }}
         run: |
           VER="$(node -p "require('./release-out/version.json').version")"
           ASSETS=("release-out/version.json" "release-out/pantheon-web.zip")
@@ -255,5 +257,5 @@ jobs:
             gh release upload ota-latest "${ASSETS[@]}" --clobber
             gh release edit ota-latest --title "Pantheon OTA (v$VER)" --notes "Otomatik Web + Desktop OTA paketi — v$VER"
           else
-            gh release create ota-latest "${ASSETS[@]}" --title "Pantheon OTA (v$VER)" --notes "Otomatik Web + Desktop OTA paketi — v$VER"
+            gh release create ota-latest "${ASSETS[@]}" --target "$TARGET_REF" --title "Pantheon OTA (v$VER)" --notes "Otomatik Web + Desktop OTA paketi — v$VER"
           fi
