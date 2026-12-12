@@ -233,7 +233,8 @@
       '<div class="widget-titlebar">' +
         '<div class="tb-left">' +
           (w.type === "text"
-            ? getNoteReminderButtonHtml(w)
+            ? getNoteReminderButtonHtml(w) +
+              '<button class="tb-icon-btn pw-relock-btn" title="Notu Tekrar Kilitle" style="display:' + ((w.password && !w.pwLocked) ? "inline-flex" : "none") + '">' + ICON.lock + '</button>'
             : (
                 '<button class="tb-icon-btn subtle tb-more-btn" title="Seçenekler">' + ICON.more + '</button>' +
                 '<div class="tb-left-extra">' +

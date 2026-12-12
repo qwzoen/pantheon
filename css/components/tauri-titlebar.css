@@ -247,3 +247,14 @@ body.os-widget-mode #tauri-titlebar,
 :root.has-tauri-titlebar .widget.focus-mode {
   margin-top: 16px;
 }
+
+/* Yedek hatirlatici ve ayarlar popover'i #control-panel'in altinda kalsin */
+:root.has-tauri-titlebar body:not(.mobile-ui-active) #backup-reminder,
+:root.has-tauri-titlebar body:not(.mobile-ui-active) .backup-reminder {
+  top: calc(64px + var(--tauri-tb-h)) !important;
+}
+
+:root.has-tauri-titlebar body:not(.mobile-ui-active) .popover.global-settings-panel {
+  top: calc(64px + var(--tauri-tb-h)) !important;
+  max-height: calc(100vh - 84px - var(--tauri-tb-h)) !important;
+}

@@ -675,6 +675,10 @@
     const locked = isNoteLocked(w);
     const overlay = el.querySelector(".pw-lock-overlay");
     if (overlay) overlay.style.display = locked ? "flex" : "none";
+    const relockBtn = el.querySelector(".pw-relock-btn");
+    if (relockBtn) {
+      relockBtn.style.display = (w && w.password && !locked) ? "inline-flex" : "none";
+    }
     if (locked) {
       if (typeof activeNoteFind !== "undefined" && activeNoteFind && activeNoteFind.widgetEl === el && typeof closeNoteFindBar === "function") {
         closeNoteFindBar(false);

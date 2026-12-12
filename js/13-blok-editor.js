@@ -3354,9 +3354,9 @@
       function tryUnlock() {
         if (checkNotePassword(w, pwInput.value)) {
           w.pwLocked = false;
-          overlay.style.display = "none";
           pwInput.value = "";
           pwInput.placeholder = "Şifre";
+          refreshWidgetLock(w, el);
           scheduleSave();
         } else {
           pwInput.value = "";

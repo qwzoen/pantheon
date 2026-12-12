@@ -3,7 +3,7 @@
    Normal web tarayıcısında sıfır hata ile pasif kalır; native pakette otomatik devreye girer. */
 
 (function () {
-  const APP_VERSION = "1.1.0";
+  const APP_VERSION = "1.1.1";
   const OTA_URL_KEY = "pantheon_ota_manifest_url_v1";
   const NOTIF_PREFS_KEY = "pantheon_notif_prefs_v1";
   const PC_UPDATE_DISMISSED_KEY = "pantheon_dismissed_pc_update_v1";

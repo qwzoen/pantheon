@@ -772,7 +772,7 @@
       '<div class="settings-cat-pane" data-cat="general">' +
         '<div class="set-pane-label">Genel</div>' +
         '<div class="set-group" data-search="genel uygulama güncelleme ota sürüm version apk exe autostart otomatik başlatma windows">' +
-          '<div class="set-section-title">Uygulama &amp; Güncelleme <span class="set-val-badge">v' + escapeHtml((window.NHNative && window.NHNative.version) || "1.1.0") + ' · ' + escapeHtml((window.NHNative && window.NHNative.getPlatform()) || "web") + '</span></div>' +
+          '<div class="set-section-title">Uygulama &amp; Güncelleme <span class="set-val-badge">v' + escapeHtml((window.NHNative && window.NHNative.version) || "1.1.1") + ' · ' + escapeHtml((window.NHNative && window.NHNative.getPlatform()) || "web") + '</span></div>' +
           ((window.NHNative && window.NHNative.isTauri && window.NHNative.isTauri())
             ? '<div class="set-row" data-search="autostart otomatik başlatma windows açılış">' +
                 '<label class="set-check-lbl"><input type="checkbox" class="tauri-autostart-chk"> <span>Windows açılışında otomatik başlat</span></label>' +

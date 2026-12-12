@@ -1022,6 +1022,18 @@
       });
     }
 
+    const pwRelockBtn = el.querySelector(".pw-relock-btn");
+    if (pwRelockBtn) {
+      pwRelockBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (!w.password) return;
+        w.pwLocked = true;
+        scheduleSave();
+        refreshWidgetLock(w, el);
+        showToast("Not kilitlendi.");
+      });
+    }
+
     if (moreBtn && extra) {
       moreBtn.addEventListener("click", (e) => {
         e.stopPropagation();

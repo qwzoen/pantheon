@@ -136,9 +136,9 @@ html, body {
 
 .backup-reminder {
     position: fixed;
-    top: 58px;
+    top: 64px;
     right: 16px;
-    z-index: 99999;
+    z-index: 100010;
     display: flex;
     align-items: center;
     gap: 9px;
@@ -8402,6 +8402,24 @@ body.drawing-mode-active .widget[data-type="pensettings"] {
   font-weight: 700;
   letter-spacing: -0.02em;
   white-space: nowrap;
+}
+
+.pw-relock-btn {
+  align-items: center;
+  justify-content: center;
+  color: var(--accent) !important;
+  opacity: 0.85;
+  animation: pw-relock-in 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.pw-relock-btn:hover {
+  opacity: 1;
+  background: color-mix(in srgb, var(--accent) 16%, transparent) !important;
+}
+
+@keyframes pw-relock-in {
+  from { opacity: 0; transform: scale(0.82); }
+  to { opacity: 0.85; transform: scale(1); }
 }
 
 .nr-add-form {
