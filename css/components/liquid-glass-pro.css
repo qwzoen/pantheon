@@ -234,14 +234,14 @@
 }
 
 :root[data-style-pack="apple-glass"] .ps-tab:active {
-  transform: scale(1.07) !important;
+  transform: scale(0.96) !important;
 }
 
 :root[data-style-pack="apple-glass"] .cp-btn {
   position: relative;
   z-index: 2;
   color: rgba(255, 255, 255, 0.90) !important;
-  transition: transform 0.32s cubic-bezier(0.22, 1.55, 0.36, 1), background 0.10s ease, box-shadow 0.14s ease, color 0.10s ease !important;
+  transition: transform 0.16s ease, background 0.10s ease, box-shadow 0.14s ease, color 0.10s ease !important;
 }
 
 :root[data-style-pack="apple-glass"] .cp-btn:hover {
@@ -250,7 +250,7 @@
 }
 
 :root[data-style-pack="apple-glass"] .cp-btn:active {
-  transform: scale(1.12) !important;
+  transform: scale(0.95) !important;
   background: rgba(255, 255, 255, 0.24) !important;
 }
 

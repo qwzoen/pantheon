@@ -5499,21 +5499,20 @@ body.invisible-mode .disconnected-overlay { display: flex; pointer-events: auto;
 
 
 @keyframes apple-check-pop {
-    0% { transform: scale(0.65); }
-    50% { transform: scale(1.32); }
-    75% { transform: scale(0.92); }
+    0% { transform: scale(0.88); }
+    55% { transform: scale(1.10); }
     100% { transform: scale(1); }
   }
 
 
 @keyframes linear-check-snap {
-    0% { transform: scale(0.82); }
-    60% { transform: scale(1.10); }
+    0% { transform: scale(0.90); }
+    60% { transform: scale(1.07); }
     100% { transform: scale(1); }
   }
 
 
-/* Cyberpunk: Yüksek voltajlı neon temas ve flaş */
+/* Cyberpunk: Temiz neon temas */
 
 
 :root:is([data-style-pack="cyber-hud"], :not([data-style-pack]), [data-style-pack=""]) :is(.tb-icon-btn, .cp-btn, .set-row-action button, .sub-option-chip, .style-pack-chip, .ps-tab, .gp-target) {
@@ -5522,24 +5521,24 @@ body.invisible-mode .disconnected-overlay { display: flex; pointer-events: auto;
 
 
 :root:is([data-style-pack="cyber-hud"], :not([data-style-pack]), [data-style-pack=""]) :is(.tb-icon-btn, .cp-btn, .set-row-action button, .sub-option-chip, .style-pack-chip, .ps-tab, .gp-target):active {
-    transform: scale(0.86) !important;
-    filter: brightness(1.6) contrast(1.2) drop-shadow(0 0 10px var(--accent)) !important;
+    transform: scale(0.95) !important;
+    filter: brightness(1.18) drop-shadow(0 0 5px var(--accent)) !important;
     background-color: var(--accent) !important;
     color: #03070B !important;
-    transition: all 0.02s ease !important;
+    transition: all 0.04s ease !important;
   }
 
 
 @keyframes cyber-check-flash {
-    0% { transform: scale(0.75); box-shadow: 0 0 16px var(--accent); }
-    50% { transform: scale(1.25); box-shadow: 0 0 22px var(--accent-2); filter: brightness(1.4); }
-    100% { transform: scale(1); box-shadow: none; filter: none; }
+    0% { transform: scale(0.90); box-shadow: 0 0 8px var(--accent); }
+    55% { transform: scale(1.10); box-shadow: 0 0 10px var(--accent-2); }
+    100% { transform: scale(1); box-shadow: none; }
   }
 
 
 :root:is([data-style-pack="cyber-hud"], :not([data-style-pack]), [data-style-pack=""]) :is(input[type="checkbox"]:not(.cal-w-agenda-chk), .block-checkbox):active {
-    transform: scale(0.8) !important;
-    transition: transform 0.02s ease !important;
+    transform: scale(0.92) !important;
+    transition: transform 0.04s ease !important;
   }
 
 

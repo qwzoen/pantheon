@@ -242,7 +242,7 @@
   }
 
 
-:root[data-style-pack^="apple"] input[type="checkbox"]:active { transform: scale(0.88); }
+:root[data-style-pack^="apple"] input[type="checkbox"]:active { transform: scale(0.92); }
 
 
 :root[data-style-pack^="apple"] input[type="checkbox"]:checked {
@@ -536,22 +536,22 @@
   :root[data-style-pack="apple-glass"] .style-pack-chip:active,
   :root[data-style-pack="apple-glass"] .ps-tab:active,
   :root[data-style-pack="apple-glass"] .gp-target:active {
-    transform: scale(0.84) !important;
-    filter: brightness(0.85) !important;
-    transition: transform 0.03s ease !important;
+    transform: scale(0.95) !important;
+    filter: brightness(0.92) !important;
+    transition: transform 0.05s ease !important;
   }
 
 
 :root[data-style-pack="apple-glass"] input[type="checkbox"]:active,
   :root[data-style-pack="apple-glass"] .block-checkbox:active {
-    transform: scale(0.78) !important;
-    transition: transform 0.03s ease !important;
+    transform: scale(0.92) !important;
+    transition: transform 0.05s ease !important;
   }
 
 
 :root[data-style-pack="apple-glass"] input[type="checkbox"]:checked.just-checked,
   :root[data-style-pack="apple-glass"] .block-checkbox:checked.just-checked {
-    animation: apple-check-pop 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) both !important;
+    animation: apple-check-pop 0.2s ease-out both !important;
   }
 
 

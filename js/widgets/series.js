@@ -58,7 +58,7 @@
       if (!wrap) return;
       wrap.addEventListener("pointerdown", (e) => e.stopPropagation());
 
-      const adjust = (id, field, delta) => {
+      const adjust = (id, field, delta, btnEl) => {
         const item = w.seriesItems.find((x) => x.id === id);
         if (!item) return;
         const cur = Math.max(1, parseInt(item[field], 10) || 1);
@@ -67,13 +67,20 @@
         item[field] = next;
         scheduleSave();
         if (window.NHSounds) window.NHSounds.play("check");
-        rerender();
+        const rowEl = btnEl ? btnEl.closest(".sr-row") : null;
+        const valSel = field === "season" ? ".sr-s-val" : ".sr-e-val";
+        const valEl = rowEl ? rowEl.querySelector(valSel) : null;
+        if (valEl) {
+          valEl.textContent = (field === "season" ? "S" : "B") + next;
+        } else {
+          rerender();
+        }
       };
 
-      wrap.querySelectorAll(".sr-s-dec").forEach((b) => b.addEventListener("click", () => adjust(b.dataset.id, "season", -1)));
-      wrap.querySelectorAll(".sr-s-inc").forEach((b) => b.addEventListener("click", () => adjust(b.dataset.id, "season", 1)));
-      wrap.querySelectorAll(".sr-e-dec").forEach((b) => b.addEventListener("click", () => adjust(b.dataset.id, "episode", -1)));
-      wrap.querySelectorAll(".sr-e-inc").forEach((b) => b.addEventListener("click", () => adjust(b.dataset.id, "episode", 1)));
+      wrap.querySelectorAll(".sr-s-dec").forEach((b) => b.addEventListener("click", () => adjust(b.dataset.id, "season", -1, b)));
+      wrap.querySelectorAll(".sr-s-inc").forEach((b) => b.addEventListener("click", () => adjust(b.dataset.id, "season", 1, b)));
+      wrap.querySelectorAll(".sr-e-dec").forEach((b) => b.addEventListener("click", () => adjust(b.dataset.id, "episode", -1, b)));
+      wrap.querySelectorAll(".sr-e-inc").forEach((b) => b.addEventListener("click", () => adjust(b.dataset.id, "episode", 1, b)));
 
       wrap.querySelectorAll(".sr-s-val, .sr-e-val").forEach((valEl) => {
         valEl.addEventListener("click", async () => {

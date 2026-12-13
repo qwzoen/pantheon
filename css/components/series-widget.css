@@ -109,39 +109,42 @@
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: width 0.14s ease, opacity 0.14s ease, color 0.12s ease, background 0.12s ease;
+    flex: 0 0 17px;
+    transition: opacity 0.12s ease, color 0.12s ease, background 0.12s ease, transform 0.08s ease;
   }
 
   .sr-s-dec,
   .sr-e-dec {
-    width: 0;
-    opacity: 0;
-    overflow: hidden;
+    opacity: 0.48;
   }
 
   .sr-row:hover .sr-s-dec,
   .sr-row:hover .sr-e-dec,
   .sr-row:focus-within .sr-s-dec,
   .sr-row:focus-within .sr-e-dec {
-    width: 17px;
-    opacity: 0.85;
+    opacity: 0.92;
   }
 
   @media (hover: none), (pointer: coarse) {
     .sr-s-dec,
     .sr-e-dec {
-      width: 17px;
-      opacity: 0.72;
+      opacity: 0.78;
     }
   }
 
   .sr-btn:hover {
     color: var(--text-primary);
     background: color-mix(in srgb, var(--text-primary) 12%, transparent);
+    opacity: 1;
+  }
+
+  .sr-btn:active {
+    transform: scale(0.94);
+    background: color-mix(in srgb, var(--text-primary) 18%, transparent);
   }
 
   .sr-val {
-    min-width: 22px;
+    min-width: 26px;
     text-align: center;
     font-size: 10.5px;
     font-weight: 700;
