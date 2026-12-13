@@ -775,19 +775,21 @@
           '<div class="set-section-title">Uygulama &amp; Güncelleme <span class="set-val-badge">v' + escapeHtml((window.NHNative && window.NHNative.version) || "1.1.1") + ' · ' + escapeHtml((window.NHNative && window.NHNative.getPlatform()) || "web") + '</span></div>' +
           ((window.NHNative && window.NHNative.isTauri && window.NHNative.isTauri())
             ? '<div class="set-row" data-search="autostart otomatik başlatma windows açılış">' +
-                '<label class="set-check-lbl"><input type="checkbox" class="tauri-autostart-chk"> <span>Windows açılışında otomatik başlat</span></label>' +
+                '<label class="set-check-lbl"><input type="checkbox" class="tauri-autostart-chk"> <span class="set-check-copy"><span class="set-check-title">Windows açılışında başlat</span><span class="set-check-sub">Bilgisayar açıldığında Pantheon otomatik başlar</span></span></label>' +
               '</div>' +
-              '<div class="set-row tauri-autostart-silent-row" data-search="autostart tepsi sessiz pencere gizli görünür açılış" style="padding-left:22px;">' +
-                '<label class="set-check-lbl"><input type="checkbox" class="tauri-autostart-silent-chk" checked> <span>Tepside sessiz başlat (pencere gizli)</span></label>' +
+              '<div class="set-row tauri-autostart-silent-row" data-search="autostart tepsi sessiz pencere gizli görünür açılış">' +
+                '<label class="set-check-lbl"><input type="checkbox" class="tauri-autostart-silent-chk" checked> <span class="set-check-copy"><span class="set-check-title">Tepside sessiz başlat</span><span class="set-check-sub">Pencere açılmadan sistem tepsisinde hazır bekler</span></span></label>' +
               '</div>'
             : '') +
-          '<div class="set-row" data-search="ota manifest url version.json güncelleme adresi">' +
+          '<div class="set-row" data-search="ota manifest url version.json güncelleme adresi kontrol et indir">' +
             '<div class="sync-field-stack">' +
-              '<div class="sync-field-item"><label>Güncelleme Adresi (PC &amp; Android version.json)</label><input type="text" class="ota-url-inp" placeholder="https://.../version.json" value="' + escapeHtml((window.NHNative && window.NHNative.getOtaManifestUrl()) || "") + '"></div>' +
+              '<div class="sync-field-item"><label>Güncelleme Adresi <span class="set-field-hint">version.json</span></label>' +
+                '<div class="ota-inline-row">' +
+                  '<input type="text" class="ota-url-inp" placeholder="https://.../version.json" value="' + escapeHtml((window.NHNative && window.NHNative.getOtaManifestUrl()) || "") + '">' +
+                  '<button type="button" class="ota-check-btn">Kontrol Et</button>' +
+                '</div>' +
+              '</div>' +
             '</div>' +
-          '</div>' +
-          '<div class="set-row set-row-action" data-search="güncelleme kontrol et indir">' +
-            '<button type="button" class="ota-check-btn">Güncellemeleri Kontrol Et</button>' +
           '</div>' +
         '</div>' +
       '</div>';

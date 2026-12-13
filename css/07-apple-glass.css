@@ -219,8 +219,7 @@
   & .set-cat.active { background: var(--gl-fill); box-shadow: var(--gl-rim); color: var(--text-primary); }
   & .set-group { background: var(--gl-fill-lo); border: 0; border-radius: 22px; box-shadow: var(--gl-rim); }
   & .set-section-title { font-family: var(--gl-font); font-size: 12px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-secondary); }
-  & .set-row { border-bottom: 0.5px solid rgba(255,255,255,0.07); }
-  & .set-row:last-child { border-bottom: 0; }
+  & .set-row { border-bottom: 0; }
 
   /* ---------- kaydırma çubuğu ---------- */
   & ::-webkit-scrollbar { width: 10px; height: 10px; }

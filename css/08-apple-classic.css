@@ -203,8 +203,7 @@
   & .set-cat.active { background: var(--accent); color: var(--cl-on-accent); }
   & .set-group { background: var(--cl-group); border: 0.5px solid var(--cl-hair); border-radius: 8px; box-shadow: none; }
   & .set-section-title { font-family: var(--cl-font); font-size: 11px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--text-secondary); }
-  & .set-row { border-bottom: 0.5px solid var(--cl-hair); }
-  & .set-row:last-child { border-bottom: 0; }
+  & .set-row { border-bottom: 0; }
 
   /* ---------- kaydırma çubuğu (ince macOS overlay) ---------- */
   & ::-webkit-scrollbar { width: 6px; height: 6px; }
