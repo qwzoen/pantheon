@@ -148,13 +148,11 @@ const v31Dir = path.join(resDir, "values-v31");
 fs.mkdirSync(v31Dir, { recursive: true });
 const v31Styles = `<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+    <style name="AppTheme.NoActionBarLaunch" parent="AppTheme.NoActionBar">
+        <item name="android:background">#08090d</item>
         <item name="android:windowSplashScreenBackground">#08090d</item>
         <item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>
         <item name="android:windowSplashScreenIconBackgroundColor">#08090d</item>
-        <item name="windowSplashScreenBackground">#08090d</item>
-        <item name="windowSplashScreenAnimatedIcon">@android:color/transparent</item>
-        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
     </style>
 </resources>
 `;
