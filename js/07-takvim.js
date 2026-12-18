@@ -11,6 +11,82 @@
     { id: "aliskanlik", name: "alışkanlıklar", color: "#F4FF1F" },
     { id: "finans", name: "finans", color: "#00C2FF" },
   ];
+  const CAL_COLOR_PALETTE = [
+    { id: "",        label: "Varsayılan", hex: "" },
+    { id: "#FF453A", label: "Kırmızı",    hex: "#FF453A" },
+    { id: "#FF9F0A", label: "Turuncu",    hex: "#FF9F0A" },
+    { id: "#FFD60A", label: "Sarı",       hex: "#FFD60A" },
+    { id: "#30D158", label: "Yeşil",      hex: "#30D158" },
+    { id: "#38BDF8", label: "Camgöbeği",  hex: "#38BDF8" },
+    { id: "#5E5CE6", label: "Mor",        hex: "#5E5CE6" },
+    { id: "#FF375F", label: "Pembe",      hex: "#FF375F" },
+  ];
+  function getCalItemColor(it) {
+    const c = it && typeof it.color === "string" ? it.color.trim() : "";
+    return /^#[0-9a-fA-F]{3,8}$/.test(c) ? c : "";
+  }
+  function openCalColorPicker(anchorEl, currentColor, onPick) {
+    document.querySelectorAll(".cal-color-picker-pop").forEach((p) => p.remove());
+    const pop = document.createElement("div");
+    pop.className = "cal-color-picker-pop";
+    pop.innerHTML = CAL_COLOR_PALETTE.map((c) => {
+      const isAct = (currentColor || "") === c.hex;
+      return '<button type="button" class="cal-cp-swatch' + (isAct ? " active" : "") + (!c.hex ? " is-default" : "") + '" data-hex="' + c.hex + '" title="' + c.label + '"' + (c.hex ? ' style="--sw:' + c.hex + '"' : '') + '></button>';
+    }).join("");
+    document.body.appendChild(pop);
+    const r = anchorEl.getBoundingClientRect();
+    const popW = pop.offsetWidth || 196;
+    const popH = pop.offsetHeight || 34;
+    const left = Math.max(8, Math.min(window.innerWidth - popW - 8, r.left - 8));
+    const top = (r.bottom + 6 + popH <= window.innerHeight - 8) ? (r.bottom + 6) : Math.max(8, r.top - popH - 6);
+    pop.style.left = left + "px";
+    pop.style.top = top + "px";
+    const closePicker = (ev) => {
+      if (ev && pop.contains(ev.target)) return;
+      pop.remove();
+      document.removeEventListener("pointerdown", closePicker, true);
+    };
+    pop.addEventListener("pointerdown", (ev) => ev.stopPropagation());
+    pop.querySelectorAll(".cal-cp-swatch").forEach((sw) => {
+      sw.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        const hex = sw.dataset.hex || "";
+        pop.remove();
+        document.removeEventListener("pointerdown", closePicker, true);
+        if (typeof onPick === "function") onPick(hex);
+      });
+    });
+    setTimeout(() => document.addEventListener("pointerdown", closePicker, true), 0);
+  }
+  function parseCalKeyDate(key) {
+    const p = String(key || "").split("-");
+    if (p.length !== 3) return null;
+    const y = parseInt(p[0], 10), m = parseInt(p[1], 10), d = parseInt(p[2], 10);
+    if (!Number.isFinite(y) || !Number.isFinite(m) || !Number.isFinite(d)) return null;
+    return new Date(y, m, d);
+  }
+  function dateToCalKey(dt) {
+    return dt.getFullYear() + "-" + dt.getMonth() + "-" + dt.getDate();
+  }
+  function getMondayOfDate(dt) {
+    const c = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate());
+    const diff = (c.getDay() + 6) % 7;
+    c.setDate(c.getDate() - diff);
+    return c;
+  }
+  function getActiveWeekMonday(w) {
+    if (w && w.calWeekAnchor) {
+      const parsed = parseCalKeyDate(w.calWeekAnchor);
+      if (parsed) return getMondayOfDate(parsed);
+    }
+    const now = new Date();
+    const base = (w && w.calYear === now.getFullYear() && w.calMonth === now.getMonth())
+      ? now
+      : new Date((w && Number.isFinite(w.calYear)) ? w.calYear : now.getFullYear(), (w && Number.isFinite(w.calMonth)) ? w.calMonth : now.getMonth(), 1);
+    const mon = getMondayOfDate(base);
+    if (w) w.calWeekAnchor = dateToCalKey(mon);
+    return mon;
+  }
 
   function getCalendarDataSource(w) {
     const hasOwn = (x) => x && (
@@ -82,7 +158,12 @@
       const dotCount = Math.min(3, dayItems.length + (hasExtra && !hasNote ? 1 : 0));
       let dotsHtml = "";
       if (dotCount > 0) {
-        dotsHtml = '<span class="cal-w-dots">' + '<i class="cal-w-dot"></i>'.repeat(dotCount) + "</span>";
+        let ds = "";
+        for (let di = 0; di < dotCount; di++) {
+          const dCol = dayItems[di] ? getCalItemColor(dayItems[di]) : "";
+          ds += '<i class="cal-w-dot"' + (dCol ? ' style="background:' + dCol + '"' : '') + '></i>';
+        }
+        dotsHtml = '<span class="cal-w-dots">' + ds + "</span>";
       }
       cellsHtml +=
         '<button type="button" class="cal-w-cell' +
@@ -437,8 +518,10 @@
       '<div class="cfp-notes-list">' +
       visibleItems.map((it) => {
         const isMatch = q ? String(it.text || "").toLocaleLowerCase("tr-TR").includes(q) : false;
+        const col = getCalItemColor(it);
         return (
-          '<div class="cfp-note' + (it.done ? " is-done" : "") + (isMatch ? " is-search-match" : "") + '"' +
+          '<div class="cfp-note' + (it.done ? " is-done" : "") + (isMatch ? " is-search-match" : "") + (col ? " has-color" : "") + '"' +
+            (col ? ' style="--cal-item-color:' + col + '"' : '') +
             ' draggable="true"' +
             ' data-key="' + escapeHtml(key) + '"' +
             ' data-item-id="' + escapeHtml(it.id || "") + '"' +
@@ -480,6 +563,7 @@
       id: "cn_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6),
       text: src.text || "",
       done: !!src.done,
+      color: getCalItemColor(src),
     });
     saveCalDayItems(w, toKey, toItems);
     renderFullCalendar();
@@ -512,6 +596,7 @@
       '<div class="day-detail-list"></div>' +
       '<div class="day-detail-add">' +
         '<div class="day-detail-input-row">' +
+          '<button type="button" class="cal-color-dot ddp-new-color-btn" title="Yeni kayıt rengi"></button>' +
           '<input type="text" class="day-detail-new-input" placeholder="Yeni kayıt ekle... (Enter)">' +
           '<button type="button" class="day-detail-add-btn" title="Kayıt Ekle">+</button>' +
         '</div>' +
@@ -543,6 +628,18 @@
     const listEl = pop.querySelector(".day-detail-list");
     const newInput = pop.querySelector(".day-detail-new-input");
     const addBtn = pop.querySelector(".day-detail-add-btn");
+    const newColorBtn = pop.querySelector(".ddp-new-color-btn");
+    let pendingNewColor = "";
+    if (newColorBtn) {
+      newColorBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        openCalColorPicker(newColorBtn, pendingNewColor, (hex) => {
+          pendingNewColor = hex;
+          newColorBtn.style.setProperty("--cal-item-color", hex || "");
+          newColorBtn.classList.toggle("has-color", !!hex);
+        });
+      });
+    }
 
     function reclampPopoverBounds() {
       const popH = pop.offsetHeight || 220;
@@ -624,7 +721,24 @@
           renderItemsList();
         });
 
+        const itemCol = getCalItemColor(it);
+        const colBtn = document.createElement("button");
+        colBtn.type = "button";
+        colBtn.className = "cal-color-dot ddi-color-btn" + (itemCol ? " has-color" : "");
+        if (itemCol) colBtn.style.setProperty("--cal-item-color", itemCol);
+        colBtn.title = "Renk kodu seç";
+        colBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          openCalColorPicker(colBtn, itemCol, (hex) => {
+            if (typeof pushUndoSnapshot === "function") pushUndoSnapshot();
+            items[idx] = Object.assign({}, items[idx], { color: hex });
+            saveCalDayItems(w, key, items);
+            renderItemsList();
+          });
+        });
+
         row.appendChild(chk);
+        row.appendChild(colBtn);
         row.appendChild(inp);
         row.appendChild(del);
         row.addEventListener("contextmenu", (e) => {
@@ -645,6 +759,7 @@
       items.push({
         id: "cn_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6),
         text: txt,
+        color: pendingNewColor || "",
       });
       saveCalDayItems(w, key, items);
       newInput.value = "";
@@ -1021,6 +1136,10 @@
   }
 
   function refreshCfpCellNote(w, key) {
+    if (w && w.calViewMode === "week" && typeof currentActivePage !== "undefined" && currentActivePage === "calendar") {
+      renderFullCalendar();
+      return;
+    }
     const cell = document.querySelector('.cfp-cell[data-key="' + key + '"]');
     if (!cell) return;
     cell.querySelectorAll(".cfp-notes-list, .cfp-note").forEach((el) => el.remove());
@@ -1067,11 +1186,13 @@
     const rowsHtml = items.length
       ? items.map((it) => {
           const hasRem = !!(it.rem && it.rem.timeStr);
+          const itemCol = getCalItemColor(it);
           const bellSvg = (typeof ICON !== "undefined" && ICON.bell) ? ICON.bell : '<svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5a4 4 0 0 1 8 0c0 2.7 1.2 4 1.7 4.5H2.3C2.8 10.5 4 9.2 4 6.5"/><path d="M6.7 13a1.5 1.5 0 0 0 2.6 0"/></svg>';
           return (
-            '<div class="mob-cal-ag-row' + (it.done ? " is-done" : "") + '" data-item-id="' + escapeHtml(it.id || "") + '">' +
+            '<div class="mob-cal-ag-row' + (it.done ? " is-done" : "") + (itemCol ? " has-color" : "") + '"' + (itemCol ? ' style="--cal-item-color:' + itemCol + '"' : '') + ' data-item-id="' + escapeHtml(it.id || "") + '">' +
               '<div class="mob-note-main">' +
                 '<label class="mob-note-chk-wrap"><input type="checkbox" class="mob-note-chk"' + (it.done ? " checked" : "") + "></label>" +
+                '<button type="button" class="cal-color-dot mob-cal-color-btn' + (itemCol ? " has-color" : "") + '"' + (itemCol ? ' style="--cal-item-color:' + itemCol + '"' : '') + ' data-item-id="' + escapeHtml(it.id || "") + '" title="Renk kodu"></button>' +
                 '<span class="mob-note-txt" role="button" tabindex="0">' + escapeHtml(it.text || "") + "</span>" +
               "</div>" +
               '<button type="button" class="mob-note-rem-btn' + (hasRem ? " has-time" : "") + '" data-item-id="' + escapeHtml(it.id || "") + '" title="Alarm / Hatırlatma">' +
@@ -1094,6 +1215,7 @@
       "</div>" +
       '<div class="mob-cal-ag-list">' + rowsHtml + "</div>" +
       '<div class="mob-cal-ag-add">' +
+        '<button type="button" class="cal-color-dot mob-cal-new-color-btn" title="Yeni kayıt rengi"></button>' +
         '<input type="text" class="mob-cal-ag-input" placeholder="Bu güne görev veya not ekle...">' +
         '<button type="button" class="mob-cal-ag-add-btn">Ekle</button>' +
       "</div>";
@@ -1114,8 +1236,23 @@
       };
       if (mainEl) {
         mainEl.addEventListener("click", (ev) => {
-          if (ev.target.closest(".mob-note-chk-wrap, .mob-note-chk, .mob-note-edit-input, .mob-note-edit-save")) return;
+          if (ev.target.closest(".mob-note-chk-wrap, .mob-note-chk, .mob-cal-color-btn, .mob-note-edit-input, .mob-note-edit-save")) return;
           openAgendaEdit();
+        });
+      }
+      const mobColBtn = row.querySelector(".mob-cal-color-btn");
+      if (mobColBtn) {
+        mobColBtn.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          const list = getCalDayItems(w, activeKey).slice();
+          const target = list.find((it) => it && it.id === itemId);
+          if (!target) return;
+          openCalColorPicker(mobColBtn, getCalItemColor(target), (hex) => {
+            target.color = hex;
+            saveCalDayItems(w, activeKey, list);
+            renderFullCalendar();
+            if (window.NHMobile && typeof window.NHMobile.refreshToday === "function") window.NHMobile.refreshToday();
+          });
         });
       }
       if (txtEl) {
@@ -1172,6 +1309,18 @@
 
     const addInp = agEl.querySelector(".mob-cal-ag-input");
     const addBtn = agEl.querySelector(".mob-cal-ag-add-btn");
+    const mobNewColBtn = agEl.querySelector(".mob-cal-new-color-btn");
+    let mobPendingCol = "";
+    if (mobNewColBtn) {
+      mobNewColBtn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        openCalColorPicker(mobNewColBtn, mobPendingCol, (hex) => {
+          mobPendingCol = hex;
+          mobNewColBtn.style.setProperty("--cal-item-color", hex || "");
+          mobNewColBtn.classList.toggle("has-color", !!hex);
+        });
+      });
+    }
     const submitAdd = () => {
       if (!addInp) return;
       const val = addInp.value.trim();
@@ -1181,6 +1330,7 @@
         id: "cn_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6),
         text: val,
         done: false,
+        color: mobPendingCol || "",
       });
       saveCalDayItems(w, activeKey, list);
       renderFullCalendar();
@@ -1493,8 +1643,215 @@
     });
   }
 
+  function renderWeeklyCalendarGrid(w, gridEl, habitWidgets, q) {
+    const mon = getActiveWeekMonday(w);
+    const todayKey = todayCalKey();
+    const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6);
+    const sameMonth = mon.getMonth() === sun.getMonth();
+    const sameYear = mon.getFullYear() === sun.getFullYear();
+    const titleStr = sameMonth
+      ? (mon.getDate() + " – " + sun.getDate() + " " + MONTH_NAMES[mon.getMonth()] + " " + mon.getFullYear())
+      : sameYear
+        ? (mon.getDate() + " " + MONTH_NAMES[mon.getMonth()].slice(0, 3) + " – " + sun.getDate() + " " + MONTH_NAMES[sun.getMonth()].slice(0, 3) + " " + sun.getFullYear())
+        : (mon.getDate() + " " + MONTH_NAMES[mon.getMonth()].slice(0, 3) + " " + mon.getFullYear() + " – " + sun.getDate() + " " + MONTH_NAMES[sun.getMonth()].slice(0, 3) + " " + sun.getFullYear());
+    const titleEl = document.getElementById("cfp-title-text");
+    if (titleEl) titleEl.textContent = titleStr;
+
+    let weekTotal = 0;
+    let weekBusy = 0;
+    let html = "";
+    for (let i = 0; i < 7; i++) {
+      const dt = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i);
+      const key = dateToCalKey(dt);
+      const isToday = key === todayKey;
+      const isWeekend = i === 5 || i === 6;
+      const dayItems = getCalDayItems(w, key);
+      if (dayItems.length) { weekTotal += dayItems.length; weekBusy++; }
+      const extraText = (w.calExtras && String(w.calExtras[key] || "").trim()) || "";
+      const hasExtra = !!extraText;
+      const hasSearchMatch = !q || dayItems.some((it) => String(it.text || "").toLocaleLowerCase("tr-TR").includes(q)) || extraText.toLocaleLowerCase("tr-TR").includes(q);
+      const wdShort = WEEKDAY_LABELS[i] || "";
+      const wdFull = (typeof WEEKDAY_FULL_TR !== "undefined" && WEEKDAY_FULL_TR[i]) ? WEEKDAY_FULL_TR[i] : wdShort;
+
+      const itemsHtml = dayItems.length
+        ? dayItems.map((it) => {
+            const col = getCalItemColor(it);
+            const isMatch = q ? String(it.text || "").toLocaleLowerCase("tr-TR").includes(q) : false;
+            return (
+              '<div class="cfp-wk-item' + (it.done ? " is-done" : "") + (col ? " has-color" : "") + (isMatch ? " is-search-match" : "") + '"' +
+                (col ? ' style="--cal-item-color:' + col + '"' : '') +
+                ' draggable="true" data-key="' + key + '" data-item-id="' + escapeHtml(it.id || "") + '">' +
+                '<input type="checkbox" class="cfp-wk-chk"' + (it.done ? " checked" : "") + ' title="Tamamlandı">' +
+                '<button type="button" class="cal-color-dot cfp-wk-col-btn' + (col ? " has-color" : "") + '"' + (col ? ' style="--cal-item-color:' + col + '"' : '') + ' title="Renk kodu"></button>' +
+                '<span class="cfp-wk-txt" title="' + escapeHtml(it.text || "") + '">' + escapeHtml(it.text || "") + '</span>' +
+                '<button type="button" class="cfp-wk-del" title="Sil">' + ICON.close + '</button>' +
+              '</div>'
+            );
+          }).join("")
+        : '<div class="cfp-wk-empty">Kayıt yok</div>';
+
+      const habitDotsHtml = habitWidgets
+        .filter((h) => h.habitDone && h.habitDone[key])
+        .map((h) => '<span class="cfp-habit-dot" style="background:' + (h.habitColor || "var(--accent-2)") + '" title="' + escapeHtml(h.title || "Alışkanlık") + '"></span>')
+        .join("");
+
+      html +=
+        '<div class="cfp-wk-col cfp-cell' + (isToday ? " today" : "") + (isWeekend ? " weekend" : "") + (q && !hasSearchMatch ? " search-dim" : "") + (q && hasSearchMatch ? " search-hit" : "") + '" data-key="' + key + '">' +
+          '<div class="cfp-wk-head">' +
+            '<div class="cfp-wk-day-info">' +
+              '<span class="cfp-wk-wd">' + wdFull + '</span>' +
+              '<span class="cfp-wk-date">' + dt.getDate() + ' ' + MONTH_NAMES[dt.getMonth()].slice(0, 3) + '</span>' +
+            '</div>' +
+            '<button type="button" class="cfp-extra-tag' + (hasExtra ? " has-extra" : "") + '" data-key="' + key + '" title="Günlük ekstra notu aç">ekstra</button>' +
+          '</div>' +
+          '<div class="cfp-wk-items">' + itemsHtml + '</div>' +
+          (hasExtra ? '<div class="cfp-wk-extra-prev" data-key="' + key + '" title="Ekstra notu aç">' + escapeHtml(extraText.slice(0, 72)) + '</div>' : '') +
+          (habitDotsHtml ? '<div class="cfp-habit-dots">' + habitDotsHtml + '</div>' : '') +
+          '<div class="cfp-wk-add">' +
+            '<button type="button" class="cal-color-dot cfp-wk-add-col" title="Renk seç"></button>' +
+            '<input type="text" class="cfp-wk-add-inp" placeholder="+ Ekle..." autocomplete="off">' +
+          '</div>' +
+        '</div>';
+    }
+
+    gridEl.innerHTML = html;
+
+    const statsEl = document.getElementById("cfp-month-stats");
+    const clearBtn = document.getElementById("cfp-search-clear");
+    if (clearBtn) clearBtn.classList.toggle("visible", !!q);
+    if (statsEl) {
+      statsEl.textContent = weekTotal > 0 ? (weekTotal + " kayıt · " + weekBusy + " gün") : "Bu hafta kayıt yok";
+    }
+
+    gridEl.querySelectorAll(".cfp-wk-col").forEach((colEl) => {
+      const key = colEl.dataset.key;
+      const headEl = colEl.querySelector(".cfp-wk-head");
+      if (headEl) {
+        headEl.addEventListener("click", (e) => {
+          if (e.target.closest(".cfp-extra-tag")) return;
+          openDayDetailPopover(w, key, headEl);
+        });
+      }
+      const extraTag = colEl.querySelector(".cfp-extra-tag");
+      if (extraTag) extraTag.addEventListener("click", (e) => { e.stopPropagation(); openExtraPanel(w, key); });
+      const extraPrev = colEl.querySelector(".cfp-wk-extra-prev");
+      if (extraPrev) extraPrev.addEventListener("click", (e) => { e.stopPropagation(); openExtraPanel(w, key); });
+
+      colEl.querySelectorAll(".cfp-wk-item").forEach((itemEl) => {
+        const itemId = itemEl.dataset.itemId;
+        const chk = itemEl.querySelector(".cfp-wk-chk");
+        if (chk) {
+          chk.addEventListener("change", (e) => {
+            e.stopPropagation();
+            if (typeof pushUndoSnapshot === "function") pushUndoSnapshot();
+            const list = getCalDayItems(w, key).slice();
+            const t = list.find((x) => x && x.id === itemId);
+            if (!t) return;
+            t.done = !!chk.checked;
+            saveCalDayItems(w, key, list);
+          });
+        }
+        const colBtn = itemEl.querySelector(".cfp-wk-col-btn");
+        if (colBtn) {
+          colBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const list = getCalDayItems(w, key).slice();
+            const t = list.find((x) => x && x.id === itemId);
+            if (!t) return;
+            openCalColorPicker(colBtn, getCalItemColor(t), (hex) => {
+              if (typeof pushUndoSnapshot === "function") pushUndoSnapshot();
+              t.color = hex;
+              saveCalDayItems(w, key, list);
+            });
+          });
+        }
+        const txtEl = itemEl.querySelector(".cfp-wk-txt");
+        if (txtEl) {
+          txtEl.addEventListener("click", (e) => {
+            e.stopPropagation();
+            openDayDetailPopover(w, key, itemEl);
+          });
+        }
+        const delBtn = itemEl.querySelector(".cfp-wk-del");
+        if (delBtn) {
+          delBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (typeof pushUndoSnapshot === "function") pushUndoSnapshot();
+            const next = getCalDayItems(w, key).filter((x) => x && x.id !== itemId);
+            saveCalDayItems(w, key, next);
+          });
+        }
+        itemEl.addEventListener("dragstart", (e) => {
+          _cfpDragBar = { fromKey: key, itemId: itemId };
+          itemEl.classList.add("is-dragging");
+          if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = "copyMove";
+            e.dataTransfer.setData("text/plain", itemId || "");
+          }
+        });
+        itemEl.addEventListener("dragend", () => {
+          _cfpDragBar = null;
+          itemEl.classList.remove("is-dragging");
+          gridEl.querySelectorAll(".cfp-wk-col.cfp-drop-over").forEach((c) => c.classList.remove("cfp-drop-over"));
+        });
+      });
+
+      colEl.addEventListener("dragover", (e) => {
+        if (!_cfpDragBar) return;
+        e.preventDefault();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = (e.ctrlKey || e.metaKey) ? "copy" : "move";
+        colEl.classList.add("cfp-drop-over");
+      });
+      colEl.addEventListener("dragleave", () => colEl.classList.remove("cfp-drop-over"));
+      colEl.addEventListener("drop", (e) => {
+        colEl.classList.remove("cfp-drop-over");
+        if (!_cfpDragBar) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const info = _cfpDragBar;
+        _cfpDragBar = null;
+        if (e.ctrlKey || e.metaKey) copyCalBarToDay(w, info.fromKey, info.itemId, key);
+        else moveCalBarToDay(w, info.fromKey, info.itemId, key);
+      });
+
+      const addInp = colEl.querySelector(".cfp-wk-add-inp");
+      const addColBtn = colEl.querySelector(".cfp-wk-add-col");
+      let pendingCol = "";
+      if (addColBtn) {
+        addColBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          openCalColorPicker(addColBtn, pendingCol, (hex) => {
+            pendingCol = hex;
+            addColBtn.style.setProperty("--cal-item-color", hex || "");
+            addColBtn.classList.toggle("has-color", !!hex);
+          });
+        });
+      }
+      if (addInp) {
+        addInp.addEventListener("keydown", (e) => {
+          e.stopPropagation();
+          if (e.key !== "Enter") return;
+          e.preventDefault();
+          const txt = addInp.value.trim();
+          if (!txt) return;
+          if (typeof pushUndoSnapshot === "function") pushUndoSnapshot();
+          const list = getCalDayItems(w, key).slice();
+          list.push({
+            id: "cn_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6),
+            text: txt,
+            done: false,
+            color: pendingCol || "",
+          });
+          addInp.value = "";
+          saveCalDayItems(w, key, list);
+        });
+      }
+    });
+  }
+
   function renderFullCalendar() {
     const w = getPrimaryCalendarWidget();
+    const viewMode = (w && w.calViewMode === "week") ? "week" : "month";
     const year = w.calYear, month = w.calMonth;
     const firstDay = new Date(year, month, 1);
     const daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -1504,15 +1861,35 @@
     const today = new Date();
     const isCurrentMonth = today.getFullYear() === year && today.getMonth() === month;
 
-    document.getElementById("cfp-title-text").textContent = MONTH_NAMES[month] + " " + year;
+    const viewSwitch = document.getElementById("cfp-view-switch");
+    if (viewSwitch) {
+      viewSwitch.querySelectorAll(".cfp-view-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.view === viewMode);
+      });
+    }
+    const wdBar = document.getElementById("cfp-weekdays");
+    if (wdBar) wdBar.style.display = viewMode === "week" ? "none" : "";
+
     closeExtraPanel();
     renderCategoryList(w);
 
     const gridEl = document.getElementById("cfp-grid");
-    const hidden = w.calCatHidden || [];
+    gridEl.classList.toggle("is-week-view", viewMode === "week");
     const habitWidgets = state.widgets.filter((x) => x.type === "habit" && !x.hidden);
-    const prevMonthLastDay = new Date(year, month, 0).getDate();
     const q = (_cfpSearchQuery || "").trim().toLocaleLowerCase("tr-TR");
+
+    if (viewMode === "week") {
+      renderWeeklyCalendarGrid(w, gridEl, habitWidgets, q);
+      renderMiniCalendar(w, year, month, startWeekday, daysInMonth, today, isCurrentMonth, gridEl);
+      if (typeof selectedStrokeIds !== "undefined" && selectedStrokeIds && selectedStrokeIds.size) selectedStrokeIds.clear();
+      if (typeof redrawStrokes === "function") redrawStrokes();
+      renderMobileCalAgenda(w, mobSelectedCalKey || todayCalKey());
+      return;
+    }
+
+    document.getElementById("cfp-title-text").textContent = MONTH_NAMES[month] + " " + year;
+    const hidden = w.calCatHidden || [];
+    const prevMonthLastDay = new Date(year, month, 0).getDate();
     let monthTotalNotes = 0;
     let monthBusyDays = 0;
     let html = "";
@@ -1714,10 +2091,37 @@
   }
 
   function wireFullCalendarNav() {
+    const viewSwitch = document.getElementById("cfp-view-switch");
+    if (viewSwitch) {
+      viewSwitch.querySelectorAll(".cfp-view-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const cw = getPrimaryCalendarWidget();
+          const nextMode = btn.dataset.view === "week" ? "week" : "month";
+          if (cw.calViewMode === nextMode) return;
+          cw.calViewMode = nextMode;
+          if (nextMode === "week") {
+            const now = new Date();
+            const base = (cw.calYear === now.getFullYear() && cw.calMonth === now.getMonth())
+              ? now : new Date(cw.calYear, cw.calMonth, 1);
+            cw.calWeekAnchor = dateToCalKey(getMondayOfDate(base));
+          }
+          scheduleSave();
+          renderFullCalendar();
+        });
+      });
+    }
     document.getElementById("cfp-prev").addEventListener("click", () => {
       const cw = getPrimaryCalendarWidget();
-      cw.calMonth--;
-      if (cw.calMonth < 0) { cw.calMonth = 11; cw.calYear--; }
+      if (cw.calViewMode === "week") {
+        const mon = getActiveWeekMonday(cw);
+        mon.setDate(mon.getDate() - 7);
+        cw.calWeekAnchor = dateToCalKey(mon);
+        cw.calYear = mon.getFullYear();
+        cw.calMonth = mon.getMonth();
+      } else {
+        cw.calMonth--;
+        if (cw.calMonth < 0) { cw.calMonth = 11; cw.calYear--; }
+      }
       scheduleSave();
       renderFullCalendar();
     });
@@ -1747,8 +2151,16 @@
     }
     document.getElementById("cfp-next").addEventListener("click", () => {
       const cw = getPrimaryCalendarWidget();
-      cw.calMonth++;
-      if (cw.calMonth > 11) { cw.calMonth = 0; cw.calYear++; }
+      if (cw.calViewMode === "week") {
+        const mon = getActiveWeekMonday(cw);
+        mon.setDate(mon.getDate() + 7);
+        cw.calWeekAnchor = dateToCalKey(mon);
+        cw.calYear = mon.getFullYear();
+        cw.calMonth = mon.getMonth();
+      } else {
+        cw.calMonth++;
+        if (cw.calMonth > 11) { cw.calMonth = 0; cw.calYear++; }
+      }
       scheduleSave();
       renderFullCalendar();
     });
@@ -1757,6 +2169,7 @@
       const now = new Date();
       cw.calMonth = now.getMonth();
       cw.calYear = now.getFullYear();
+      cw.calWeekAnchor = dateToCalKey(getMondayOfDate(now));
       mobSelectedCalKey = todayCalKey();
       scheduleSave();
       renderFullCalendar();

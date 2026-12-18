@@ -132,4 +132,32 @@ public class MainActivity extends BridgeActivity {
   }
 }
 
-console.log("[inject-android-widgets] 7 Android ana ekran widget'ı + köprü başarıyla eklendi.");
+// 5. Android açılış ekranından uygulama simgesini kaldır (düz #08090d geçiş)
+const resDir = path.join(androidMain, "res");
+const valuesDir = path.join(resDir, "values");
+const stylesPath = path.join(valuesDir, "styles.xml");
+if (fs.existsSync(stylesPath)) {
+  let stylesXml = fs.readFileSync(stylesPath, "utf8");
+  stylesXml = stylesXml.replace(
+    /<item name="android:background">@drawable\/splash<\/item>/g,
+    '<item name="android:background">#08090d</item>'
+  );
+  fs.writeFileSync(stylesPath, stylesXml, "utf8");
+}
+const v31Dir = path.join(resDir, "values-v31");
+fs.mkdirSync(v31Dir, { recursive: true });
+const v31Styles = `<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+        <item name="android:windowSplashScreenBackground">#08090d</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">#08090d</item>
+        <item name="windowSplashScreenBackground">#08090d</item>
+        <item name="windowSplashScreenAnimatedIcon">@android:color/transparent</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
+    </style>
+</resources>
+`;
+fs.writeFileSync(path.join(v31Dir, "styles.xml"), v31Styles, "utf8");
+
+console.log("[inject-android-widgets] 7 Android ana ekran widget'ı + köprü + ikonsuz splash başarıyla eklendi.");

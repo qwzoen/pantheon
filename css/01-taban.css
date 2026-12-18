@@ -10761,6 +10761,315 @@ body.drawing-mode-active .widget[data-type="pensettings"] {
 }
 /* Timepie Zaman Bloklama stilleri css/components/timepie-blocks.css dosyasına taşındı */
 
+/* ================= Takvim Renk Kodları & Haftalık Görünüm (Pzt–Paz) ================= */
+.cal-color-dot {
+  width: 11px;
+  height: 11px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--text-secondary) 48%, transparent);
+  background: color-mix(in srgb, var(--accent) 40%, transparent);
+  flex: 0 0 11px;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.cal-color-dot:hover {
+  transform: scale(1.18);
+  border-color: var(--text-primary);
+}
+
+.cal-color-dot.has-color {
+  background: var(--cal-item-color);
+  border-color: color-mix(in srgb, var(--cal-item-color) 70%, #ffffff);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25);
+}
+
+.cal-color-picker-pop {
+  position: fixed;
+  z-index: 250000;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 999px;
+  background: var(--popover-bg, var(--bg-titlebar-solid, #161822));
+  border: 1px solid var(--border-widget);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+}
+
+.cal-cp-swatch {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.22);
+  background: var(--sw, var(--accent));
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.cal-cp-swatch.is-default {
+  background: linear-gradient(135deg, var(--accent) 0%, color-mix(in srgb, var(--accent) 35%, transparent) 100%);
+}
+
+.cal-cp-swatch:hover {
+  transform: scale(1.18);
+}
+
+.cal-cp-swatch.active {
+  box-shadow: 0 0 0 2px var(--bg-app, #0c0e14), 0 0 0 3.5px #ffffff;
+}
+
+.cfp-note.has-color {
+  border-left: 2.5px solid var(--cal-item-color) !important;
+  background: color-mix(in srgb, var(--cal-item-color) 14%, transparent) !important;
+}
+
+.cfp-note.has-color .cfp-note-dot {
+  background: var(--cal-item-color) !important;
+  box-shadow: none !important;
+}
+
+.mob-cal-ag-row.has-color {
+  border-left: 2.5px solid var(--cal-item-color);
+  padding-left: 8px;
+}
+
+/* Aylık / Haftalık görünüm geçişi */
+.cfp-view-switch {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+  border: 1px solid var(--border-subtle);
+  gap: 2px;
+}
+
+.cfp-view-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.cfp-view-btn:hover {
+  color: var(--text-primary);
+}
+
+.cfp-view-btn.active {
+  background: var(--accent);
+  color: var(--accent-ink, #ffffff);
+}
+
+/* Haftalık 7 Sütunlu Grid (Pazartesi–Pazar) */
+#cfp-grid.is-week-view {
+  display: grid !important;
+  grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+  grid-auto-rows: minmax(0, 1fr) !important;
+  gap: 8px !important;
+  padding: 2px 0;
+}
+
+.cfp-wk-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 9px 8px 8px !important;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--bg-widget) 68%, transparent);
+  border: 1px solid var(--border-subtle);
+  gap: 7px;
+  overflow: hidden;
+}
+
+.cfp-wk-col.today {
+  border-color: color-mix(in srgb, var(--accent) 65%, var(--border-widget));
+  background: color-mix(in srgb, var(--accent) 7%, var(--bg-widget));
+}
+
+.cfp-wk-col.weekend {
+  background: color-mix(in srgb, var(--text-primary) 2.5%, var(--bg-widget));
+}
+
+.cfp-wk-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border-subtle) 85%, transparent);
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+
+.cfp-wk-day-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cfp-wk-wd {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cfp-wk-col.today .cfp-wk-wd {
+  color: var(--accent-2, var(--accent));
+}
+
+.cfp-wk-date {
+  font-size: 10px;
+  color: var(--text-secondary);
+}
+
+.cfp-wk-items {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  scrollbar-width: none;
+}
+
+.cfp-wk-items::-webkit-scrollbar {
+  display: none;
+}
+
+.cfp-wk-empty {
+  font-size: 10.5px;
+  color: var(--text-secondary);
+  opacity: 0.45;
+  text-align: center;
+  padding: 14px 4px;
+}
+
+.cfp-wk-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 6px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--text-primary) 5%, transparent);
+  border: 1px solid color-mix(in srgb, var(--border-subtle) 70%, transparent);
+  border-left: 2.5px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  font-size: 11px;
+  color: var(--text-primary);
+  cursor: grab;
+  transition: background 0.12s ease;
+}
+
+.cfp-wk-item.has-color {
+  border-left-color: var(--cal-item-color);
+  background: color-mix(in srgb, var(--cal-item-color) 13%, transparent);
+}
+
+.cfp-wk-item.is-done .cfp-wk-txt {
+  text-decoration: line-through;
+  opacity: 0.5;
+}
+
+.cfp-wk-chk {
+  margin: 0 !important;
+  width: 13px !important;
+  height: 13px !important;
+  flex: 0 0 13px;
+  cursor: pointer;
+}
+
+.cfp-wk-txt {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.cfp-wk-del {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  cursor: pointer;
+  flex: 0 0 auto;
+  transition: opacity 0.12s ease, color 0.12s ease;
+}
+
+.cfp-wk-item:hover .cfp-wk-del {
+  opacity: 0.85;
+}
+
+.cfp-wk-del:hover {
+  color: var(--danger, #f43f5e);
+}
+
+.cfp-wk-del .ico {
+  width: 10px;
+  height: 10px;
+}
+
+.cfp-wk-extra-prev {
+  font-size: 10px;
+  color: var(--text-secondary);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  border-radius: 6px;
+  padding: 4px 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+
+.cfp-wk-add {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 6px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--text-primary) 4%, transparent);
+  border: 1px solid color-mix(in srgb, var(--border-subtle) 80%, transparent);
+  flex: 0 0 auto;
+}
+
+.cfp-wk-add:focus-within {
+  border-color: var(--accent);
+}
+
+.cfp-wk-add-inp {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 11px;
+  outline: none;
+}
+
 
 
 

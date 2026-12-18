@@ -182,6 +182,14 @@
     border: 1px solid transparent;
     font-variant-numeric: tabular-nums;
     min-width: 0;
+    cursor: pointer;
+    transition: background 0.14s ease, border-color 0.14s ease;
+  }
+
+  .ww-day-col:hover,
+  .ww-day-col.is-selected {
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
+    border-color: color-mix(in srgb, var(--accent) 44%, transparent);
   }
 
   .ww-day-col.is-today {
@@ -361,4 +369,265 @@
   .ww-picker-empty {
     font-size: 10.5px;
     color: var(--text-secondary);
+  }
+
+  /* Günlük Saatlik Hava Durumu Detay Popover'ı */
+  .popover.ww-day-detail-pop {
+    width: min(468px, calc(100vw - 24px)) !important;
+    max-width: calc(100vw - 24px) !important;
+    padding: 13px 14px 10px !important;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 220000;
+  }
+
+  .ww-dd-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid color-mix(in srgb, var(--border-subtle) 85%, transparent);
+  }
+
+  .ww-dd-title-group {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+  }
+
+  .ww-dd-ico {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--accent-2, var(--accent));
+    flex: 0 0 auto;
+  }
+
+  .ww-dd-ico .lw-svg {
+    width: 24px;
+    height: 24px;
+  }
+
+  .ww-dd-titles {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .ww-dd-day {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .ww-dd-date {
+    font-weight: 500;
+    color: var(--text-secondary);
+    margin-left: 4px;
+  }
+
+  .ww-dd-sub {
+    font-size: 11px;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ww-dd-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex: 0 0 auto;
+  }
+
+  .ww-dd-nav {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .ww-dd-nav-btn {
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--text-primary) 7%, transparent);
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: 14px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.14s ease, color 0.14s ease, opacity 0.14s ease;
+  }
+
+  .ww-dd-nav-btn:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--text-primary) 15%, transparent);
+    color: var(--text-primary);
+  }
+
+  .ww-dd-nav-btn:disabled {
+    opacity: 0.28;
+    cursor: default;
+  }
+
+  .ww-dd-close {
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--text-primary) 7%, transparent);
+    color: var(--text-secondary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.14s ease, color 0.14s ease;
+  }
+
+  .ww-dd-close:hover {
+    background: color-mix(in srgb, var(--text-primary) 15%, transparent);
+    color: var(--text-primary);
+  }
+
+  .ww-dd-close .ico {
+    width: 12px;
+    height: 12px;
+  }
+
+  .ww-hr-strip {
+    display: flex;
+    align-items: stretch;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    cursor: grab;
+    user-select: none;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--text-secondary) 32%, transparent) transparent;
+  }
+
+  .ww-hr-strip.is-grabbing {
+    cursor: grabbing;
+  }
+
+  .ww-hr-strip::-webkit-scrollbar {
+    height: 4px;
+  }
+
+  .ww-hr-strip::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  .ww-hr-strip::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .ww-hr-strip::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--text-secondary) 30%, transparent);
+    border-radius: 999px;
+  }
+
+  .ww-hr-strip::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in srgb, var(--text-secondary) 52%, transparent);
+  }
+
+  .ww-hr-card {
+    flex: 0 0 54px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5px;
+    padding: 8px 5px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--text-primary) 4.5%, transparent);
+    border: 1px solid color-mix(in srgb, var(--border-subtle) 75%, transparent);
+    font-variant-numeric: tabular-nums;
+    transition: background 0.12s ease, border-color 0.12s ease;
+  }
+
+  .ww-hr-card.is-night {
+    background: color-mix(in srgb, var(--text-primary) 2.5%, transparent);
+    opacity: 0.88;
+  }
+
+  .ww-hr-card:hover {
+    background: color-mix(in srgb, var(--text-primary) 9%, transparent);
+  }
+
+  .ww-hr-card.is-now {
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
+    border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  }
+
+  .ww-hr-time {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--text-secondary);
+  }
+
+  .ww-hr-card.is-now .ww-hr-time {
+    color: var(--accent-2, var(--accent));
+  }
+
+  .ww-hr-ico {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-primary);
+  }
+
+  .ww-hr-ico .lw-svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .ww-hr-temp {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .ww-hr-rain,
+  .ww-hr-wind {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    font-size: 9.5px;
+    color: var(--text-secondary);
+    opacity: 0.6;
+    white-space: nowrap;
+  }
+
+  .ww-hr-rain.has-rain {
+    color: #38bdf8;
+    opacity: 1;
+    font-weight: 600;
+  }
+
+  .ww-wind-svg {
+    width: 9px;
+    height: 9px;
+    flex: 0 0 auto;
+  }
+
+  .ww-hr-empty {
+    font-size: 11px;
+    color: var(--text-secondary);
+    padding: 10px 4px;
+    text-align: center;
+    width: 100%;
   }

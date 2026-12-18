@@ -1815,6 +1815,34 @@ body.mobile-ui-active .popover:not(.global-settings-panel) {
   animation: mobPtrSpin 0.72s linear infinite;
 }
 
+/* Mobil Haftalık Takvim Görünümü (Pazartesi–Pazar dikey kartlar) */
+body.mobile-ui-active #cfp-grid.is-week-view {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  height: auto !important;
+  overflow: visible !important;
+}
+
+body.mobile-ui-active #cfp-grid.is-week-view .cfp-wk-col {
+  min-height: 0 !important;
+  height: auto !important;
+  padding: 10px 12px !important;
+}
+
+body.mobile-ui-active #cfp-grid.is-week-view .cfp-wk-items {
+  max-height: none;
+  overflow: visible;
+}
+
+body.mobile-ui-active #cfp-grid.is-week-view .cfp-wk-del {
+  opacity: 0.65;
+}
+
+body.mobile-ui-active #page-calendar:has(#cfp-grid.is-week-view) .cfp-today-notes {
+  display: none !important;
+}
+
 .mob-ptr-indicator.is-done .mob-ptr-spinner {
   border-color: #22C55E;
 }

@@ -386,7 +386,7 @@
   async function fetchWeeklyWeather(lat, lon, force) {
     if (lat == null || lon == null) return null;
     const cached = readWeeklyWeatherCache(lat, lon);
-    if (!force && cached && (Date.now() - (cached.at || 0)) < WEATHER_TTL_MS) {
+    if (!force && cached && cached.hourlyByDate && (Date.now() - (cached.at || 0)) < WEATHER_TTL_MS) {
       return cached;
     }
     try {
@@ -394,6 +394,7 @@
         "&longitude=" + encodeURIComponent(lon) +
         "&current=temperature_2m,weather_code,is_day" +
         "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max" +
+        "&hourly=temperature_2m,weather_code,precipitation_probability,is_day,wind_speed_10m" +
         "&forecast_days=7&timezone=auto";
       const res = await fetch(url);
       if (!res.ok) return cached;
@@ -401,6 +402,26 @@
       const cur = data && data.current;
       const daily = data && data.daily;
       if (!cur || cur.temperature_2m == null || !daily || !Array.isArray(daily.time)) return cached;
+      const hourlyByDate = {};
+      const hourly = data && data.hourly;
+      if (hourly && Array.isArray(hourly.time)) {
+        for (let hi = 0; hi < hourly.time.length; hi++) {
+          const ts = String(hourly.time[hi] || "");
+          const tIdx = ts.indexOf("T");
+          if (tIdx === -1) continue;
+          const dKey = ts.slice(0, tIdx);
+          const hm = ts.slice(tIdx + 1, tIdx + 6);
+          if (!hourlyByDate[dKey]) hourlyByDate[dKey] = [];
+          hourlyByDate[dKey].push({
+            time: hm,
+            temp: Math.round(Number((hourly.temperature_2m && hourly.temperature_2m[hi]) || 0)),
+            code: Number((hourly.weather_code && hourly.weather_code[hi]) || 0),
+            rainProb: Math.round(Number((hourly.precipitation_probability && hourly.precipitation_probability[hi]) || 0)),
+            isDay: (hourly.is_day && hourly.is_day[hi] != null) ? Number(hourly.is_day[hi]) : 1,
+            wind: Math.round(Number((hourly.wind_speed_10m && hourly.wind_speed_10m[hi]) || 0)),
+          });
+        }
+      }
       const days = daily.time.map((dateStr, i) => ({
         date: dateStr,
         code: Number((daily.weather_code && daily.weather_code[i]) || 0),
@@ -416,6 +437,7 @@
         code: Number(cur.weather_code || 0),
         isDay: cur.is_day != null ? Number(cur.is_day) : 1,
         days: days,
+        hourlyByDate: hourlyByDate,
         at: Date.now(),
       };
       writeWeeklyWeatherCache(lat, lon, entry);
